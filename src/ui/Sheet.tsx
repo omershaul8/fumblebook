@@ -33,7 +33,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
         <Header {...props} onBack={onBack} />
         <nav className="tabs" role="tablist">
           {TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'tab on' : 'tab'} onClick={() => setTab(t.id)}>{t.name}</button>
+            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-tab={t.id} className={tab === t.id ? 'tab on' : 'tab'} onClick={() => setTab(t.id)}>{t.name}</button>
           ))}
         </nav>
       </div>

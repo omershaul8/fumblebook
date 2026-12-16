@@ -44,7 +44,7 @@ export function Header({ c, edit, replace, onBack }: TabProps & { onBack: () => 
             Temp <NumInput value={c.hp.temp} min={0} label="Temp HP" onChange={(v) => edit((d) => { d.hp.temp = v; })} width={40} />
           </span>
         </div>
-        <div className="hp-bar"><div style={{ width: `${hpPct}%` }} /></div>
+        <div className="hp-bar"><div data-low={hpPct <= 25 ? '' : undefined} style={{ width: `${hpPct}%` }} /></div>
         <div className="row hp-actions">
           <input className="num" inputMode="numeric" placeholder="Amount" aria-label="Damage or healing amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
           <button type="button" className="danger" disabled={!valid} onClick={() => { replace(applyDamage(c, n)); setAmount(''); }}>Damage</button>

@@ -4,7 +4,7 @@ import { loadCharacters, saveCharacters, storageAvailable } from './lib/storage'
 import { newDraft, type Draft, type StepId } from './lib/creation';
 import { CharacterList } from './ui/CharacterList';
 import { Wizard } from './ui/create/Wizard';
-import { Settings, type Theme } from './ui/Settings';
+import { LOOKS, Settings, type Look, type Theme } from './ui/Settings';
 import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 
@@ -28,11 +28,13 @@ function readRoute(): Route {
   return (ROUTES as string[]).includes(h) ? (h as Route) : 'characters';
 }
 
-function readPrefs(): { theme: Theme; openId: string | null } {
+interface Prefs { theme: Theme; look: Look; openId: string | null }
+const DEFAULT_PREFS: Prefs = { theme: 'system', look: 'tavern', openId: null };
+function readPrefs(): Prefs {
   try {
-    return { theme: 'system', openId: null, ...JSON.parse(localStorage.getItem(PREFS) ?? '{}') };
+    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS) ?? '{}') };
   } catch {
-    return { theme: 'system', openId: null };
+    return DEFAULT_PREFS;
   }
 }
 
@@ -57,6 +59,7 @@ export function App() {
   useEffect(() => {
     try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch { /* preview may block storage */ }
     document.documentElement.dataset.theme = prefs.theme;
+    document.documentElement.dataset.look = prefs.look;
   }, [prefs]);
 
   const go = (r: Route) => {
@@ -111,7 +114,7 @@ export function App() {
           onCreate={(c) => { setWizard(null); blankSheet(c); }}
         />
       )}
-      {shown === 'settings' && <Settings characters={characters} onSave={save} theme={prefs.theme} onTheme={(theme) => setPrefs((p) => ({ ...p, theme }))} />}
+      {shown === 'settings' && <Settings characters={characters} onSave={save} theme={prefs.theme} onTheme={(theme) => setPrefs((p) => ({ ...p, theme }))} look={prefs.look} onLook={(look) => setPrefs((p) => ({ ...p, look }))} />}
       {shown === 'sheet' && current && (
         <Sheet
           key={current.id}
@@ -120,6 +123,12 @@ export function App() {
           onChange={(next) => save(characters.map((x) => (x.id === next.id ? { ...next, updatedAt: Date.now() } : x)))}
         />
       )}
+      {/* Temporary while picking a look: flip styles from any screen. */}
+      <div className="look-switch" role="group" aria-label="Try a look">
+        {LOOKS.map((l) => (
+          <button key={l.id} type="button" className={prefs.look === l.id ? 'on' : ''} data-look-swatch={l.id} onClick={() => setPrefs((p) => ({ ...p, look: l.id }))}>{l.name}</button>
+        ))}
+      </div>
     </div>
   );
 }

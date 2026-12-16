@@ -98,7 +98,7 @@ export function AbilitiesTab({ c, edit }: TabProps) {
       <Section title="Ability scores">
         <div className="abilities">
           {ABILITIES.map((a) => (
-            <div key={a.id} className="ability">
+            <div key={a.id} className="ability" data-ab={a.id}>
               <span className="ab-name">{a.id.toUpperCase()}</span>
               <b className="ab-mod">{signed(modifier(c.abilities[a.id]))}</b>
               {locked

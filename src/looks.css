@@ -1,0 +1,181 @@
+/*
+ * Alternative looks (Settings › Look). "classic" is styles.css unchanged.
+ * Each look sets colors; the shared "soft" rules below make every non-classic look less boxy:
+ * shadows instead of borders, rounder shapes, pill tabs, a color per ability and per tab.
+ */
+
+/* ---------- Look palettes ---------- */
+:root[data-look='tavern'] {
+  --bg: #fff4e6; --card: #ffffff; --ink: #2d1b12; --muted: #8a6a55; --line: #f1dcc4;
+  --accent: #e4572e; --accent-2: #f3a712; --accent-ink: #fff; --good: #29a36a; --bad: #d63a4a;
+  --chip: #ffe9d2; --input: #fffaf4;
+  --bg-art: radial-gradient(circle at 10% -10%, #ffd8a8 0, transparent 45%), radial-gradient(circle at 110% 10%, #ffc2b4 0, transparent 40%);
+  --head-font: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  --shadow: 0 2px 0 rgba(120, 60, 20, .06), 0 6px 18px rgba(160, 80, 30, .10);
+  --str: #e4572e; --dex: #29a36a; --con: #f3a712; --int: #2e86de; --wis: #17a2b8; --cha: #b04bd6;
+}
+:root[data-look='arcane'] {
+  --bg: #1a1430; --card: #251d44; --ink: #f1ecff; --muted: #b3a8d9; --line: #3b3166;
+  --accent: #f5c542; --accent-2: #9b6bff; --accent-ink: #1a1430; --good: #3ddc97; --bad: #ff5d7a;
+  --chip: #30275a; --input: #1f1839; color-scheme: dark;
+  --bg-art: radial-gradient(circle at 0% 0%, #3b1f73 0, transparent 50%), radial-gradient(circle at 100% 30%, #13355e 0, transparent 45%);
+  --head-font: Georgia, 'Palatino Linotype', serif;
+  --shadow: 0 0 0 1px rgba(155, 107, 255, .25), 0 8px 24px rgba(0, 0, 0, .35);
+  --str: #ff6b6b; --dex: #3ddc97; --con: #ffa94d; --int: #4dabf7; --wis: #63e6be; --cha: #da77f2;
+}
+:root[data-look='storybook'] {
+  --bg: #f4f1ff; --card: #ffffff; --ink: #2b2a4c; --muted: #7c7aa3; --line: #e3defa;
+  --accent: #6c5ce7; --accent-2: #ff7eb6; --accent-ink: #fff; --good: #20bf8a; --bad: #ff6b81;
+  --chip: #ece8ff; --input: #faf9ff;
+  --bg-art: radial-gradient(circle at 15% 0%, #ffe3f1 0, transparent 40%), radial-gradient(circle at 90% 5%, #d9f5ff 0, transparent 40%), radial-gradient(circle at 50% 100%, #e6ffe9 0, transparent 50%);
+  --head-font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Varela Round', system-ui, sans-serif;
+  --shadow: 0 4px 14px rgba(108, 92, 231, .12);
+  --str: #ff6b81; --dex: #20bf8a; --con: #ff9f43; --int: #4d96ff; --wis: #00b8a9; --cha: #b86bff;
+}
+/* Dark mode versions of the light looks */
+@media (prefers-color-scheme: dark) {
+  :root[data-look='tavern']:not([data-theme='light']) { --bg: #20140f; --card: #2c1d15; --ink: #ffeede; --muted: #c9a68c; --line: #46301f; --chip: #3a2618; --input: #24170f; color-scheme: dark; --bg-art: radial-gradient(circle at 10% -10%, #5a2a10 0, transparent 45%); }
+  :root[data-look='storybook']:not([data-theme='light']) { --bg: #1b1a2e; --card: #26244a; --ink: #f2f0ff; --muted: #a9a6d6; --line: #3a3770; --chip: #312f5c; --input: #201f3c; color-scheme: dark; --bg-art: radial-gradient(circle at 15% 0%, #3d2456 0, transparent 40%), radial-gradient(circle at 90% 5%, #1d3a55 0, transparent 40%); }
+}
+:root[data-look='tavern'][data-theme='dark'] { --bg: #20140f; --card: #2c1d15; --ink: #ffeede; --muted: #c9a68c; --line: #46301f; --chip: #3a2618; --input: #24170f; color-scheme: dark; --bg-art: radial-gradient(circle at 10% -10%, #5a2a10 0, transparent 45%); }
+:root[data-look='storybook'][data-theme='dark'] { --bg: #1b1a2e; --card: #26244a; --ink: #f2f0ff; --muted: #a9a6d6; --line: #3a3770; --chip: #312f5c; --input: #201f3c; color-scheme: dark; --bg-art: radial-gradient(circle at 15% 0%, #3d2456 0, transparent 40%), radial-gradient(circle at 90% 5%, #1d3a55 0, transparent 40%); }
+
+/* ---------- Shared "soft" rules for every non-classic look ---------- */
+:root:not([data-look='classic']) body { background: var(--bg-art), var(--bg); background-attachment: fixed; }
+:root:not([data-look='classic']) h1,
+:root:not([data-look='classic']) h3,
+:root:not([data-look='classic']) .char-name,
+:root:not([data-look='classic']) .title-row input.name,
+:root:not([data-look='classic']) .step-title,
+:root:not([data-look='classic']) .wiz-head h2,
+:root:not([data-look='classic']) .item-title { font-family: var(--head-font); }
+:root:not([data-look='classic']) h1 { font-size: 22px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+:root:not([data-look='classic']) h1 small { -webkit-text-fill-color: var(--muted); }
+:root:not([data-look='classic']) h3 { display: inline-flex; align-items: center; gap: 8px; }
+:root:not([data-look='classic']) h3::before { content: ''; width: 8px; height: 18px; border-radius: 4px; background: linear-gradient(var(--accent), var(--accent-2)); }
+
+:root:not([data-look='classic']) button { border-radius: 999px; padding: 6px 14px; border-color: transparent; transition: transform .08s, background .15s; }
+:root:not([data-look='classic']) button:active:not(:disabled) { transform: scale(.96); }
+:root:not([data-look='classic']) button.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: 0; box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); font-weight: 600; }
+:root:not([data-look='classic']) button.add { border-color: var(--accent); }
+:root:not([data-look='classic']) button.mini { border-radius: 8px; padding: 0 7px; }
+:root:not([data-look='classic']) input,
+:root:not([data-look='classic']) select,
+:root:not([data-look='classic']) textarea { border-radius: 10px; border-color: var(--line); }
+:root:not([data-look='classic']) input:focus,
+:root:not([data-look='classic']) select:focus,
+:root:not([data-look='classic']) textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+
+:root:not([data-look='classic']) .topbar { border-bottom: 0; padding: 16px 14px 8px; }
+:root:not([data-look='classic']) .card,
+:root:not([data-look='classic']) .char-card,
+:root:not([data-look='classic']) .item-card,
+:root:not([data-look='classic']) .choice,
+:root:not([data-look='classic']) table.scores { border: 0; border-radius: 20px; box-shadow: var(--shadow); }
+:root:not([data-look='classic']) .card { padding: 14px 16px; }
+:root:not([data-look='classic']) .char-card { position: relative; padding-left: 6px; }
+:root:not([data-look='classic']) .char-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 6px; background: linear-gradient(var(--accent), var(--accent-2)); }
+:root:not([data-look='classic']) .choice { border-radius: 16px; }
+:root:not([data-look='classic']) .choice.on { box-shadow: 0 0 0 3px var(--accent) inset, var(--shadow); }
+:root:not([data-look='classic']) .attack,
+:root:not([data-look='classic']) .feature,
+:root:not([data-look='classic']) .option { border: 0; background: var(--chip); border-radius: 14px; }
+:root:not([data-look='classic']) .option.on { box-shadow: 0 0 0 2px var(--accent) inset; }
+:root:not([data-look='classic']) .spell,
+:root:not([data-look='classic']) .item { border-bottom-style: dashed; }
+
+/* Header */
+:root:not([data-look='classic']) .pinned { background: var(--bg); border-bottom: 0; box-shadow: 0 6px 16px -12px rgba(0,0,0,.35); }
+:root:not([data-look='classic']) .badge { border: 0; background: var(--chip); }
+:root:not([data-look='classic']) .badge.ed2024 { background: var(--accent); color: var(--accent-ink); }
+:root:not([data-look='classic']) .hp-bar { height: 10px; border-radius: 999px; }
+:root:not([data-look='classic']) .hp-bar > div { background: linear-gradient(90deg, var(--good), color-mix(in srgb, var(--good) 60%, #fff)); border-radius: 999px; }
+:root:not([data-look='classic']) .hp-bar > div[data-low] { background: linear-gradient(90deg, var(--bad), color-mix(in srgb, var(--bad) 60%, #fff)); }
+:root:not([data-look='classic']) .stat { border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); }
+:root:not([data-look='classic']) .stats .stat:nth-child(1) { --tint: var(--int); }
+:root:not([data-look='classic']) .stats .stat:nth-child(2) { --tint: var(--dex); }
+:root:not([data-look='classic']) .stats .stat:nth-child(3) { --tint: var(--con); }
+:root:not([data-look='classic']) .stats .stat:nth-child(4) { --tint: var(--cha); }
+:root:not([data-look='classic']) .stats .stat { background: color-mix(in srgb, var(--tint, var(--accent)) 14%, var(--card)); }
+:root:not([data-look='classic']) .stats .stat > span { color: var(--tint, var(--muted)); font-weight: 700; }
+:root:not([data-look='classic']) .chip { border: 0; }
+:root:not([data-look='classic']) .chip.add { border: 1px dashed var(--muted); }
+
+/* Tabs become pills, each with its own color */
+:root:not([data-look='classic']) .tabs { gap: 6px; padding: 4px 10px 10px; }
+:root:not([data-look='classic']) .tab { border: 0; border-radius: 999px; padding: 6px 14px; color: var(--muted); background: transparent; font-weight: 600; }
+:root:not([data-look='classic']) .tab.on { color: var(--accent-ink); background: var(--tab, var(--accent)); box-shadow: 0 4px 10px color-mix(in srgb, var(--tab, var(--accent)) 35%, transparent); }
+:root:not([data-look='classic']) .topbar .tab.on { --tab: var(--accent); }
+:root:not([data-look='classic']) .tab[data-tab='abilities'] { --tab: var(--str); }
+:root:not([data-look='classic']) .tab[data-tab='combat'] { --tab: var(--con); }
+:root:not([data-look='classic']) .tab[data-tab='spells'] { --tab: var(--int); }
+:root:not([data-look='classic']) .tab[data-tab='inventory'] { --tab: var(--dex); }
+:root:not([data-look='classic']) .tab[data-tab='features'] { --tab: var(--cha); }
+:root:not([data-look='classic']) .tab[data-tab='notes'] { --tab: var(--wis); }
+:root[data-look='arcane'] .tab.on { color: #1a1430; }
+
+/* Abilities: a color per score */
+:root:not([data-look='classic']) .ability { border: 0; border-radius: 18px; padding: 8px 2px; background: color-mix(in srgb, var(--abc, var(--accent)) 16%, var(--card)); box-shadow: inset 0 -4px 0 var(--abc, var(--accent)); }
+:root:not([data-look='classic']) .ability .ab-name { color: var(--abc); font-weight: 800; }
+:root:not([data-look='classic']) .ability .ab-mod { font-size: 26px; font-weight: 800; }
+:root:not([data-look='classic']) .ability .ab-score { background: var(--card); border-radius: 999px; padding: 0 10px; margin-top: 2px; }
+:root:not([data-look='classic']) [data-ab='str'] { --abc: var(--str); }
+:root:not([data-look='classic']) [data-ab='dex'] { --abc: var(--dex); }
+:root:not([data-look='classic']) [data-ab='con'] { --abc: var(--con); }
+:root:not([data-look='classic']) [data-ab='int'] { --abc: var(--int); }
+:root:not([data-look='classic']) [data-ab='wis'] { --abc: var(--wis); }
+:root:not([data-look='classic']) [data-ab='cha'] { --abc: var(--cha); }
+:root:not([data-look='classic']) .prof { color: var(--accent-2); }
+
+/* Wizard */
+:root:not([data-look='classic']) .wiz-head { background: var(--bg); border-bottom: 0; }
+:root:not([data-look='classic']) .stepper button.on { background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+:root:not([data-look='classic']) .wiz-foot { border-top: 0; box-shadow: 0 -8px 24px rgba(0,0,0,.12); border-radius: 20px 20px 0 0; }
+:root:not([data-look='classic']) .detail { border-radius: 14px; }
+:root:not([data-look='classic']) .breakdown { border: 0; border-radius: 16px; box-shadow: 0 0 0 2px var(--accent) inset, var(--shadow); }
+:root:not([data-look='classic']) .popover { border-radius: 14px; }
+
+/* Arcane extras: glowing gold */
+:root[data-look='arcane'] .card { background: linear-gradient(160deg, color-mix(in srgb, var(--card) 100%, transparent), color-mix(in srgb, var(--accent-2) 10%, var(--card))); }
+:root[data-look='arcane'] h3 { color: var(--accent); }
+:root[data-look='arcane'] .ability .ab-mod,
+:root[data-look='arcane'] .tohit { text-shadow: 0 0 12px color-mix(in srgb, var(--abc, var(--accent)) 60%, transparent); }
+:root[data-look='arcane'] .overlay { background: rgba(8, 4, 20, .6); }
+
+/* Storybook extras: bouncy and round */
+:root[data-look='storybook'] .card, :root[data-look='storybook'] .char-card { border-radius: 26px; }
+:root[data-look='storybook'] .ability { border-radius: 24px; }
+:root[data-look='storybook'] .pip { width: 20px; height: 20px; }
+:root[data-look='storybook'] h3 { color: var(--ink); }
+
+/* ---------- Look picker ---------- */
+.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.swatches { display: flex; gap: 4px; margin-bottom: 4px; }
+.swatches i { width: 18px; height: 18px; border-radius: 50%; display: block; }
+[data-look-swatch='classic'] .swatches i:nth-child(1) { background: #f6f1e7; box-shadow: 0 0 0 1px #e2d7c5 inset; }
+[data-look-swatch='classic'] .swatches i:nth-child(2) { background: #8b2e2e; }
+[data-look-swatch='classic'] .swatches i:nth-child(3) { background: #2e7d4f; }
+[data-look-swatch='classic'] .swatches i:nth-child(4) { background: #2a2118; }
+[data-look-swatch='tavern'] .swatches i:nth-child(1) { background: #e4572e; }
+[data-look-swatch='tavern'] .swatches i:nth-child(2) { background: #f3a712; }
+[data-look-swatch='tavern'] .swatches i:nth-child(3) { background: #29a36a; }
+[data-look-swatch='tavern'] .swatches i:nth-child(4) { background: #2e86de; }
+[data-look-swatch='arcane'] .swatches i:nth-child(1) { background: #1a1430; }
+[data-look-swatch='arcane'] .swatches i:nth-child(2) { background: #9b6bff; }
+[data-look-swatch='arcane'] .swatches i:nth-child(3) { background: #f5c542; }
+[data-look-swatch='arcane'] .swatches i:nth-child(4) { background: #3ddc97; }
+[data-look-swatch='storybook'] .swatches i:nth-child(1) { background: #6c5ce7; }
+[data-look-swatch='storybook'] .swatches i:nth-child(2) { background: #ff7eb6; }
+[data-look-swatch='storybook'] .swatches i:nth-child(3) { background: #4d96ff; }
+[data-look-swatch='storybook'] .swatches i:nth-child(4) { background: #20bf8a; }
+
+/* Floating switcher (temporary, while choosing) */
+.look-switch { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 15; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(20, 16, 30, .82); backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.look-switch button { border: 0; border-radius: 999px !important; background: transparent !important; color: #ddd; font-size: 12px; padding: 4px 10px !important; box-shadow: none !important; }
+.look-switch button.on { background: #fff !important; color: #222; font-weight: 700; }
+:root:has(.wiz-foot) .look-switch { bottom: calc(110px + env(safe-area-inset-bottom)); }
+.app { padding-bottom: 50px; }
+:root:not([data-look='classic']) .title-row input.name { border-color: transparent; background: transparent; }
+:root:not([data-look='classic']) .title-row input.name:focus { background: var(--input); }
+:root:not([data-look='classic']) .title-row .ghost { padding: 0 8px; }
+:root:not([data-look='classic']) .title-row .badge { flex: none; }
