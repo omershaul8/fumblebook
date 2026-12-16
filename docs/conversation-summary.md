@@ -35,6 +35,10 @@ artifact build, Pages workflow, version = commit count).
   species, background and masteries are read-only. AC is worked out from equipped armor/shield and unarmored rules
   (`acBreakdown`), speed from species and exhaustion (`speedBreakdown`); tapping AC or Speed shows the breakdown.
   Feature uses can still be marked. Current HP, conditions, inventory, coins, spells, attacks and notes stay editable.
+- v1.8: tapping an inventory item opens a floating item card (`src/ui/ItemCard.tsx`): category, cost, weight, rules text,
+  weapon damage/range/properties and 2024 mastery (tap for the rule), armor AC/Str/Stealth, plus quantity, equipped,
+  attuned, notes and remove. Items keep `srdId`. Created characters store `profSources` ("skill:athletics" → sources);
+  tapping a save, skill or other proficiency (chips) shows a small popover (`src/ui/Popover.tsx`) with its source.
 
 ## Backlog / ideas raised
 

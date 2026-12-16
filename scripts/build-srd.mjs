@@ -125,12 +125,12 @@ function build(ed) {
       if (feats1.some((f) => /expertise/.test(f.index))) choices.push({ id: 'expertise', label: 'Expertise', kind: 'expertise', count: 2 });
       if (c.index === 'fighter') choices.push({ id: 'fighting-style', label: 'Fighting Style', kind: 'option', count: 1, options: feats.filter((x) => x.type === 'fighting-style').map((x) => ({ name: fix(x.name), desc: text(x.description) })) });
       if (c.index === 'cleric') choices.push({ id: 'divine-order', label: 'Divine Order', kind: 'option', count: 1, options: [
-        { name: 'Protector', desc: 'Trained for battle: proficiency with Martial weapons and training with Heavy armor.', profs: ['Heavy armor', 'Martial weapons'] },
+        { name: 'Protector', desc: 'Trained for battle: proficiency with Martial weapons and training with Heavy armor.', profs: ['Heavy Armor', 'Martial Weapons'] },
         { name: 'Thaumaturge', desc: 'One extra cantrip from the Cleric list, and add your Wisdom modifier (min +1) to Intelligence (Arcana or Religion) checks.', cantrips: 1 },
       ] });
       if (c.index === 'druid') choices.push({ id: 'primal-order', label: 'Primal Order', kind: 'option', count: 1, options: [
         { name: 'Magician', desc: 'One extra cantrip from the Druid list, and add your Wisdom modifier (min +1) to Intelligence (Arcana or Nature) checks.', cantrips: 1 },
-        { name: 'Warden', desc: 'Trained for battle: proficiency with Martial weapons and training with Medium armor.', profs: ['Medium armor', 'Martial weapons'] },
+        { name: 'Warden', desc: 'Trained for battle: proficiency with Martial weapons and training with Medium armor.', profs: ['Medium Armor', 'Martial Weapons'] },
       ] });
       if (c.index === 'warlock') choices.push({ id: 'invocation', label: 'Eldritch Invocation', kind: 'text', count: 1 });
     }
@@ -141,7 +141,7 @@ function build(ed) {
         const sf = sl.features.map((r) => features[r.index]).filter(Boolean);
         subclass = { name: fix(sl.subclass.name), features: sf.map(featureOut), choices: sf.flatMap(choicesFrom),
           // Not in the structured data: Life Domain's Bonus Proficiency and Draconic Resilience.
-          profs: sl.subclass.index === 'life' ? ['Heavy armor'] : [], hpPerLevel: sl.subclass.index === 'draconic' ? 1 : 0, unarmoredBase: sl.subclass.index === 'draconic' ? 13 : 0 };
+          profs: sl.subclass.index === 'life' ? ['Heavy Armor'] : [], hpPerLevel: sl.subclass.index === 'draconic' ? 1 : 0, unarmoredBase: sl.subclass.index === 'draconic' ? 13 : 0 };
       }
     }
     const prepared = sc ? (sc.prepared_spells ?? sc.spells_known ?? null) : null;
@@ -284,14 +284,29 @@ function build(ed) {
       weight: e.weight ?? 0, strMin: e.str_minimum ?? 0, stealthDis: !!e.stealth_disadvantage,
     };
   });
+  const GENERIC = new Set(['weapons', 'weapon', 'armor', 'melee-weapons', 'ranged-weapons', 'simple-weapons', 'martial-weapons', 'tools']);
+  const categoryOf = (e) => {
+    if (e.gear_category) return fix(e.gear_category.name);
+    if (e.category_range) return `${e.category_range} Weapon`;
+    if (e.armor_category) return e.armor_category === 'Shield' ? 'Shield' : `${e.armor_category} Armor`;
+    if (e.tool_category) return fix(e.tool_category);
+    const cs = e.equipment_categories ?? (e.equipment_category ? [e.equipment_category] : []);
+    const specific = cs.find((c) => !GENERIC.has(c.index)) ?? cs[0];
+    return specific ? fix(specific.name).replace(/s$/, '') : 'Gear';
+  };
   const gear = equipment.map((e) => ({ id: e.index, name: fix(e.name), weight: e.weight ?? 0,
+    category: categoryOf(e),
+    cost: e.cost ? `${e.cost.quantity} ${e.cost.unit.toUpperCase()}` : '',
+    desc: text(e.desc ?? e.description ?? ''),
     contents: (e.contents ?? []).map((c) => ({ id: c.item.index, qty: c.quantity })) }));
+  const weaponProperties = Object.fromEntries(L('Weapon-Properties').map((p) => [fix(p.name), text(p.desc ?? p.description)]));
+  const masteryRules = ed === '2024' ? Object.fromEntries(L('Weapon-Mastery-Properties').map((p) => [fix(p.name), text(p.desc ?? p.description)])) : {};
 
   const categories = Object.fromEntries([...usedCats, 'simple-weapons', 'martial-weapons'].map((i) => [i, catItems(i)]));
   const languages = L('Languages').map((l) => fix(l.name));
   const originFeats = feats.filter((f) => f.type === 'origin' || ed === '2014').map((f) => ({ id: f.index, name: fix(f.name), type: f.type ?? 'general', desc: text(f.desc ?? f.description) }));
 
-  return { edition: ed, classes: outClasses, species, backgrounds, feats: originFeats, spells, weapons, armor, gear, categories, languages };
+  return { edition: ed, classes: outClasses, species, backgrounds, feats: originFeats, spells, weapons, armor, gear, categories, languages, weaponProperties, masteryRules };
 }
 
 for (const ed of ['2014', '2024']) {

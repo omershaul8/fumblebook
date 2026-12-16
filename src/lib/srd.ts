@@ -57,7 +57,7 @@ export interface SrdSpell {
 }
 export interface SrdWeapon { id: string; name: string; category: 'Simple' | 'Martial'; ranged: boolean; damage: string; damageType: string; properties: string[]; range: string; weight: number; mastery: string }
 export interface SrdArmor { id: string; name: string; category: 'Light' | 'Medium' | 'Heavy' | 'Shield'; base: number; dex: boolean; maxDex: number | null; weight: number; strMin: number; stealthDis: boolean }
-export interface SrdGear { id: string; name: string; weight: number; contents: { id: string; qty: number }[] }
+export interface SrdGear { id: string; name: string; weight: number; category: string; cost: string; desc: string; contents: { id: string; qty: number }[] }
 
 export interface Srd {
   edition: Edition;
@@ -71,6 +71,9 @@ export interface Srd {
   gear: SrdGear[];
   categories: Record<string, string[]>;
   languages: string[];
+  /** Weapon property and 2024 mastery rules text, by name. */
+  weaponProperties: Record<string, string>;
+  masteryRules: Record<string, string>;
 }
 
 export const SRD: Record<Edition, Srd> = {

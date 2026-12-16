@@ -1,12 +1,25 @@
+import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { attunedCount, carriedWeight, carryingCapacity, MAX_ATTUNED } from '../../lib/rules';
-import { Check, NumInput, Section, TextInput } from '../fields';
+import { ItemCard } from '../ItemCard';
+import { Check, NumInput, Section } from '../fields';
 import type { TabProps } from '../types';
+import type { Character } from '../../lib/types';
+
+/** Only one suit of armor and one shield can be worn at a time. */
+export function setEquipped(d: Character, index: number, v: boolean) {
+  const it = d.items[index];
+  const kind = it.armor && (it.armor.category === 'Shield' ? 'shield' : 'armor');
+  if (v && kind) d.items.forEach((x) => { if (x.armor && (x.armor.category === 'Shield' ? 'shield' : 'armor') === kind) x.equipped = false; });
+  it.equipped = v;
+}
 
 export function InventoryTab({ c, edit }: TabProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
   const weight = carriedWeight(c);
   const cap = carryingCapacity(c);
   const attuned = attunedCount(c);
+  const openIndex = c.items.findIndex((i) => i.id === openId);
   return (
     <>
       <Section title="Coins">
@@ -16,26 +29,35 @@ export function InventoryTab({ c, edit }: TabProps) {
           ))}
         </div>
       </Section>
-      <Section title="Items" actions={<button type="button" className="add" onClick={() => edit((d) => { d.items.push({ id: newId(), name: 'New item', qty: 1, weight: 0, equipped: false, attuned: false }); })}>+ Item</button>}>
-        <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Attuned {attuned} / {MAX_ATTUNED}</p>
+      <Section title="Items" actions={<button type="button" className="add" onClick={() => {
+        const id = newId();
+        edit((d) => { d.items.push({ id, name: 'New item', qty: 1, weight: 0, equipped: false, attuned: false }); });
+        setOpenId(id);
+      }}>+ Item</button>}>
+        <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Attuned {attuned} / {MAX_ATTUNED} · Tap an item for its card.</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
         {c.items.map((it, i) => (
-          <div key={it.id} className="row wrap item">
-            <TextInput className="grow" value={it.name} label="Item" onChange={(v) => edit((d) => { d.items[i].name = v; })} />
-            <label className="small">Qty <NumInput value={it.qty} min={0} width={40} label="Quantity" onChange={(v) => edit((d) => { d.items[i].qty = v; })} /></label>
-            <label className="small">lb <NumInput value={it.weight} min={0} width={40} label="Weight each" onChange={(v) => edit((d) => { d.items[i].weight = v; })} /></label>
-            {it.armor && <span className="tag" title="Armor">{it.armor.category === 'Shield' ? `Shield +${it.armor.base}` : `AC ${it.armor.base}${it.armor.dex ? (it.armor.maxDex === null ? ' + DEX' : ` + DEX (max ${it.armor.maxDex})`) : ''}`}</span>}
-            <Check label="Equipped" checked={it.equipped} onChange={(v) => edit((d) => {
-              // Only one suit of armor and one shield can be worn at a time.
-              const kind = it.armor && (it.armor.category === 'Shield' ? 'shield' : 'armor');
-              if (v && kind) d.items.forEach((x) => { if (x.armor && (x.armor.category === 'Shield' ? 'shield' : 'armor') === kind) x.equipped = false; });
-              d.items[i].equipped = v;
-            })} />
-            <Check label="Attuned" checked={it.attuned} onChange={(v) => { if (!v || attuned < MAX_ATTUNED) edit((d) => { d.items[i].attuned = v; }); }} />
-            <button type="button" className="mini" aria-label="Remove item" onClick={() => edit((d) => { d.items.splice(i, 1); })}>×</button>
+          <div key={it.id} className="row item">
+            <button type="button" className="item-name grow" onClick={() => setOpenId(it.id)}>
+              {it.name}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
+            </button>
+            {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
+            <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, i, v))} />
           </div>
         ))}
+        <p className="hint">The checkbox marks an item as equipped.</p>
       </Section>
+      {openIndex >= 0 && (
+        <ItemCard
+          c={c}
+          item={c.items[openIndex]}
+          attunedFull={attuned >= MAX_ATTUNED}
+          onChange={(fn) => edit((d) => fn(d.items[openIndex]))}
+          onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
+          onDelete={() => { edit((d) => { d.items.splice(openIndex, 1); }); setOpenId(null); }}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </>
   );
 }

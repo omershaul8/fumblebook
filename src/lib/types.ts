@@ -49,6 +49,10 @@ export interface Item {
   attuned: boolean;
   /** Armor or shield: equipping it changes AC on created characters. */
   armor?: ArmorInfo;
+  /** The rules item it came from, for the item card (looked up in the character's edition). */
+  srdId?: string;
+  /** Player's own notes on the item. */
+  notes?: string;
 }
 
 /** Class rule for AC without armor, e.g. Barbarian 10 + DEX + CON. */
@@ -118,4 +122,9 @@ export interface Character {
   unarmored?: UnarmoredDefense | null;
   /** Where the base speed comes from, e.g. "Hill Dwarf". */
   speedSource?: string;
+  /**
+   * Where each proficiency came from, keyed "save:str", "skill:athletics", "expertise:stealth", "armor:Light Armor",
+   * "weapon:Martial Weapons", "tool:Thieves' Tools", "language:Elvish".
+   */
+  profSources?: Record<string, string[]>;
 }

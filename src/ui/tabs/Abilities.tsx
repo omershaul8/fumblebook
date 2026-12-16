@@ -2,12 +2,54 @@ import { ABILITIES, modifier, passive, saveBonus, signed, SKILLS, skillBonus } f
 import type { Ability, ProfLevel } from '../../lib/types';
 import { Area, Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
+import { Popover, usePopover } from '../Popover';
+import type { Character } from '../../lib/types';
+
+const KINDS = [['armor', 'Armor'], ['weapon', 'Weapons'], ['tool', 'Tools'], ['language', 'Languages']] as const;
+
+/** Armor, weapon, tool and language proficiencies as chips; tap one to see where it came from. */
+function OtherProfs(props: { sources: Record<string, string[]>; open: (k: string, e: React.MouseEvent<HTMLElement>) => void; openKey: string | null }) {
+  return (
+    <div className="other-profs">
+      {KINDS.map(([kind, label]) => {
+        const keys = Object.keys(props.sources).filter((k) => k.startsWith(`${kind}:`));
+        if (!keys.length) return null;
+        return (
+          <div key={kind} className="row wrap">
+            <span className="small muted kind">{label}</span>
+            {keys.map((k) => (
+              <button key={k} type="button" className={props.openKey === k ? 'chip on' : 'chip'} onClick={(e) => props.open(k, e)}>
+                {k.slice(kind.length + 1)}{props.sources[`expertise:${k.slice(kind.length + 1)}`] ? ' ◉' : ''}
+              </button>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** What a proficiency popover says. */
+function SourceText({ c, k }: { c: Character; k: string }) {
+  const src = c.profSources ?? {};
+  const name = k.slice(k.indexOf(':') + 1);
+  const from = src[k] ?? [];
+  const expertise = src[`expertise:${name}`] ?? [];
+  if (!from.length) return <p>Not proficient.</p>;
+  return (
+    <>
+      <p><b>Proficient</b> from {from.join(', ')}.</p>
+      {expertise.length > 0 && <p><b>Expertise</b> from {expertise.join(', ')}.</p>}
+    </>
+  );
+}
 
 const PROF_MARK = ['○', '●', '◉'];
 const PROF_NAME = ['Not proficient', 'Proficient', 'Expertise'];
 
 export function AbilitiesTab({ c, edit }: TabProps) {
   const locked = !!c.locked;
+  const pop = usePopover<string>();
   return (
     <>
       {locked ? (
@@ -73,11 +115,19 @@ export function AbilitiesTab({ c, edit }: TabProps) {
             const prof = c.saveProfs.includes(a.id);
             return (
               <li key={a.id}>
-                <button type="button" className="prof" title={prof ? 'Proficient' : 'Not proficient'} disabled={locked}
-                  onClick={() => edit((d) => { d.saveProfs = prof ? d.saveProfs.filter((x) => x !== a.id) : [...d.saveProfs, a.id as Ability]; })}>
-                  {PROF_MARK[prof ? 1 : 0]}
-                </button>
-                <b>{signed(saveBonus(c, a.id))}</b> {a.name}
+                {locked ? (
+                  <button type="button" className="prof-row" onClick={(e) => pop.open(`save:${a.id}`, e)} aria-expanded={pop.key === `save:${a.id}`}>
+                    <span className="prof">{PROF_MARK[prof ? 1 : 0]}</span><b>{signed(saveBonus(c, a.id))}</b> {a.name}
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="prof" title={prof ? 'Proficient' : 'Not proficient'}
+                      onClick={() => edit((d) => { d.saveProfs = prof ? d.saveProfs.filter((x) => x !== a.id) : [...d.saveProfs, a.id as Ability]; })}>
+                      {PROF_MARK[prof ? 1 : 0]}
+                    </button>
+                    <b>{signed(saveBonus(c, a.id))}</b> {a.name}
+                  </>
+                )}
               </li>
             );
           })}
@@ -91,8 +141,16 @@ export function AbilitiesTab({ c, edit }: TabProps) {
             const p = (c.skills[s.id] ?? 0) as ProfLevel;
             return (
               <li key={s.id}>
-                <button type="button" className="prof" title={PROF_NAME[p]} disabled={locked} onClick={() => edit((d) => { d.skills[s.id] = ((p + 1) % 3) as ProfLevel; })}>{PROF_MARK[p]}</button>
-                <b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
+                {locked ? (
+                  <button type="button" className="prof-row" onClick={(e) => pop.open(`skill:${s.id}`, e)} aria-expanded={pop.key === `skill:${s.id}`}>
+                    <span className="prof">{PROF_MARK[p]}</span><b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
+                  </button>
+                ) : (
+                  <>
+                    <button type="button" className="prof" title={PROF_NAME[p]} onClick={() => edit((d) => { d.skills[s.id] = ((p + 1) % 3) as ProfLevel; })}>{PROF_MARK[p]}</button>
+                    <b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
+                  </>
+                )}
               </li>
             );
           })}
@@ -103,10 +161,15 @@ export function AbilitiesTab({ c, edit }: TabProps) {
       </Section>
 
       <Section title="Other proficiencies">
-        {locked
-          ? <p className="pre">{c.otherProfs}</p>
-          : <Area label="Armor, weapons, tools, languages" value={c.otherProfs} onChange={(v) => edit((d) => { d.otherProfs = v; })} rows={3} />}
+        {locked && c.profSources
+          ? <OtherProfs sources={c.profSources} open={pop.open} openKey={pop.key} />
+          : locked ? <p className="pre">{c.otherProfs}</p> : <Area label="Armor, weapons, tools, languages" value={c.otherProfs} onChange={(v) => edit((d) => { d.otherProfs = v; })} rows={3} />}
       </Section>
+      {pop.key && pop.anchor && (
+        <Popover anchor={pop.anchor} onClose={pop.close}>
+          <SourceText c={c} k={pop.key} />
+        </Popover>
+      )}
     </>
   );
 }

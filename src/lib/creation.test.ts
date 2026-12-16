@@ -154,6 +154,23 @@ describe('building the sheet', () => {
     expect(c.features.find((f) => f.name === 'Second Wind')).toMatchObject({ usesMax: 2, recharge: 'short' });
     expect(c.features.some((f) => f.name === 'Fighting Style: Defense')).toBe(true);
     expect(c.coins.gp).toBeGreaterThan(0);
+    expect(c.profSources?.['save:str']).toEqual(['Fighter (class)']);
+    expect(c.profSources?.['skill:athletics']).toEqual(['Soldier (background)']);
+    expect(c.profSources?.['armor:All armor']).toEqual(['Fighter (class)']);
+    expect(c.profSources?.['language:Common']).toEqual(['Every character']);
+    expect(c.items.find((i) => i.name === 'Chain Mail')?.srdId).toBe('chain-mail');
+  });
+  it('records expertise and species skills as sources', () => {
+    let d = draft('2024', { classId: 'rogue', backgroundId: 'criminal', bgPlus2: 'dex', bgPlus1: 'int', speciesId: 'elf', subraceId: 'elven-lineage-wood-elf', base: { str: 8, dex: 15, con: 14, int: 13, wis: 12, cha: 10 } });
+    d = autofill(d);
+    d = { ...d, picks: { ...d.picks, 'class-expertise': ['stealth', "Thieves' Tools"] } };
+    const c = buildCharacter(d);
+    expect(c.skills.stealth).toBe(2);
+    expect(c.profSources?.['skill:stealth']).toEqual(['Criminal (background)']);
+    expect(c.profSources?.['expertise:stealth']).toEqual(['Rogue Expertise']);
+    expect(c.profSources?.["tool:Thieves' Tools"]).toEqual(['Rogue (class)', 'Criminal (background)']);
+    const keen = d.picks['species-skills-0'][0];
+    expect(c.profSources?.[`skill:${keen}`]).toEqual(['Elf']);
   });
   it('2014 hill dwarf barbarian uses Unarmored Defense and gets dwarven HP', () => {
     let d = draft('2014', { speciesId: 'dwarf', subraceId: 'hill-dwarf', classId: 'barbarian', backgroundId: 'acolyte', method: 'manual', base: { str: 16, dex: 14, con: 14, int: 8, wis: 10, cha: 8 } });

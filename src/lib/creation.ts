@@ -516,30 +516,58 @@ export function buildCharacter(d: Draft): Character {
   c.abilities = scores;
   c.saveProfs = [...cls.saves];
 
+  // Proficiencies, each with where it came from (shown when tapped on the sheet).
+  const sources: Record<string, string[]> = {};
+  const grant = (key: string, source: string) => { (sources[key] ??= []).includes(source) || sources[key].push(source); };
+  const clsSrc = `${cls.name} (class)`;
+  const spSrc = sub ? sub.name : sp.name;
+  for (const a of cls.saves) grant(`save:${a}`, clsSrc);
+
   // Skills
-  const skillPicks = proficiencyGroups(d).filter((g) => g.kind === 'skill').flatMap((g) => d.picks[g.key] ?? []);
   const skills: Record<string, ProfLevel> = {};
-  for (const s of [...fixedSkills(d).map((f) => f.skill), ...skillPicks]) skills[s] = 1;
+  for (const f of fixedSkills(d)) grant(`skill:${f.skill}`, f.from === bg.name ? `${bg.name} (background)` : spSrc);
+  const groupSource = (key: string): string =>
+    key === 'class-skills' || key === 'class-tools' ? clsSrc
+      : key.startsWith('species-') ? (key.endsWith('-1') && sub ? sub.name : sp.name)
+        : key.startsWith('feat-skilled') ? 'Skilled (origin feat)'
+          : key === 'replacement-skills' ? 'Replacement: your background and species gave the same skill'
+            : key === 'languages' ? (d.edition === '2024' ? 'Chosen at creation' : `Chosen (${[sp.languageChoice || sub?.languageChoice ? spSrc : '', bg.languageChoice ? bg.name : ''].filter(Boolean).join(' and ')})`)
+              : 'Character creation';
+  for (const g of proficiencyGroups(d).filter((x) => x.kind === 'skill')) for (const s of d.picks[g.key] ?? []) grant(`skill:${s}`, groupSource(g.key));
+  for (const key of Object.keys(sources)) if (key.startsWith('skill:')) skills[key.slice(6)] = 1;
   const expertise = d.picks['class-expertise'] ?? [];
-  for (const s of expertise) if (skills[s]) skills[s] = 2;
+  for (const s of expertise) {
+    if (skills[s]) skills[s] = 2;
+    grant(`expertise:${s}`, `${cls.name} Expertise`);
+  }
   c.skills = skills;
 
-  // Other proficiencies
-  const opts = chosenOptions(d);
-  const armor = [...cls.armor, ...(cls.subclass?.profs ?? []), ...opts.flatMap((o) => o.profs ?? []).filter((p) => /armor/i.test(p))];
-  const weapons = [...cls.weapons, ...sp.profs, ...(sub?.profs ?? []), ...opts.flatMap((o) => o.profs ?? []).filter((p) => !/armor/i.test(p))]
-    .filter((p) => !/tools|supplies|kit/i.test(p));
-  const tools = [...cls.tools, ...bg.tools, ...[...sp.profs, ...(sub?.profs ?? [])].filter((p) => /tools|supplies|kit/i.test(p)),
-    ...proficiencyGroups(d).filter((g) => g.kind === 'tool').flatMap((g) => d.picks[g.key] ?? [])];
-  const languages = [...knownLanguages(d), ...(d.picks.languages ?? [])];
-  if (cls.id === 'rogue') languages.push("Thieves' Cant");
-  if (cls.id === 'druid') languages.push('Druidic');
-  const toolExpertise = expertise.filter((e) => !SKILLS.some((s) => s.id === e));
+  // Armor, weapons, tools, languages
+  const isTool = (p: string) => /tools|supplies|kit|instrument/i.test(p);
+  for (const a of cls.armor) grant(`armor:${a}`, clsSrc);
+  for (const a of cls.subclass?.profs ?? []) grant(/armor/i.test(a) ? `armor:${a}` : `weapon:${a}`, `${cls.subclass!.name} (subclass)`);
+  for (const ch of [...cls.choices, ...(cls.subclass?.choices ?? [])]) for (const o of (ch.options ?? []).filter((x) => d.classChoices[ch.id]?.includes(x.name))) {
+    for (const p of o.profs ?? []) grant(/armor/i.test(p) ? `armor:${p}` : `weapon:${p}`, `${ch.label}: ${o.name}`);
+  }
+  for (const w of cls.weapons) grant(`weapon:${w}`, clsSrc);
+  for (const [bits, src] of [[sp, sp.name], [sub, sub?.name ?? '']] as const) for (const p of bits?.profs ?? []) grant(isTool(p) ? `tool:${p}` : `weapon:${p}`, src);
+  for (const t of cls.tools) grant(`tool:${t}`, clsSrc);
+  for (const t of bg.tools) grant(`tool:${t}`, `${bg.name} (background)`);
+  for (const g of proficiencyGroups(d).filter((x) => x.kind === 'tool')) for (const t of d.picks[g.key] ?? []) grant(`tool:${t}`, groupSource(g.key));
+  for (const t of expertise.filter((e) => !SKILLS.some((s) => s.id === e))) grant(`expertise:${t}`, `${cls.name} Expertise`);
+  if (d.edition === '2024') grant('language:Common', 'Every character');
+  for (const l of sp.languages) grant(`language:${l}`, sp.name);
+  for (const l of d.picks.languages ?? []) grant(`language:${l}`, groupSource('languages'));
+  if (cls.id === 'rogue') grant("language:Thieves' Cant", clsSrc);
+  if (cls.id === 'druid') grant('language:Druidic', clsSrc);
+  c.profSources = sources;
+  const named = (kind: string) => Object.keys(sources).filter((k) => k.startsWith(`${kind}:`)).map((k) => k.slice(kind.length + 1));
+  const toolExpertise = named('expertise').filter((e) => !SKILLS.some((s) => s.id === e));
   c.otherProfs = [
-    armor.length && `Armor: ${[...new Set(armor)].join(', ')}`,
-    weapons.length && `Weapons: ${[...new Set(weapons)].join(', ')}`,
-    tools.length && `Tools: ${[...new Set(tools)].join(', ')}${toolExpertise.length ? ` (expertise: ${toolExpertise.join(', ')})` : ''}`,
-    `Languages: ${[...new Set(languages)].join(', ')}`,
+    named('armor').length && `Armor: ${named('armor').join(', ')}`,
+    named('weapon').length && `Weapons: ${named('weapon').join(', ')}`,
+    named('tool').length && `Tools: ${named('tool').join(', ')}${toolExpertise.length ? ` (expertise: ${toolExpertise.join(', ')})` : ''}`,
+    `Languages: ${named('language').join(', ')}`,
   ].filter(Boolean).join('\n');
 
   // HP, speed, initiative
@@ -560,7 +588,7 @@ export function buildCharacter(d: Draft): Character {
     const g = srd.gear.find((x) => x.id === it.id);
     const a = srd.armor.find((x) => x.id === it.id);
     return {
-      id: newId(), name: it.name, qty: it.qty, weight: g?.weight ?? 0,
+      id: newId(), srdId: it.id, name: it.name, qty: it.qty, weight: g?.weight ?? 0,
       equipped: ac.equipped.has(it.id) || !!srd.weapons.find((w) => w.id === it.id), attuned: false,
       ...(a ? { armor: { category: a.category, base: a.base, dex: a.dex, maxDex: a.maxDex } } : {}),
     };
