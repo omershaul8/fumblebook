@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { addItem, addSrdItem, catalog, itemAttack, parseCost, removeItem, srdItem, updateItem, useCharges } from './items';
-import { acBreakdown } from './rules';
+import { addItem, addSrdItem, catalog, itemAttack, modText, parseCost, removeItem, srdItem, updateItem, useCharges } from './items';
+import { abilityMod, abilityScore, acBreakdown, attackDamage, attackToHit, carryingCapacity, initiative, longRest, saveBonus, shortRest, skillBonus, spellSaveDC, speedBreakdown } from './rules';
 import { SRD } from './srd';
 import type { Character, Item } from './types';
 
@@ -76,13 +76,14 @@ describe('magic items and AC', () => {
     expect(acBreakdown(c).parts).toContainEqual({ label: 'Chain Mail (magic)', value: 1 });
   });
   it('a worn AC item counts, once attuned if it needs it', () => {
-    const ring: Item = { id: 'r', name: 'Ring of Protection', qty: 1, weight: 0, equipped: true, attuned: false, kind: 'ring', rarity: 'rare', requiresAttunement: true, acBonus: 1 };
+    const ring: Item = { id: 'r', name: 'Ring of Protection', qty: 1, weight: 0, equipped: true, attuned: false, kind: 'ring', rarity: 'rare', requiresAttunement: true, modifiers: [{ target: 'ac', amount: 1 }, { target: 'saves', amount: 1 }] };
     expect(acBreakdown(fighter({ items: [plate(), ring] })).total).toBe(16);
     expect(acBreakdown(fighter({ items: [plate(), { ...ring, attuned: true }] })).total).toBe(17);
     expect(acBreakdown(fighter({ items: [plate(), { ...ring, requiresAttunement: false }] })).total).toBe(17);
+    expect(acBreakdown(fighter({ items: [plate(), { ...ring, attuned: true, equipped: false }] })).total).toBe(16);
   });
   it('charges stay between 0 and max', () => {
-    const wand: Item = { id: 'w', name: 'Wand', qty: 1, weight: 1, equipped: false, attuned: false, charges: { max: 7, used: 6, recharge: '1d6+1 at dawn' } };
+    const wand: Item = { id: 'w', name: 'Wand', qty: 1, weight: 1, equipped: false, attuned: false, charges: { max: 7, used: 6, regain: '1d6+1', when: 'dawn' } };
     expect(useCharges(wand, 3).charges!.used).toBe(7);
     expect(useCharges(wand, -10).charges!.used).toBe(0);
   });
@@ -103,5 +104,50 @@ describe('catalog', () => {
     const c = addSrdItem(fighter(), srd, pack.id);
     expect(c.items.length).toBeGreaterThan(1);
     expect(c.items.some((i) => i.srdId === pack.id)).toBe(false);
+  });
+});
+
+describe('item bonuses to the character', () => {
+  const worn = (mods: Item['modifiers'], over: Partial<Item> = {}): Item => ({ id: 'x', name: 'Trinket', qty: 1, weight: 0, equipped: true, attuned: false, modifiers: mods, ...over });
+  it('add to saves, skills, checks, initiative and spells', () => {
+    const base = fighter({ spellcasting: { ...newCharacter().spellcasting, ability: 'int' } });
+    const c = { ...base, items: [worn([{ target: 'saves', amount: 1 }, { target: 'save:dex', amount: 2 }, { target: 'skill:stealth', amount: 3 }, { target: 'checks', amount: -1 }, { target: 'initiative', amount: 4 }, { target: 'spell-dc', amount: 2 }])] };
+    expect(saveBonus(c, 'dex') - saveBonus(base, 'dex')).toBe(3);
+    expect(saveBonus(c, 'str') - saveBonus(base, 'str')).toBe(1);
+    expect(skillBonus(c, 'stealth') - skillBonus(base, 'stealth')).toBe(2);
+    expect(skillBonus(c, 'arcana') - skillBonus(base, 'arcana')).toBe(-1);
+    expect(initiative(c) - initiative(base)).toBe(3);
+    expect(spellSaveDC(c)! - spellSaveDC(base)!).toBe(2);
+  });
+  it('set a score to at least a number, then add', () => {
+    const gauntlets = worn([{ target: 'score:str', amount: 19, set: true }]);
+    expect(abilityScore(fighter({ items: [gauntlets] }), 'str')).toBe(19);
+    expect(abilityScore(fighter({ items: [gauntlets], abilities: { str: 20, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }), 'str')).toBe(20);
+    expect(abilityMod(fighter({ items: [gauntlets, worn([{ target: 'score:str', amount: 2 }], { id: 'y' })] }), 'str')).toBe(5);
+    expect(carryingCapacity(fighter({ items: [gauntlets] }))).toBe(19 * 15);
+  });
+  it('add to attack and damage rolls', () => {
+    let c = addItem(fighter(), longsword());
+    const atk = c.attacks[0].id;
+    const hit = attackToHit(c, atk);
+    c = { ...c, items: [...c.items, worn([{ target: 'attack', amount: 2 }, { target: 'damage', amount: -1 }])] };
+    expect(attackToHit(c, atk)).toBe(hit + 2);
+    expect(attackDamage(c, atk)).toBe('1d8+2');
+  });
+  it('add to speed on created characters', () => {
+    const c = fighter({ speed: 30, speedSource: 'Human', items: [worn([{ target: 'speed', amount: 10 }])] });
+    expect(speedBreakdown(c).total).toBe(40);
+    expect(speedBreakdown({ ...c, edition: '2014', exhaustion: 2 }).total).toBe(20);
+  });
+  it('describe themselves', () => {
+    expect(modText({ target: 'ac', amount: 1 })).toBe('+1 Armor Class');
+    expect(modText({ target: 'save:dex', amount: -2 })).toBe('-2 Dexterity save');
+    expect(modText({ target: 'score:str', amount: 19, set: true })).toBe('Strength score 19');
+  });
+  it('rests give back "all" charges at the right time', () => {
+    const wand = (when: NonNullable<Item['charges']>['when'], regain = 'all'): Item => ({ id: when + regain, name: 'Wand', qty: 1, weight: 0, equipped: false, attuned: false, charges: { max: 3, used: 3, regain, when } });
+    const c = fighter({ items: [wand('short rest'), wand('dawn'), wand('dawn', '1d3')] });
+    expect(shortRest(c).items.map((i) => i.charges!.used)).toEqual([0, 3, 3]);
+    expect(longRest(c).items.map((i) => i.charges!.used)).toEqual([0, 0, 3]);
   });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
-import { useCharges } from '../lib/items';
+import { modText, useCharges } from '../lib/items';
 import { Check, NumInput, Pips } from './fields';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
@@ -72,12 +72,15 @@ export function ItemCard(props: {
           </dl>
         )}
 
-        {item.acBonus ? <p className="small">+{item.acBonus} AC while worn{item.requiresAttunement ? ' and attuned' : ''}.</p> : null}
+        {item.modifiers?.length ? (
+          <div className="mods"><span className="small muted">While equipped{item.requiresAttunement ? ' and attuned' : ''}:</span>
+            <span className="row wrap filter-chips">{item.modifiers.map((m, i) => <span key={i} className="chip">{modText(m)}</span>)}</span></div>
+        ) : null}
         {item.charges && (
           <div className="row wrap charges">
             <span className="small">Charges {item.charges.max - item.charges.used}/{item.charges.max}</span>
             <Pips count={item.charges.max} filled={item.charges.used} label="Charge used" onChange={(n) => onChange((it) => { it.charges = useCharges(it, n - it.charges!.used).charges; })} />
-            {item.charges.recharge && <small className="muted">Regains {item.charges.recharge}</small>}
+            {item.charges.when !== 'never' && <small className="muted">Regains {item.charges.regain === 'all' ? 'all' : item.charges.regain} at {item.charges.when}</small>}
           </div>
         )}
         {gear?.desc && <p className="rule-text">{gear.desc}</p>}

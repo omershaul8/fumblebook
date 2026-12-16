@@ -53,6 +53,25 @@ export const WEAPON_PROPERTIES = ['Ammunition', 'Finesse', 'Heavy', 'Light', 'Lo
 export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'] as const;
 export type CoinUnit = 'cp' | 'sp' | 'ep' | 'gp' | 'pp';
 
+export const RECHARGE_AMOUNTS = ['all', '1', '2', '1d3', '1d4', '1d4+1', '1d6', '1d6+1', '1d6+2', '1d6+4', '1d8', '1d8+1', '1d10', '1d12', '1d20', '2d4', '2d6', '2d6+3', '2d8', '3d6'] as const;
+export const RECHARGE_TIMES = ['dawn', 'dusk', 'midnight', 'short rest', 'long rest', 'short or long rest', 'never'] as const;
+export type RechargeTime = (typeof RECHARGE_TIMES)[number];
+
+export interface ItemCharges {
+  max: number;
+  used: number;
+  /** How many come back: "all" or dice like "1d6+1". */
+  regain: string;
+  when: RechargeTime;
+}
+
+/**
+ * What an item changes on the character. Targets: "ac", "initiative", "speed", "saves", "save:dex", "checks",
+ * "skill:stealth", "score:str", "attack", "damage", "spell-attack", "spell-dc".
+ * `set` (scores only) makes the score at least the amount, like Gauntlets of Ogre Power (STR 19).
+ */
+export interface ItemModifier { target: string; amount: number; set?: boolean }
+
 export interface WeaponInfo {
   category: 'Simple' | 'Martial';
   ranged: boolean;
@@ -88,9 +107,9 @@ export interface Item {
   /** +1 to +3: added to attack and damage rolls of a weapon, or to the AC of armor or a shield. */
   magicBonus?: number;
   weapon?: WeaponInfo;
-  charges?: { max: number; used: number; recharge: string } | null;
-  /** AC bonus while worn, e.g. a Ring of Protection (+1). */
-  acBonus?: number;
+  charges?: ItemCharges | null;
+  /** Bonuses the item gives the character while equipped (and attuned, if it needs it). */
+  modifiers?: ItemModifier[];
 }
 
 /** Class rule for AC without armor, e.g. Barbarian 10 + DEX + CON. */

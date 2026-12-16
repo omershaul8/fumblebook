@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { addItem, kindHas } from '../lib/items';
+import { addItem, kindHas, modTargets } from '../lib/items';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
-import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type WeaponInfo } from '../lib/types';
+import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type RechargeTime, type WeaponInfo } from '../lib/types';
 import type { Character } from '../lib/types';
 import { NumInput } from './fields';
 
@@ -11,6 +11,16 @@ const KIND_LABEL: Record<ItemKind, string> = {
 };
 const COINS: CoinUnit[] = ['cp', 'sp', 'ep', 'gp', 'pp'];
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const BONUS_RANGE = Array.from({ length: 19 }, (_, i) => 9 - i); // +9 … -9
+const SCORE_RANGE = Array.from({ length: 30 }, (_, i) => 30 - i);
+
+function Toggle(props: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={props.checked} className="toggle-row" onClick={() => props.onChange(!props.checked)}>
+      <span className={props.checked ? 'toggle on' : 'toggle'} /><span>{props.label}</span>
+    </button>
+  );
+}
 
 export const newWeapon = (): WeaponInfo => ({ category: 'Simple', ranged: false, damage: '1d6', damageType: 'slashing', versatile: '', range: '5 ft', properties: [], mastery: '' });
 const newArmor = (shield: boolean): ArmorInfo => (shield ? { category: 'Shield', base: 2, dex: false, maxDex: null } : { category: 'Light', base: 11, dex: true, maxDex: null });
@@ -52,6 +62,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
   const set = (patch: Partial<Item>) => setIt((x) => ({ ...x, ...patch }));
   const setW = (patch: Partial<WeaponInfo>) => setIt((x) => ({ ...x, weapon: { ...x.weapon!, ...patch } }));
   const setA = (patch: Partial<ArmorInfo>) => setIt((x) => ({ ...x, armor: { ...x.armor!, ...patch } }));
+  const setMod = (i: number, patch: Partial<ItemModifier>) => setIt((x) => ({ ...x, modifiers: x.modifiers!.map((m, k) => (k === i ? { ...m, ...patch } : m)) }));
   const has = kindHas(it.kind);
   const w = it.weapon;
   const a = it.armor;
@@ -142,7 +153,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
                 {a.category === 'Heavy' && <Field label="Str needed"><NumInput value={a.strMin ?? 0} min={0} max={30} label="Strength needed" onChange={(v) => setA({ strMin: v || undefined })} /></Field>}
               </div>
               {a.category !== 'Shield' && (
-                <label className="check"><input type="checkbox" checked={!!a.stealthDis} onChange={(e) => setA({ stealthDis: e.target.checked })} /><span>Stealth disadvantage</span></label>
+                <Toggle checked={!!a.stealthDis} label="Stealth disadvantage" onChange={(v) => setA({ stealthDis: v })} />
               )}
               <p className="hint">Counts toward AC when equipped.</p>
             </fieldset>
@@ -150,36 +161,68 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
 
           <div className="form-sec">
             <h4>Magic</h4>
-            <div className="grid2">
-              <Field label="Rarity">
-                <select value={it.rarity ?? 'mundane'} onChange={(e) => set({ rarity: e.target.value as Item['rarity'] })}>
-                  {RARITIES.map((r) => <option key={r} value={r}>{cap(r)}</option>)}
-                </select>
-              </Field>
-              {(has.weapon || has.armor) && (
-                <Field label="Bonus">
-                  <Seg label="Magic bonus" value={String(it.magicBonus ?? 0)} options={['0', '1', '2', '3'] as const} labels={{ 0: '—', 1: '+1', 2: '+2', 3: '+3' }}
-                    onChange={(v) => set({ magicBonus: Number(v) || undefined })} />
-                </Field>
-              )}
-            </div>
+            <Field label="Rarity">
+              <select value={it.rarity ?? 'mundane'} onChange={(e) => set({ rarity: e.target.value as Item['rarity'] })}>
+                {RARITIES.map((r) => <option key={r} value={r}>{r === 'mundane' ? 'Mundane (not magic)' : cap(r)}</option>)}
+              </select>
+            </Field>
             <div className="row attune-row">
-              <label className="check"><input type="checkbox" checked={!!it.requiresAttunement} onChange={(e) => set({ requiresAttunement: e.target.checked, ...(e.target.checked ? {} : { attunementNote: undefined }) })} /><span>Needs attunement</span></label>
+              <Toggle checked={!!it.requiresAttunement} label="Needs attunement" onChange={(v) => set({ requiresAttunement: v, ...(v ? {} : { attunementNote: undefined }) })} />
               {it.requiresAttunement && <input className="text grow" placeholder="by anyone" aria-label="Who can attune" value={it.attunementNote ?? ''} onChange={(e) => set({ attunementNote: e.target.value })} />}
             </div>
-            {has.acBonus && (
-              <div className="grid2">
-                <Field label="AC bonus while worn"><NumInput value={it.acBonus ?? 0} min={0} max={10} label="AC bonus" onChange={(v) => set({ acBonus: v || undefined })} /></Field>
-              </div>
+            {(has.weapon || has.armor) && (
+              <Field label={has.weapon ? 'Bonus to attack and damage rolls' : 'Bonus to AC'}>
+                <select value={it.magicBonus ?? 0} onChange={(e) => set({ magicBonus: Number(e.target.value) || undefined })}>
+                  {BONUS_RANGE.map((n) => <option key={n} value={n}>{n === 0 ? 'None' : signed(n)}</option>)}
+                </select>
+              </Field>
             )}
             {has.charges && (
-              <div className="grid2">
-                <Field label="Charges"><NumInput value={it.charges?.max ?? 0} min={0} max={50} label="Charges"
-                  onChange={(v) => set({ charges: v ? { max: v, used: Math.min(v, it.charges?.used ?? 0), recharge: it.charges?.recharge ?? '' } : null })} /></Field>
-                <Field label="Recharge"><input className="text" placeholder="1d6+1 at dawn" disabled={!it.charges} value={it.charges?.recharge ?? ''}
-                  onChange={(e) => set({ charges: { ...it.charges!, recharge: e.target.value } })} /></Field>
+              <div className="grid3">
+                <Field label="Charges">
+                  <select value={it.charges?.max ?? 0} onChange={(e) => {
+                    const v = Number(e.target.value);
+                    set({ charges: v ? { max: v, used: Math.min(v, it.charges?.used ?? 0), regain: it.charges?.regain ?? 'all', when: it.charges?.when ?? 'dawn' } : null });
+                  }}>
+                    {Array.from({ length: 51 }, (_, n) => <option key={n} value={n}>{n === 0 ? 'None' : n}</option>)}
+                  </select>
+                </Field>
+                <Field label="Regains">
+                  <select disabled={!it.charges} value={it.charges?.regain ?? 'all'} onChange={(e) => set({ charges: { ...it.charges!, regain: e.target.value } })}>
+                    {RECHARGE_AMOUNTS.map((r) => <option key={r} value={r}>{r === 'all' ? 'All' : r}</option>)}
+                  </select>
+                </Field>
+                <Field label="At">
+                  <select disabled={!it.charges} value={it.charges?.when ?? 'dawn'} onChange={(e) => set({ charges: { ...it.charges!, when: e.target.value as RechargeTime } })}>
+                    {RECHARGE_TIMES.map((t) => <option key={t} value={t}>{cap(t)}</option>)}
+                  </select>
+                </Field>
               </div>
             )}
+          </div>
+
+          <div className="form-sec">
+            <h4>Bonuses to your character</h4>
+            <p className="hint">Count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
+            {(it.modifiers ?? []).map((m, i) => (
+              <div key={i} className="mod-row">
+                <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, set: e.target.value.startsWith('score:') ? m.set : undefined })}>
+                  {modTargets().map((g) => (
+                    <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
+                  ))}
+                </select>
+                {m.target.startsWith('score:') && (
+                  <select aria-label="Add or set" value={m.set ? 'set' : 'add'} onChange={(e) => setMod(i, e.target.value === 'set' ? { set: true, amount: 19 } : { set: undefined, amount: 2 })}>
+                    <option value="add">Add</option><option value="set">Set to</option>
+                  </select>
+                )}
+                <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
+                  {(m.set ? SCORE_RANGE : BONUS_RANGE.filter((n) => n !== 0)).map((n) => <option key={n} value={n}>{m.set ? n : signed(n)}</option>)}
+                </select>
+                <button type="button" className="mini" aria-label="Remove bonus" onClick={() => set({ modifiers: it.modifiers!.filter((_, k) => k !== i) })}>×</button>
+              </div>
+            ))}
+            <button type="button" className="add" onClick={() => set({ modifiers: [...(it.modifiers ?? []), { target: 'ac', amount: 1 }] })}>+ Bonus</button>
           </div>
 
           <div className="form-sec">

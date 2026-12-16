@@ -1,7 +1,7 @@
 import { newId } from './character';
-import { weaponKey } from './rules';
+import { ABILITIES, SKILLS, weaponKey } from './rules';
 import type { Srd } from './srd';
-import type { Attack, Character, CoinUnit, Item, ItemKind } from './types';
+import type { Attack, Character, CoinUnit, Item, ItemKind, ItemModifier } from './types';
 
 /** "25 GP" → { amount: 25, unit: 'gp' }. */
 export function parseCost(s: string): Item['cost'] {
@@ -142,5 +142,23 @@ export const kindHas = (kind: ItemKind | undefined) => ({
   weapon: kind === 'weapon',
   armor: kind === 'armor' || kind === 'shield',
   charges: kind === 'wand' || kind === 'staff' || kind === 'rod' || kind === 'ring' || kind === 'wondrous' || kind === 'weapon' || kind === 'other',
-  acBonus: kind === 'ring' || kind === 'wondrous' || kind === 'other',
 });
+
+/** Everything an item bonus can change, grouped for the picker. */
+export function modTargets(): { group: string; options: { id: string; label: string }[] }[] {
+  const ab = ABILITIES.map((a) => ({ id: a.id, name: a.name }));
+  return [
+    { group: 'Defense and movement', options: [{ id: 'ac', label: 'Armor Class' }, { id: 'initiative', label: 'Initiative' }, { id: 'speed', label: 'Speed' }] },
+    { group: 'Saving throws', options: [{ id: 'saves', label: 'All saving throws' }, ...ab.map((a) => ({ id: `save:${a.id}`, label: `${a.name} save` }))] },
+    { group: 'Ability scores', options: ab.map((a) => ({ id: `score:${a.id}`, label: `${a.name} score` })) },
+    { group: 'Checks and skills', options: [{ id: 'checks', label: 'All ability checks' }, ...SKILLS.map((k) => ({ id: `skill:${k.id}`, label: k.name }))] },
+    { group: 'Attacks and spells', options: [{ id: 'attack', label: 'Attack rolls' }, { id: 'damage', label: 'Damage rolls' }, { id: 'spell-attack', label: 'Spell attack' }, { id: 'spell-dc', label: 'Spell save DC' }] },
+  ];
+}
+
+export const modTargetLabel = (id: string): string =>
+  modTargets().flatMap((g) => g.options).find((o) => o.id === id)?.label ?? id;
+
+/** "+1 Armor Class", "Strength score 19". */
+export const modText = (m: ItemModifier): string =>
+  m.set ? `${modTargetLabel(m.target)} ${m.amount}` : `${m.amount >= 0 ? '+' : ''}${m.amount} ${modTargetLabel(m.target)}`;

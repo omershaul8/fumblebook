@@ -1,4 +1,4 @@
-import type { Ability, Character, Edition, ProfLevel } from './types';
+import type { Ability, Character, Edition, Item, ProfLevel } from './types';
 
 export interface Part { label: string; value: number }
 
@@ -48,53 +48,72 @@ export const totalLevel = (c: Pick<Character, 'classes'>): number =>
 
 export const proficiencyBonus = (level: number): number => 2 + Math.floor((Math.max(1, Math.min(20, level)) - 1) / 4);
 
-export const abilityMod = (c: Character, a: Ability): number => modifier(c.abilities[a]);
+// ---------- item bonuses ----------
+
+/** Items whose bonuses apply now: equipped, and attuned if they need attunement. */
+export const activeItems = (c: Character): Item[] =>
+  (c.items ?? []).filter((i) => i.equipped && (!i.requiresAttunement || i.attuned) && i.modifiers?.length);
+
+/** Each item bonus to a target, for breakdowns. */
+export const itemBonusParts = (c: Character, target: string): Part[] =>
+  activeItems(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set).map((m) => ({ label: i.name, value: m.amount })));
+
+export const itemBonus = (c: Character, ...targets: string[]): number =>
+  targets.reduce((n, t) => n + itemBonusParts(c, t).reduce((x, p) => x + p.value, 0), 0);
+
+/** Ability score after items: "set" items raise it to their number, then bonuses add. Max 30. */
+export function abilityScore(c: Character, a: Ability): number {
+  const sets = activeItems(c).flatMap((i) => i.modifiers!.filter((m) => m.target === `score:${a}` && m.set).map((m) => m.amount));
+  return Math.min(30, Math.max(c.abilities[a], ...sets) + itemBonus(c, `score:${a}`));
+}
+
+export const abilityMod = (c: Character, a: Ability): number => modifier(abilityScore(c, a));
 
 export const saveBonus = (c: Character, a: Ability): number =>
-  abilityMod(c, a) + (c.saveProfs.includes(a) ? proficiencyBonus(totalLevel(c)) : 0);
+  abilityMod(c, a) + (c.saveProfs.includes(a) ? proficiencyBonus(totalLevel(c)) : 0) + itemBonus(c, 'saves', `save:${a}`);
 
 /** Ability check bonus with proficiency level; Jack of All Trades adds half proficiency (rounded down) when untrained. */
 export function checkBonus(c: Character, a: Ability, prof: ProfLevel): number {
   const pb = proficiencyBonus(totalLevel(c));
   const extra = prof === 2 ? pb * 2 : prof === 1 ? pb : c.jackOfAllTrades ? Math.floor(pb / 2) : 0;
-  return abilityMod(c, a) + extra;
+  return abilityMod(c, a) + extra + itemBonus(c, 'checks');
 }
 
 export function skillBonus(c: Character, skillId: string): number {
   const skill = SKILLS.find((s) => s.id === skillId);
   if (!skill) throw new Error(`Unknown skill ${skillId}`);
-  return checkBonus(c, skill.ability, c.skills[skillId] ?? 0);
+  return checkBonus(c, skill.ability, c.skills[skillId] ?? 0) + itemBonus(c, `skill:${skillId}`);
 }
 
 export const passive = (c: Character, skillId: string): number => 10 + skillBonus(c, skillId);
 
-export const initiative = (c: Character): number => checkBonus(c, 'dex', 0) + c.initiativeBonus;
+export const initiative = (c: Character): number => checkBonus(c, 'dex', 0) + c.initiativeBonus + itemBonus(c, 'initiative');
 
 export function spellSaveDC(c: Character): number | null {
   const a = c.spellcasting.ability;
-  return a ? 8 + proficiencyBonus(totalLevel(c)) + abilityMod(c, a) : null;
+  return a ? 8 + proficiencyBonus(totalLevel(c)) + abilityMod(c, a) + itemBonus(c, 'spell-dc') : null;
 }
 
 export function spellAttack(c: Character): number | null {
   const a = c.spellcasting.ability;
-  return a ? proficiencyBonus(totalLevel(c)) + abilityMod(c, a) : null;
+  return a ? proficiencyBonus(totalLevel(c)) + abilityMod(c, a) + itemBonus(c, 'spell-attack') : null;
 }
 
 export function attackToHit(c: Character, attackId: string): number {
   const atk = c.attacks.find((x) => x.id === attackId);
   if (!atk) throw new Error(`Unknown attack ${attackId}`);
-  return abilityMod(c, atk.ability) + (atk.proficient ? proficiencyBonus(totalLevel(c)) : 0) + atk.bonus;
+  return abilityMod(c, atk.ability) + (atk.proficient ? proficiencyBonus(totalLevel(c)) : 0) + atk.bonus + itemBonus(c, 'attack');
 }
 
 export function attackDamage(c: Character, attackId: string): string {
   const atk = c.attacks.find((x) => x.id === attackId);
   if (!atk) throw new Error(`Unknown attack ${attackId}`);
-  const flat = abilityMod(c, atk.ability) + atk.bonus;
+  const flat = abilityMod(c, atk.ability) + atk.bonus + itemBonus(c, 'damage');
   const dice = atk.damage.trim() || '0';
   return flat === 0 ? dice : `${dice}${flat > 0 ? '+' : ''}${flat}`;
 }
 
-export const carryingCapacity = (c: Character): number => c.abilities.str * 15;
+export const carryingCapacity = (c: Character): number => abilityScore(c, 'str') * 15;
 
 export const carriedWeight = (c: Character): number =>
   Math.round(c.items.reduce((sum, i) => sum + i.qty * i.weight, 0) * 100) / 100;
@@ -141,8 +160,14 @@ export function shortRest(c: Character): Character {
     ...c,
     spellcasting: { ...c.spellcasting, pact: { ...c.spellcasting.pact, used: 0 } },
     features: c.features.map((f) => (f.recharge === 'short' ? { ...f, usesUsed: 0 } : f)),
+    items: regainCharges(c.items, ['short rest', 'short or long rest']),
     turn: { action: false, bonus: false, reaction: false, movement: false },
   };
+}
+
+/** Items that regain all their charges at one of these times get them back. Dice amounts are left to the player. */
+function regainCharges(items: Item[], times: string[]): Item[] {
+  return items.map((i) => (i.charges && i.charges.regain === 'all' && times.includes(i.charges.when) ? { ...i, charges: { ...i.charges, used: 0 } } : i));
 }
 
 /**
@@ -172,6 +197,8 @@ export function longRest(c: Character): Character {
       slots: c.spellcasting.slots.map((sl) => ({ ...sl, used: 0 })),
     },
     features: c.features.map((f) => ({ ...f, usesUsed: 0 })),
+    // A long rest stands in for a night: dawn, dusk and midnight items recharge too.
+    items: regainCharges(s.items, ['long rest', 'dawn', 'dusk', 'midnight']),
   };
 }
 
@@ -208,19 +235,18 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
   }
   if (shield) parts.push({ label: shield.name, value: shield.armor!.base + (shield.magicBonus ?? 0) });
   // Worn items such as a Ring of Protection; an item that needs attunement only counts once attuned.
-  for (const i of c.items) {
-    if (i.acBonus && i.equipped && (!i.requiresAttunement || i.attuned)) parts.push({ label: i.name, value: i.acBonus });
-  }
+  parts.push(...itemBonusParts(c, 'ac'));
   return { total: partsTotal(parts), parts };
 }
 
 /** Speed after exhaustion, and where it comes from. */
 export function speedBreakdown(c: Character): { total: number; parts: Part[] } {
-  const parts: Part[] = [{ label: c.locked ? c.speedSource || 'Species' : 'Set by hand', value: c.speed }];
+  const parts: Part[] = [{ label: c.locked ? c.speedSource || 'Species' : 'Set by hand', value: c.speed }, ...(c.locked ? itemBonusParts(c, 'speed') : [])];
   const ex = c.exhaustion;
+  const base = partsTotal(parts);
   if (ex > 0 && c.edition === '2024') parts.push({ label: `Exhaustion ${ex}`, value: -5 * ex });
-  if (ex >= 5 && c.edition === '2014') parts.push({ label: `Exhaustion ${ex} (speed 0)`, value: -c.speed });
-  else if (ex >= 2 && c.edition === '2014') parts.push({ label: `Exhaustion ${ex} (halved)`, value: -Math.ceil(c.speed / 2) });
+  if (ex >= 5 && c.edition === '2014') parts.push({ label: `Exhaustion ${ex} (speed 0)`, value: -base });
+  else if (ex >= 2 && c.edition === '2014') parts.push({ label: `Exhaustion ${ex} (halved)`, value: -Math.ceil(base / 2) });
   return { total: Math.max(0, partsTotal(parts)), parts };
 }
 

@@ -52,6 +52,11 @@ artifact build, Pages workflow, version = commit count).
   items (attuned if needed). UI: "+ Item" opens `AddItemSheet` (search + type filters over the SRD list, custom item
   button); `ItemForm` is the full form (type-dependent sections, attack preview); rules items keep rules stats read-only
   but can get magic fields. Item card shows the new fields, charge pips and an Edit item button.
+- v1.13: item bonuses to the character (`Item.modifiers`: target + amount −9…+9, or "set" a score like Gauntlets of
+  Ogre Power) for AC, initiative, speed, saves, scores, checks, skills, attack/damage, spell attack/DC; applied in
+  rules.ts via `itemBonus`/`abilityScore` while equipped (and attuned if needed). Charges = max + regain amount
+  dropdown + timing dropdown; rests refill "all" charges (long rest also covers dawn/dusk/midnight). Magic bonus
+  −9…+9. Form restyled to match the mockup (filled fields, dropdown arrows, switches).
 
 ## Backlog / ideas raised
 
