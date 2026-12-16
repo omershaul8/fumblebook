@@ -33,6 +33,13 @@ export interface Spell {
   prepared: boolean;
 }
 
+export interface ArmorInfo {
+  category: 'Light' | 'Medium' | 'Heavy' | 'Shield';
+  base: number;
+  dex: boolean;
+  maxDex: number | null;
+}
+
 export interface Item {
   id: string;
   name: string;
@@ -40,6 +47,16 @@ export interface Item {
   weight: number; // per item, lb
   equipped: boolean;
   attuned: boolean;
+  /** Armor or shield: equipping it changes AC on created characters. */
+  armor?: ArmorInfo;
+}
+
+/** Class rule for AC without armor, e.g. Barbarian 10 + DEX + CON. */
+export interface UnarmoredDefense {
+  name: string;
+  base: number;
+  abilities: Ability[];
+  shieldAllowed: boolean;
 }
 
 export interface Feature {
@@ -93,4 +110,12 @@ export interface Character {
   features: Feature[];
   notes: { backstory: string; session: string; npcs: string; quests: string };
   updatedAt: number;
+  /**
+   * Made with the character creator: fields the rules set (AC, speed, max HP, features, scores, proficiencies…)
+   * are read-only and AC is worked out from equipped armor.
+   */
+  locked?: boolean;
+  unarmored?: UnarmoredDefense | null;
+  /** Where the base speed comes from, e.g. "Hill Dwarf". */
+  speedSource?: string;
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
-  applyDamage, applyHealing, classSummary, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
-  proficiencyBonus, signed, totalLevel,
+  acBreakdown, applyDamage, applyHealing, classSummary, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
+  type Part, proficiencyBonus, signed, speedBreakdown, totalLevel,
 } from '../lib/rules';
 import { Check, NumInput, Pips, TextInput } from './fields';
 import type { TabProps } from './types';
@@ -9,6 +9,10 @@ import type { TabProps } from './types';
 export function Header({ c, edit, replace, onBack }: TabProps & { onBack: () => void }) {
   const [amount, setAmount] = useState('');
   const [showConditions, setShowConditions] = useState(false);
+  const [explain, setExplain] = useState<'ac' | 'speed' | null>(null);
+  const ac = acBreakdown(c);
+  const speed = speedBreakdown(c);
+  const toggle = (k: 'ac' | 'speed') => setExplain((e) => (e === k ? null : k));
   const n = Number(amount);
   const valid = amount.trim() !== '' && Number.isFinite(n) && n > 0;
   const hpPct = c.hp.max > 0 ? Math.min(100, (c.hp.current / c.hp.max) * 100) : 0;
@@ -31,7 +35,9 @@ export function Header({ c, edit, replace, onBack }: TabProps & { onBack: () => 
           <span className="hp-num">
             <NumInput value={c.hp.current} min={0} max={c.hp.max} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; })} width={48} />
             <span> / </span>
-            <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} width={48} />
+            {c.locked
+              ? <b className="hp-max" title="Max HP is set by your class and Constitution">{c.hp.max}</b>
+              : <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} width={48} />}
             <small> HP</small>
           </span>
           <span className="temp">
@@ -54,11 +60,26 @@ export function Header({ c, edit, replace, onBack }: TabProps & { onBack: () => 
       </div>
 
       <div className="stats">
-        <label className="stat"><span>AC</span><NumInput value={c.ac} label="Armor class" onChange={(v) => edit((d) => { d.ac = v; })} /></label>
+        {c.locked
+          ? <button type="button" className={explain === 'ac' ? 'stat on' : 'stat'} onClick={() => toggle('ac')} aria-expanded={explain === 'ac'}><span>AC</span><b>{ac.total}</b></button>
+          : <label className="stat"><span>AC</span><NumInput value={c.ac} label="Armor class" onChange={(v) => edit((d) => { d.ac = v; })} /></label>}
         <div className="stat"><span>Init</span><b>{signed(initiative(c))}</b></div>
-        <label className="stat"><span>Speed</span><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /></label>
+        {c.locked
+          ? <button type="button" className={explain === 'speed' ? 'stat on' : 'stat'} onClick={() => toggle('speed')} aria-expanded={explain === 'speed'}><span>Speed</span><b>{speed.total}</b></button>
+          : <label className="stat"><span>Speed</span><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /></label>}
         <div className="stat"><span>Prof</span><b>{signed(proficiencyBonus(totalLevel(c)))}</b></div>
       </div>
+
+      {explain && (
+        <Breakdown
+          title={explain === 'ac' ? 'Armor class' : 'Speed'}
+          parts={explain === 'ac' ? ac.parts : speed.parts}
+          total={explain === 'ac' ? ac.total : speed.total}
+          unit={explain === 'speed' ? ' ft' : ''}
+          note={explain === 'ac' ? 'Equip or unequip armor and shields in the Inventory tab.' : undefined}
+          onClose={() => setExplain(null)}
+        />
+      )}
 
       <div className="row chips">
         <Check label={inspirationLabel(c.edition)} checked={c.inspiration} onChange={(v) => edit((d) => { d.inspiration = v; })} />
@@ -85,5 +106,22 @@ export function Header({ c, edit, replace, onBack }: TabProps & { onBack: () => 
         </div>
       )}
     </header>
+  );
+}
+
+function Breakdown(props: { title: string; parts: Part[]; total: number; unit: string; note?: string; onClose: () => void }) {
+  return (
+    <div className="breakdown" role="region" aria-label={`${props.title} breakdown`}>
+      <div className="row"><b className="grow">{props.title}</b><button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button></div>
+      <table>
+        <tbody>
+          {props.parts.map((p, i) => (
+            <tr key={i}><td>{p.label}</td><td>{i === 0 ? `${p.value}${props.unit}` : `${signed(p.value)}${props.unit}`}</td></tr>
+          ))}
+          <tr className="total"><td>Total</td><td>{props.total}{props.unit}</td></tr>
+        </tbody>
+      </table>
+      {props.note && <p className="hint">{props.note}</p>}
+    </div>
   );
 }

@@ -1,5 +1,7 @@
 import type { Ability, Character, Edition, ProfLevel } from './types';
 
+export interface Part { label: string; value: number }
+
 export const ABILITIES: { id: Ability; name: string }[] = [
   { id: 'str', name: 'Strength' },
   { id: 'dex', name: 'Dexterity' },
@@ -175,3 +177,44 @@ export function longRest(c: Character): Character {
 
 export const classSummary = (c: Character): string =>
   c.classes.filter((k) => k.name.trim()).map((k) => `${k.name} ${k.level}`).join(' / ') || `Level ${totalLevel(c)}`;
+
+const partsTotal = (parts: Part[]) => parts.reduce((n, p) => n + p.value, 0);
+
+/**
+ * AC and what adds up to it. Created characters: equipped armor (or the best unarmored rule) plus an equipped shield.
+ * Hand-made sheets: the number typed in.
+ */
+export function acBreakdown(c: Character): { total: number; parts: Part[] } {
+  if (!c.locked) return { total: c.ac, parts: [{ label: 'Set by hand', value: c.ac }] };
+  const dex = abilityMod(c, 'dex');
+  const equipped = c.items.filter((i) => i.equipped && i.armor);
+  const armor = equipped.find((i) => i.armor!.category !== 'Shield');
+  const shield = equipped.find((i) => i.armor!.category === 'Shield');
+  let parts: Part[];
+  if (armor) {
+    const a = armor.armor!;
+    parts = [{ label: armor.name, value: a.base }];
+    if (a.dex) parts.push({ label: a.maxDex === null ? 'DEX' : `DEX (max ${a.maxDex})`, value: a.maxDex === null ? dex : Math.min(dex, a.maxDex) });
+    // Defense fighting style: +1 AC while wearing armor.
+    if (c.features.some((f) => f.name === 'Fighting Style: Defense')) parts.push({ label: 'Defense (fighting style)', value: 1 });
+  } else {
+    parts = [{ label: 'Unarmored', value: 10 }, { label: 'DEX', value: dex }];
+    const u = c.unarmored;
+    if (u && (u.shieldAllowed || !shield)) {
+      const alt: Part[] = [{ label: u.name, value: u.base }, { label: 'DEX', value: dex }, ...u.abilities.map((a) => ({ label: a.toUpperCase(), value: abilityMod(c, a) }))];
+      if (partsTotal(alt) > partsTotal(parts)) parts = alt;
+    }
+  }
+  if (shield) parts.push({ label: shield.name, value: shield.armor!.base });
+  return { total: partsTotal(parts), parts };
+}
+
+/** Speed after exhaustion, and where it comes from. */
+export function speedBreakdown(c: Character): { total: number; parts: Part[] } {
+  const parts: Part[] = [{ label: c.locked ? c.speedSource || 'Species' : 'Set by hand', value: c.speed }];
+  const ex = c.exhaustion;
+  if (ex > 0 && c.edition === '2024') parts.push({ label: `Exhaustion ${ex}`, value: -5 * ex });
+  if (ex >= 5 && c.edition === '2014') parts.push({ label: `Exhaustion ${ex} (speed 0)`, value: -c.speed });
+  else if (ex >= 2 && c.edition === '2014') parts.push({ label: `Exhaustion ${ex} (halved)`, value: -Math.ceil(c.speed / 2) });
+  return { total: Math.max(0, partsTotal(parts)), parts };
+}

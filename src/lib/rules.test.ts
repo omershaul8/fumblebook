@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter, parseSaveFile, toSaveFile } from './character';
 import {
-  applyDamage, applyHealing, attackDamage, attackToHit, carriedWeight, exhaustionEffects, initiative, longRest,
-  modifier, passive, proficiencyBonus, saveBonus, shortRest, skillBonus, spellAttack, spellSaveDC, totalLevel,
+  acBreakdown, applyDamage, applyHealing, attackDamage, attackToHit, carriedWeight, exhaustionEffects, initiative, longRest,
+  modifier, passive, proficiencyBonus, saveBonus, shortRest, skillBonus, speedBreakdown, spellAttack, spellSaveDC, totalLevel,
 } from './rules';
 import type { Character } from './types';
 
@@ -148,5 +148,47 @@ describe('save files', () => {
     expect(partial.edition).toBe('2014');
     expect(partial.hp).toEqual({ max: 7, current: 10, temp: 0 });
     expect(partial.spellcasting.slots).toHaveLength(9);
+  });
+});
+
+describe('AC and speed breakdowns', () => {
+  const armor = (name: string, category: 'Light' | 'Medium' | 'Heavy' | 'Shield', base: number, dex: boolean, maxDex: number | null, equipped = true) =>
+    ({ id: name, name, qty: 1, weight: 0, equipped, attuned: false, armor: { category, base, dex, maxDex } });
+  const base = (over: Partial<Character> = {}): Character => ({
+    ...newCharacter('2024'), locked: true, speedSource: 'Human',
+    abilities: { str: 10, dex: 16, con: 14, int: 10, wis: 12, cha: 10 }, ...over,
+  });
+  it('hand-made sheets keep the typed number', () => {
+    expect(acBreakdown({ ...newCharacter(), ac: 17 })).toEqual({ total: 17, parts: [{ label: 'Set by hand', value: 17 }] });
+  });
+  it('unarmored is 10 + DEX', () => {
+    expect(acBreakdown(base()).total).toBe(13);
+  });
+  it('medium armor caps DEX and a shield adds 2', () => {
+    const c = base({ items: [armor('Scale Mail', 'Medium', 14, true, 2), armor('Shield', 'Shield', 2, false, null)] });
+    expect(acBreakdown(c)).toEqual({ total: 18, parts: [{ label: 'Scale Mail', value: 14 }, { label: 'DEX (max 2)', value: 2 }, { label: 'Shield', value: 2 }] });
+  });
+  it('the Defense fighting style adds 1 in armor only', () => {
+    const defense = [{ id: 'f', name: 'Fighting Style: Defense', source: 'Fighter', description: '', usesMax: 0, usesUsed: 0, recharge: 'long' as const }];
+    expect(acBreakdown(base({ features: defense, items: [armor('Chain Mail', 'Heavy', 16, false, null)] })).total).toBe(17);
+    expect(acBreakdown(base({ features: defense })).total).toBe(13);
+  });
+  it('unequipped armor does not count', () => {
+    expect(acBreakdown(base({ items: [armor('Chain Mail', 'Heavy', 16, false, null, false)] })).total).toBe(13);
+  });
+  it('barbarian unarmored defense adds CON and allows a shield', () => {
+    const c = base({ unarmored: { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true }, items: [armor('Shield', 'Shield', 2, false, null)] });
+    expect(acBreakdown(c).total).toBe(10 + 3 + 2 + 2);
+  });
+  it('monk unarmored defense is lost with a shield', () => {
+    const monk = { name: 'Unarmored Defense', base: 10, abilities: ['wis' as const], shieldAllowed: false };
+    expect(acBreakdown(base({ unarmored: monk })).total).toBe(14);
+    expect(acBreakdown(base({ unarmored: monk, items: [armor('Shield', 'Shield', 2, false, null)] })).total).toBe(15);
+  });
+  it('speed shows its source and exhaustion', () => {
+    expect(speedBreakdown(base({ speed: 30 }))).toEqual({ total: 30, parts: [{ label: 'Human', value: 30 }] });
+    expect(speedBreakdown(base({ speed: 30, exhaustion: 2 })).total).toBe(20);
+    expect(speedBreakdown(base({ speed: 25, exhaustion: 2, edition: '2014' })).total).toBe(12);
+    expect(speedBreakdown(base({ speed: 30, exhaustion: 5, edition: '2014' })).total).toBe(0);
   });
 });

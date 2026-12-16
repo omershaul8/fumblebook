@@ -4,6 +4,13 @@ import type { Ability } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
 
+const DEFENSES = [
+  ['resistances', 'Resistances', 'e.g. fire, poison'],
+  ['immunities', 'Immunities', 'e.g. charmed'],
+  ['vulnerabilities', 'Vulnerabilities', 'None'],
+  ['acNotes', 'AC notes', 'e.g. +2 shield, half cover'],
+] as const;
+
 export function CombatTab({ c, edit, replace }: TabProps) {
   const is2024 = c.edition === '2024';
   return (
@@ -41,7 +48,8 @@ export function CombatTab({ c, edit, replace }: TabProps) {
             </div>
           </div>
         ))}
-        {is2024 && (
+        {is2024 && c.locked && c.masteries && <p className="hint">Weapon masteries: {c.masteries}</p>}
+        {is2024 && !c.locked && (
           <label className="field"><span>Weapon masteries unlocked</span>
             <TextInput value={c.masteries} label="Weapon masteries" placeholder="e.g. Longsword (Sap), Shortbow (Vex)" onChange={(v) => edit((d) => { d.masteries = v; })} />
           </label>
@@ -50,7 +58,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
 
       <Section title="Defenses">
         <div className="grid2">
-          {([['resistances', 'Resistances', 'e.g. fire, poison'], ['immunities', 'Immunities', 'e.g. charmed'], ['vulnerabilities', 'Vulnerabilities', 'None'], ['acNotes', 'AC notes', 'e.g. +2 shield, half cover']] as const).map(([k, name, hint]) => (
+          {DEFENSES.filter(([k]) => !(c.locked && k === 'acNotes')).map(([k, name, hint]) => (
             <label key={k} className="field"><span>{name}</span>
               <TextInput value={c.defenses[k]} label={name} placeholder={hint} onChange={(v) => edit((d) => { d.defenses[k] = v; })} />
             </label>

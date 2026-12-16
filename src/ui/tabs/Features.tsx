@@ -6,6 +6,7 @@ import type { TabProps } from '../types';
 const RECHARGE: Record<Recharge, string> = { short: 'Short rest', long: 'Long rest', dawn: 'Dawn' };
 
 export function FeaturesTab({ c, edit }: TabProps) {
+  if (c.locked) return <LockedFeatures c={c} edit={edit} />;
   return (
     <Section title="Features and traits" actions={<button type="button" className="add" onClick={() => edit((d) => { d.features.push({ id: newId(), name: 'New feature', source: '', description: '', usesMax: 0, usesUsed: 0, recharge: 'long' }); })}>+ Feature</button>}>
       {c.features.length === 0 && <p className="hint">Add class, species and background features and feats. Give limited ones a number of uses.</p>}
@@ -28,6 +29,35 @@ export function FeaturesTab({ c, edit }: TabProps) {
             )}
           </div>
           <textarea rows={2} aria-label="Description" placeholder="Description" value={f.description} onChange={(e) => edit((d) => { d.features[i].description = e.target.value; })} />
+        </div>
+      ))}
+    </Section>
+  );
+}
+
+/** Created characters: features come from the rules, so only their uses can be marked. */
+function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
+  return (
+    <Section title="Features and traits">
+      <p className="hint">Set by your class, species, background and feats. Tap a use to mark it spent; rests refill them.</p>
+      {c.features.map((f, i) => (
+        <div key={f.id} className="feature">
+          <div className="row wrap">
+            <b className="grow">{f.name}</b>
+            <small className="muted">{f.source}</small>
+          </div>
+          {f.usesMax > 0 && (
+            <div className="row small">
+              <Pips count={f.usesMax} filled={f.usesUsed} label="Use" onChange={(v) => edit((d) => { d.features[i].usesUsed = v; })} />
+              <span className="muted">{f.usesMax - f.usesUsed} left · {RECHARGE[f.recharge]}</span>
+            </div>
+          )}
+          {f.description && (
+            <details>
+              <summary className="small">Details</summary>
+              <p className="rule-text">{f.description}</p>
+            </details>
+          )}
         </div>
       ))}
     </Section>

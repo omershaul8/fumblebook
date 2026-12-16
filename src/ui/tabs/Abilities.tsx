@@ -7,8 +7,20 @@ const PROF_MARK = ['○', '●', '◉'];
 const PROF_NAME = ['Not proficient', 'Proficient', 'Expertise'];
 
 export function AbilitiesTab({ c, edit }: TabProps) {
+  const locked = !!c.locked;
   return (
     <>
+      {locked ? (
+        <Section title="Character">
+          <dl className="facts">
+            <dt>Rules</dt><dd>D&amp;D 5e {c.edition}</dd>
+            <dt>{c.edition === '2014' ? 'Race' : 'Species'}</dt><dd>{c.species}</dd>
+            <dt>Background</dt><dd>{c.background}</dd>
+            <dt>Class</dt><dd>{c.classes.map((k) => `${k.name} ${k.level} (d${k.hitDie})`).join(' / ')}</dd>
+          </dl>
+          <p className="hint">Set when the character was created. Levelling up will change these once it's built.</p>
+        </Section>
+      ) : (
       <Section title="Character">
         <div className="grid2">
           <label className="field"><span>Rules</span>
@@ -39,6 +51,7 @@ export function AbilitiesTab({ c, edit }: TabProps) {
         </table>
         <button type="button" className="add" onClick={() => edit((d) => { d.classes.push({ name: '', level: 1, hitDie: 8, hitDiceUsed: 0 }); })}>+ Multiclass</button>
       </Section>
+      )}
 
       <Section title="Ability scores">
         <div className="abilities">
@@ -46,7 +59,9 @@ export function AbilitiesTab({ c, edit }: TabProps) {
             <div key={a.id} className="ability">
               <span className="ab-name">{a.id.toUpperCase()}</span>
               <b className="ab-mod">{signed(modifier(c.abilities[a.id]))}</b>
-              <NumInput value={c.abilities[a.id]} min={1} max={30} width={44} label={a.name} onChange={(v) => edit((d) => { d.abilities[a.id] = v; })} />
+              {locked
+                ? <span className="ab-score">{c.abilities[a.id]}</span>
+                : <NumInput value={c.abilities[a.id]} min={1} max={30} width={44} label={a.name} onChange={(v) => edit((d) => { d.abilities[a.id] = v; })} />}
             </div>
           ))}
         </div>
@@ -58,7 +73,7 @@ export function AbilitiesTab({ c, edit }: TabProps) {
             const prof = c.saveProfs.includes(a.id);
             return (
               <li key={a.id}>
-                <button type="button" className="prof" title={prof ? 'Proficient' : 'Not proficient'}
+                <button type="button" className="prof" title={prof ? 'Proficient' : 'Not proficient'} disabled={locked}
                   onClick={() => edit((d) => { d.saveProfs = prof ? d.saveProfs.filter((x) => x !== a.id) : [...d.saveProfs, a.id as Ability]; })}>
                   {PROF_MARK[prof ? 1 : 0]}
                 </button>
@@ -69,14 +84,14 @@ export function AbilitiesTab({ c, edit }: TabProps) {
         </ul>
       </Section>
 
-      <Section title="Skills" actions={<Check label="Jack of All Trades" checked={c.jackOfAllTrades} onChange={(v) => edit((d) => { d.jackOfAllTrades = v; })} />}>
-        <p className="hint">Tap the circle: proficient, then expertise, then off.</p>
+      <Section title="Skills" actions={locked ? undefined : <Check label="Jack of All Trades" checked={c.jackOfAllTrades} onChange={(v) => edit((d) => { d.jackOfAllTrades = v; })} />}>
+        {!locked && <p className="hint">Tap the circle: proficient, then expertise, then off.</p>}
         <ul className="checks skills">
           {SKILLS.map((s) => {
             const p = (c.skills[s.id] ?? 0) as ProfLevel;
             return (
               <li key={s.id}>
-                <button type="button" className="prof" title={PROF_NAME[p]} onClick={() => edit((d) => { d.skills[s.id] = ((p + 1) % 3) as ProfLevel; })}>{PROF_MARK[p]}</button>
+                <button type="button" className="prof" title={PROF_NAME[p]} disabled={locked} onClick={() => edit((d) => { d.skills[s.id] = ((p + 1) % 3) as ProfLevel; })}>{PROF_MARK[p]}</button>
                 <b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
               </li>
             );
@@ -88,7 +103,9 @@ export function AbilitiesTab({ c, edit }: TabProps) {
       </Section>
 
       <Section title="Other proficiencies">
-        <Area label="Armor, weapons, tools, languages" value={c.otherProfs} onChange={(v) => edit((d) => { d.otherProfs = v; })} rows={3} />
+        {locked
+          ? <p className="pre">{c.otherProfs}</p>
+          : <Area label="Armor, weapons, tools, languages" value={c.otherProfs} onChange={(v) => edit((d) => { d.otherProfs = v; })} rows={3} />}
       </Section>
     </>
   );

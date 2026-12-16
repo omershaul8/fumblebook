@@ -1,7 +1,7 @@
 // Step-by-step character creation: the draft the wizard edits, what each step offers given earlier choices,
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
 import { newCharacter, newId } from './character';
-import { ABILITIES, modifier, proficiencyBonus, SKILLS } from './rules';
+import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS } from './rules';
 import { SRD, type ClassChoice, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
 import type { Ability, Attack, Character, Edition, Feature, Item, ProfLevel, Spell } from './types';
 
@@ -461,6 +461,13 @@ function resistances(d: Draft): string[] {
   return [...new Set(out)];
 }
 
+function unarmoredDefense(d: Draft): Character['unarmored'] {
+  if (d.classId === 'barbarian') return { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
+  if (d.classId === 'monk') return { name: 'Unarmored Defense', base: 10, abilities: ['wis'], shieldAllowed: false };
+  if (classOf(d)?.subclass?.unarmoredBase) return { name: 'Draconic Resilience', base: classOf(d)!.subclass!.unarmoredBase, abilities: [], shieldAllowed: true };
+  return null;
+}
+
 function bestAc(d: Draft, scores: Record<Ability, number>, items: { id: string }[]): { ac: number; equipped: Set<string>; note: string } {
   const srd = srdFor(d);
   const cls = classOf(d);
@@ -545,11 +552,18 @@ export function buildCharacter(d: Draft): Character {
   // Equipment, armor and attacks
   const eq = chosenEquipment(d);
   const ac = bestAc(d, scores, eq.items);
-  c.ac = ac.ac;
-  c.defenses = { ...c.defenses, resistances: resistances(d).join(', '), acNotes: ac.note };
+  c.locked = true;
+  c.speedSource = sub?.speedOverride ? sub.name : sp.name;
+  c.unarmored = unarmoredDefense(d);
+  c.defenses = { ...c.defenses, resistances: resistances(d).join(', ') };
   c.items = eq.items.map((it): Item => {
     const g = srd.gear.find((x) => x.id === it.id);
-    return { id: newId(), name: it.name, qty: it.qty, weight: g?.weight ?? 0, equipped: ac.equipped.has(it.id) || !!srd.weapons.find((w) => w.id === it.id), attuned: false };
+    const a = srd.armor.find((x) => x.id === it.id);
+    return {
+      id: newId(), name: it.name, qty: it.qty, weight: g?.weight ?? 0,
+      equipped: ac.equipped.has(it.id) || !!srd.weapons.find((w) => w.id === it.id), attuned: false,
+      ...(a ? { armor: { category: a.category, base: a.base, dex: a.dex, maxDex: a.maxDex } } : {}),
+    };
   });
   const gp = Math.floor(eq.gold);
   const sp_ = Math.round((eq.gold - gp) * 10);
@@ -610,5 +624,6 @@ export function buildCharacter(d: Draft): Character {
     addFeature(f.note ? `${f.name} (${f.note})` : f.name, `${f.source === 'background' ? bg.name : sp.name} (origin feat)`, (feat?.desc ?? '') + extra);
   }
   c.features = features;
+  c.ac = acBreakdown(c).total;
   return c;
 }

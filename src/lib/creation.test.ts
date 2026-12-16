@@ -144,7 +144,9 @@ describe('building the sheet', () => {
     const c = buildCharacter(d);
     expect(c.abilities).toMatchObject({ str: 17, con: 15 });
     expect(c.hp.max).toBe(12);
-    expect(c.ac).toBe(16); // chain mail
+    expect(c.ac).toBe(17); // chain mail + Defense fighting style
+    expect(c.locked).toBe(true);
+    expect(c.items.find((i) => i.name === 'Chain Mail')).toMatchObject({ equipped: true, armor: { category: 'Heavy', base: 16 } });
     expect(c.initiativeBonus).toBe(2); // Alert
     expect(c.saveProfs).toEqual(['str', 'con']);
     expect(c.skills.athletics).toBe(1);
@@ -161,6 +163,8 @@ describe('building the sheet', () => {
     expect(c.hp.max).toBe(12 + 3 + 1);
     expect(c.ac).toBe(10 + 2 + 3);
     expect(c.speed).toBe(25);
+    expect(c.speedSource).toBe('Dwarf');
+    expect(c.unarmored).toMatchObject({ abilities: ['con'], shieldAllowed: true });
     expect(c.defenses.resistances).toContain('Poison');
     expect(c.features.find((f) => f.name === 'Rage')).toMatchObject({ usesMax: 2 });
   });
