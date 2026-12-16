@@ -6,24 +6,11 @@ import type { Character } from '../lib/types';
 // Previews run the page in a frame that blocks downloads, so offer copy-as-text there instead.
 const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
 
-export type Theme = 'system' | 'light' | 'dark';
-export type Look = 'classic' | 'tavern' | 'arcane' | 'storybook';
-export const LOOKS: { id: Look; name: string; blurb: string }[] = [
-  { id: 'classic', name: 'Classic', blurb: 'The current parchment look.' },
-  { id: 'tavern', name: 'Tavern', blurb: 'Warm and bright: color per ability, soft cards, pill tabs.' },
-  { id: 'arcane', name: 'Arcane', blurb: 'Jewel tones on deep violet with gold highlights.' },
-  { id: 'storybook', name: 'Storybook', blurb: 'Light pastels, rounded and playful, each tab its own color.' },
-];
-
 export function Settings(props: {
   characters: Character[];
   onSave: (list: Character[]) => void;
-  theme: Theme;
-  onTheme: (t: Theme) => void;
-  look: Look;
-  onLook: (l: Look) => void;
 }) {
-  const { characters, onSave, theme, onTheme, look, onLook } = props;
+  const { characters, onSave } = props;
   const [exportText, setExportText] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [message, setMessage] = useState('');
@@ -52,28 +39,6 @@ export function Settings(props: {
 
   return (
     <div className="page">
-      <section className="card">
-        <h3>Look</h3>
-        <div className="look-grid">
-          {LOOKS.map((l) => (
-            <button key={l.id} type="button" className={look === l.id ? 'choice on' : 'choice'} data-look-swatch={l.id} onClick={() => onLook(l.id)}>
-              <span className="swatches"><i /><i /><i /><i /></span>
-              <b>{l.name}</b>
-              <small>{l.blurb}</small>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="card">
-        <h3>Light or dark</h3>
-        <div className="row">
-          {(['system', 'light', 'dark'] as Theme[]).map((t) => (
-            <button key={t} type="button" className={theme === t ? 'chip on' : 'chip'} onClick={() => onTheme(t)}>{t[0].toUpperCase() + t.slice(1)}</button>
-          ))}
-        </div>
-      </section>
-
       <section className="card">
         <h3>Backup</h3>
         {!storageAvailable && <p className="warn">This page can't save to the browser here, so changes are lost when it closes. Export a backup to keep them.</p>}

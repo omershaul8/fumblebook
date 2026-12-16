@@ -4,7 +4,8 @@ import { loadCharacters, saveCharacters, storageAvailable } from './lib/storage'
 import { newDraft, type Draft, type StepId } from './lib/creation';
 import { CharacterList } from './ui/CharacterList';
 import { Wizard } from './ui/create/Wizard';
-import { LOOKS, Settings, type Look, type Theme } from './ui/Settings';
+import { Icon } from './ui/icons';
+import { Settings } from './ui/Settings';
 import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 
@@ -28,13 +29,11 @@ function readRoute(): Route {
   return (ROUTES as string[]).includes(h) ? (h as Route) : 'characters';
 }
 
-interface Prefs { theme: Theme; look: Look; openId: string | null }
-const DEFAULT_PREFS: Prefs = { theme: 'system', look: 'tavern', openId: null };
-function readPrefs(): Prefs {
+function readPrefs(): { openId: string | null } {
   try {
-    return { ...DEFAULT_PREFS, ...JSON.parse(localStorage.getItem(PREFS) ?? '{}') };
+    return { openId: null, ...JSON.parse(localStorage.getItem(PREFS) ?? '{}') };
   } catch {
-    return DEFAULT_PREFS;
+    return { openId: null };
   }
 }
 
@@ -58,8 +57,6 @@ export function App() {
 
   useEffect(() => {
     try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch { /* preview may block storage */ }
-    document.documentElement.dataset.theme = prefs.theme;
-    document.documentElement.dataset.look = prefs.look;
   }, [prefs]);
 
   const go = (r: Route) => {
@@ -91,11 +88,9 @@ export function App() {
     <div className="app">
       {shown !== 'sheet' && shown !== 'create' && (
         <header className="topbar">
-          <h1>Fumblebook <small>v{APP_VERSION}</small></h1>
-          <nav>
-            <button type="button" className={shown === 'characters' ? 'tab on' : 'tab'} onClick={() => go('characters')}>Characters</button>
-            <button type="button" className={shown === 'settings' ? 'tab on' : 'tab'} onClick={() => go('settings')}>Settings</button>
-          </nav>
+          {shown === 'settings' && <button type="button" className="back" onClick={() => go('characters')}>‹ Characters</button>}
+          <h1>{shown === 'settings' ? 'Settings' : 'Fumblebook'} <small>v{APP_VERSION}</small></h1>
+          {shown !== 'settings' && <button type="button" className="icon-btn" onClick={() => go('settings')} aria-label="Settings"><Icon name="gear" /></button>}
         </header>
       )}
       {!storageAvailable && shown === 'characters' && (
@@ -114,7 +109,7 @@ export function App() {
           onCreate={(c) => { setWizard(null); blankSheet(c); }}
         />
       )}
-      {shown === 'settings' && <Settings characters={characters} onSave={save} theme={prefs.theme} onTheme={(theme) => setPrefs((p) => ({ ...p, theme }))} look={prefs.look} onLook={(look) => setPrefs((p) => ({ ...p, look }))} />}
+      {shown === 'settings' && <Settings characters={characters} onSave={save} />}
       {shown === 'sheet' && current && (
         <Sheet
           key={current.id}
@@ -123,12 +118,6 @@ export function App() {
           onChange={(next) => save(characters.map((x) => (x.id === next.id ? { ...next, updatedAt: Date.now() } : x)))}
         />
       )}
-      {/* Temporary while picking a look: flip styles from any screen. */}
-      <div className="look-switch" role="group" aria-label="Try a look">
-        {LOOKS.map((l) => (
-          <button key={l.id} type="button" className={prefs.look === l.id ? 'on' : ''} data-look-swatch={l.id} onClick={() => setPrefs((p) => ({ ...p, look: l.id }))}>{l.name}</button>
-        ))}
-      </div>
     </div>
   );
 }

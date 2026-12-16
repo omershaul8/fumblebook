@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { newCharacter, newId } from '../lib/character';
+import { avatarTone, hpFraction } from '../lib/hpPad';
 import { classSummary } from '../lib/rules';
+import { Icon } from './icons';
 import type { Character, Edition } from '../lib/types';
 
 export function CharacterList(props: {
@@ -18,11 +20,59 @@ export function CharacterList(props: {
   const sorted = [...characters].sort((a, b) => b.updatedAt - a.updatedAt);
 
 
+  const [menu, setMenu] = useState<string | null>(null);
+
+  const card = (c: Character, latest: boolean) => {
+    const frac = hpFraction(c);
+    return (
+      <li key={c.id} className={latest ? 'char-card latest' : 'char-card'}>
+        <button type="button" className="char-open" onClick={() => onOpen(c.id)}>
+          <span className="avatar" data-tone={avatarTone(c.id)}>{(c.name.trim()[0] ?? '?').toUpperCase()}</span>
+          <span className="char-info">
+            <span className="char-name">{c.name || 'Unnamed'}</span>
+            <span className="char-sub">{[c.species, classSummary(c), c.edition].filter(Boolean).join(' · ')}</span>
+            <span className={frac <= 0.25 ? 'char-hp low' : 'char-hp'} aria-label={`HP ${c.hp.current} of ${c.hp.max}`}><i style={{ width: `${frac * 100}%` }} /></span>
+          </span>
+        </button>
+        <button type="button" className="icon-btn more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}><Icon name="dots" /></button>
+        {menu === c.id && (
+          <div className="char-actions">
+            {confirmDelete === c.id ? (
+              <>
+                <span className="grow">Delete {c.name || 'this character'}?</span>
+                <button type="button" className="danger" onClick={() => { onSave(characters.filter((x) => x.id !== c.id)); setConfirmDelete(null); setMenu(null); }}>Delete</button>
+                <button type="button" className="ghost" onClick={() => setConfirmDelete(null)}>Cancel</button>
+              </>
+            ) : (
+              <>
+                <span className="grow muted">HP {c.hp.current}/{c.hp.max}{c.hp.temp ? ` (+${c.hp.temp})` : ''}</span>
+                <button type="button" className="ghost" onClick={() => { onSave([...characters, { ...structuredClone(c), id: newId(), name: `${c.name} (copy)`, updatedAt: Date.now() }]); setMenu(null); }}>Duplicate</button>
+                <button type="button" className="ghost" onClick={() => setConfirmDelete(c.id)}>Delete</button>
+              </>
+            )}
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const [latest, ...rest] = sorted;
   return (
     <div className="page">
-      <div className="row new-char">
-        <button type="button" className="primary" onClick={props.onCreate}>{props.draftName ? `Continue creating ${props.draftName}` : '+ New character'}</button>
-      </div>
+      {sorted.length === 0 && <p className="empty">No characters yet. Create one to get started.</p>}
+      {latest && (
+        <>
+          <p className="list-label">Last played</p>
+          <ul className="char-list">{card(latest, true)}</ul>
+        </>
+      )}
+      {rest.length > 0 && (
+        <>
+          <p className="list-label">All characters</p>
+          <ul className="char-list">{rest.map((c) => card(c, false))}</ul>
+        </>
+      )}
+      <button type="button" className="primary big-cta" onClick={props.onCreate}>{props.draftName ? `Continue creating ${props.draftName}` : '+ Create a character'}</button>
       <details className="blank">
         <summary>Or start from a blank sheet</summary>
         <div className="row">
@@ -33,32 +83,6 @@ export function CharacterList(props: {
           <button type="button" onClick={() => props.onBlank(newCharacter(edition))}>Blank sheet</button>
         </div>
       </details>
-      {sorted.length === 0 && <p className="empty">No characters yet. Create one to get started.</p>}
-      <ul className="char-list">
-        {sorted.map((c) => (
-          <li key={c.id} className="char-card">
-            <button type="button" className="char-open" onClick={() => onOpen(c.id)}>
-              <span className="char-name">{c.name || 'Unnamed'} <span className={`badge ed${c.edition}`}>{c.edition}</span></span>
-              <span className="char-sub">{[c.species, classSummary(c)].filter(Boolean).join(' · ')}</span>
-              <span className="char-hp">HP {c.hp.current}/{c.hp.max}{c.hp.temp ? ` (+${c.hp.temp})` : ''}</span>
-            </button>
-            <div className="char-actions">
-              {confirmDelete === c.id ? (
-                <>
-                  <span>Delete {c.name || 'this character'}?</span>
-                  <button type="button" className="danger" onClick={() => { onSave(characters.filter((x) => x.id !== c.id)); setConfirmDelete(null); }}>Delete</button>
-                  <button type="button" className="ghost" onClick={() => setConfirmDelete(null)}>Cancel</button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className="ghost" onClick={() => onSave([...characters, { ...structuredClone(c), id: newId(), name: `${c.name} (copy)`, updatedAt: Date.now() }])}>Duplicate</button>
-                  <button type="button" className="ghost" onClick={() => setConfirmDelete(c.id)}>Delete</button>
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

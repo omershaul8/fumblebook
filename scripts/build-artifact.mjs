@@ -29,8 +29,8 @@ if (js.includes('</script')) throw new Error('Bundle contains "</script", cannot
 const search =
   'Fumblebook is a D&amp;D 5e character sheet tracker for players, supporting both the 2014 and 2024 rules. ' +
   'Keep a list of characters and track hit points, conditions, exhaustion, ability scores, skills, attacks, ' +
-  'spell slots, inventory and limited-use features on a tabbed sheet with a pinned header. A step-by-step creator ' +
+  'spell slots, inventory and limited-use features on a dark, rounded sheet with a hero header, an HP number pad and a bottom tab bar. A step-by-step creator ' +
   'builds a level 1 character from the free rules: class, species, background, ability scores, skills, gear and spells.';
-const html = `<!DOCTYPE html>\n<html lang="en">\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>Fumblebook</title>\n<meta name="claude:search" content="${search}">\n<style>${css}</style>\n<div id="root"></div>\n<script type="module">${js}</script>\n`;
+const html = `<!DOCTYPE html>\n<html lang="en">\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>Fumblebook</title>\n<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">\n<meta name="claude:search" content="${search}">\n<style>${css}</style>\n<div id="root"></div>\n<script type="module">${js}</script>\n`;
 writeFileSync(join('dist', 'fumblebook-artifact.html'), html);
 console.log(`dist/fumblebook-artifact.html (${Math.round(html.length / 1024)} KB)`);

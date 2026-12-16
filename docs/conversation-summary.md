@@ -39,6 +39,11 @@ artifact build, Pages workflow, version = commit count).
   weapon damage/range/properties and 2024 mastery (tap for the rule), armor AC/Str/Stealth, plus quantity, equipped,
   attuned, notes and remove. Items keep `srdId`. Created characters store `profSources` ("skill:athletics" → sources);
   tapping a save, skill or other proficiency (chips) shows a small popover (`src/ui/Popover.tsx`) with its source.
+- v1.10: redesign (concept A, picked from image mockups in the project files `ui-redesign/`). Dark only, colors from
+  battlegrounds' "Midnight glass" (teal accent, gold, rose), Fredoka for titles/numbers + Inter (Google Fonts).
+  List: last played card, avatars, HP bars, ⋯ menu. Sheet: hero header with HP ring + stat pills + status chips, slim
+  sticky bar after scrolling, HP number pad (`src/lib/hpPad.ts`), bottom tab bar with icons (`src/ui/icons.tsx`).
+  Theme setting removed. Omer wants UI options shown as images before building.
 
 ## Backlog / ideas raised
 

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Character } from '../lib/types';
-import { Header } from './Header';
+import { Header, HpPad, MiniBar } from './Header';
+import { Icon, type IconName } from './icons';
 import { AbilitiesTab } from './tabs/Abilities';
 import { CombatTab } from './tabs/Combat';
 import { FeaturesTab } from './tabs/Features';
@@ -9,17 +10,20 @@ import { NotesTab } from './tabs/Notes';
 import { SpellsTab } from './tabs/Spells';
 import type { Edit, TabProps } from './types';
 
-const TABS = [
-  { id: 'abilities', name: 'Abilities', View: AbilitiesTab },
-  { id: 'combat', name: 'Combat', View: CombatTab },
-  { id: 'spells', name: 'Spells', View: SpellsTab },
-  { id: 'inventory', name: 'Inventory', View: InventoryTab },
-  { id: 'features', name: 'Features', View: FeaturesTab },
-  { id: 'notes', name: 'Notes', View: NotesTab },
-] as const;
+const TABS: { id: string; name: string; icon: IconName; View: (p: TabProps) => JSX.Element }[] = [
+  { id: 'abilities', name: 'Abilities', icon: 'shield', View: AbilitiesTab },
+  { id: 'combat', name: 'Combat', icon: 'swords', View: CombatTab },
+  { id: 'spells', name: 'Spells', icon: 'star', View: SpellsTab },
+  { id: 'inventory', name: 'Bag', icon: 'bag', View: InventoryTab },
+  { id: 'features', name: 'Features', icon: 'scroll', View: FeaturesTab },
+  { id: 'notes', name: 'Notes', icon: 'note', View: NotesTab },
+];
 
 export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: Character) => void; onBack: () => void }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('abilities');
+  const [tab, setTab] = useState('abilities');
+  const [pad, setPad] = useState(false);
+  const [heroGone, setHeroGone] = useState(false);
+  const heroEnd = useRef<HTMLDivElement>(null);
   const edit: Edit = (fn) => {
     const draft = structuredClone(c);
     fn(draft);
@@ -27,17 +31,36 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
   };
   const props: TabProps = { c, edit, replace: onChange };
   const View = TABS.find((t) => t.id === tab)!.View;
+
+  // Show the slim bar once the hero header has scrolled out of view.
+  useEffect(() => {
+    const el = heroEnd.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const watcher = new IntersectionObserver(([e]) => setHeroGone(!e.isIntersecting), { rootMargin: '-60px 0px 0px 0px' });
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, []);
+
+  const pick = (id: string) => {
+    setTab(id);
+    if (heroGone) heroEnd.current?.scrollIntoView({ block: 'start' });
+  };
+
   return (
     <div className="sheet">
-      <div className="pinned">
-        <Header {...props} onBack={onBack} />
-        <nav className="tabs" role="tablist">
-          {TABS.map((t) => (
-            <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} data-tab={t.id} className={tab === t.id ? 'tab on' : 'tab'} onClick={() => setTab(t.id)}>{t.name}</button>
-          ))}
-        </nav>
-      </div>
-      <div className="tab-body"><View {...props} /></div>
+      {heroGone && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
+      <Header {...props} onBack={onBack} onHp={() => setPad(true)} />
+      <div ref={heroEnd} className="hero-end" />
+      <div className="tab-body" role="tabpanel"><View {...props} /></div>
+      <nav className="tabbar" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => pick(t.id)}>
+            <Icon name={t.icon} />
+            <span>{t.name}</span>
+          </button>
+        ))}
+      </nav>
+      {pad && <HpPad {...props} onClose={() => setPad(false)} />}
     </div>
   );
 }

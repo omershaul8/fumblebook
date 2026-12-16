@@ -1,73 +1,59 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   acBreakdown, applyDamage, applyHealing, classSummary, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
   type Part, proficiencyBonus, signed, speedBreakdown, totalLevel,
 } from '../lib/rules';
-import { Check, NumInput, Pips, TextInput } from './fields';
+import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
+import { NumInput, Pips, TextInput } from './fields';
 import type { TabProps } from './types';
 
-export function Header({ c, edit, replace, onBack }: TabProps & { onBack: () => void }) {
-  const [amount, setAmount] = useState('');
+/** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
+export function Header({ c, edit, onBack, onHp }: TabProps & { onBack: () => void; onHp: () => void }) {
   const [showConditions, setShowConditions] = useState(false);
   const [explain, setExplain] = useState<'ac' | 'speed' | null>(null);
   const ac = acBreakdown(c);
   const speed = speedBreakdown(c);
   const toggle = (k: 'ac' | 'speed') => setExplain((e) => (e === k ? null : k));
-  const n = Number(amount);
-  const valid = amount.trim() !== '' && Number.isFinite(n) && n > 0;
-  const hpPct = c.hp.max > 0 ? Math.min(100, (c.hp.current / c.hp.max) * 100) : 0;
   const effects = exhaustionEffects(c.edition, c.exhaustion);
+  const frac = hpFraction(c);
+  const low = frac <= 0.25;
 
   return (
-    <header className="sheet-header">
-      <div className="row title-row">
-        <button type="button" className="ghost" onClick={onBack} aria-label="Back to characters">‹</button>
-        <TextInput className="name" value={c.name} onChange={(v) => edit((d) => { d.name = v; })} label="Name" />
-        <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>
-      </div>
-      <div className="sub">
-        {[c.species, classSummary(c)].filter(Boolean).join(' · ')}
-        {c.spellcasting.concentration && <span className="conc"> · Concentrating: {c.spellcasting.concentration}</span>}
-      </div>
-
-      <div className="hp-block">
-        <div className="hp-line">
-          <span className="hp-num">
-            <NumInput value={c.hp.current} min={0} max={c.hp.max} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; })} width={48} />
-            <span> / </span>
-            {c.locked
-              ? <b className="hp-max" title="Max HP is set by your class and Constitution">{c.hp.max}</b>
-              : <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} width={48} />}
-            <small> HP</small>
-          </span>
-          <span className="temp">
-            Temp <NumInput value={c.hp.temp} min={0} label="Temp HP" onChange={(v) => edit((d) => { d.hp.temp = v; })} width={40} />
-          </span>
-        </div>
-        <div className="hp-bar"><div data-low={hpPct <= 25 ? '' : undefined} style={{ width: `${hpPct}%` }} /></div>
-        <div className="row hp-actions">
-          <input className="num" inputMode="numeric" placeholder="Amount" aria-label="Damage or healing amount" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <button type="button" className="danger" disabled={!valid} onClick={() => { replace(applyDamage(c, n)); setAmount(''); }}>Damage</button>
-          <button type="button" className="good" disabled={!valid} onClick={() => { replace(applyHealing(c, n)); setAmount(''); }}>Heal</button>
-        </div>
-        {c.hp.current === 0 && (
-          <div className="row death">
-            <span>Death saves</span>
-            <span>✓ <Pips count={3} filled={c.deathSaves.successes} label="Success" kind="good" onChange={(v) => edit((d) => { d.deathSaves.successes = v; })} /></span>
-            <span>✗ <Pips count={3} filled={c.deathSaves.failures} label="Failure" kind="bad" onChange={(v) => edit((d) => { d.deathSaves.failures = v; })} /></span>
+    <header className="hero">
+      <div className="hero-top">
+        <div className="hero-id">
+          <button type="button" className="back" onClick={onBack}>‹ Characters</button>
+          <TextInput className="name" value={c.name} onChange={(v) => edit((d) => { d.name = v; })} label="Name" />
+          <div className="sub">
+            {[c.species, classSummary(c)].filter(Boolean).join(' · ')}
+            <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>
           </div>
-        )}
+          {c.spellcasting.concentration && <div className="conc">Concentrating: {c.spellcasting.concentration}</div>}
+        </div>
+        <button
+          type="button"
+          className={low ? 'ring low' : 'ring'}
+          style={{ ['--p' as string]: `${frac * 100}%` }}
+          onClick={onHp}
+          aria-label={`Hit points ${c.hp.current} of ${c.hp.max}. Tap to change.`}
+        >
+          <span>
+            <b>{c.hp.current}</b>
+            <small>of {c.hp.max} HP</small>
+            {c.hp.temp > 0 && <em>+{c.hp.temp} temp</em>}
+          </span>
+        </button>
       </div>
 
-      <div className="stats">
+      <div className="pills">
         {c.locked
-          ? <button type="button" className={explain === 'ac' ? 'stat on' : 'stat'} onClick={() => toggle('ac')} aria-expanded={explain === 'ac'}><span>AC</span><b>{ac.total}</b></button>
-          : <label className="stat"><span>AC</span><NumInput value={c.ac} label="Armor class" onChange={(v) => edit((d) => { d.ac = v; })} /></label>}
-        <div className="stat"><span>Init</span><b>{signed(initiative(c))}</b></div>
+          ? <button type="button" className={explain === 'ac' ? 'pill on' : 'pill'} onClick={() => toggle('ac')} aria-expanded={explain === 'ac'}><b>{ac.total}</b><small>AC</small></button>
+          : <label className="pill"><NumInput value={c.ac} label="Armor class" onChange={(v) => edit((d) => { d.ac = v; })} /><small>AC</small></label>}
+        <div className="pill"><b>{signed(initiative(c))}</b><small>Init</small></div>
         {c.locked
-          ? <button type="button" className={explain === 'speed' ? 'stat on' : 'stat'} onClick={() => toggle('speed')} aria-expanded={explain === 'speed'}><span>Speed</span><b>{speed.total}</b></button>
-          : <label className="stat"><span>Speed</span><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /></label>}
-        <div className="stat"><span>Prof</span><b>{signed(proficiencyBonus(totalLevel(c)))}</b></div>
+          ? <button type="button" className={explain === 'speed' ? 'pill on' : 'pill'} onClick={() => toggle('speed')} aria-expanded={explain === 'speed'}><b>{speed.total}</b><small>Speed</small></button>
+          : <label className="pill"><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /><small>Speed</small></label>}
+        <div className="pill"><b>{signed(proficiencyBonus(totalLevel(c)))}</b><small>Prof</small></div>
       </div>
 
       {explain && (
@@ -81,31 +67,111 @@ export function Header({ c, edit, replace, onBack }: TabProps & { onBack: () => 
         />
       )}
 
-      <div className="row chips">
-        <Check label={inspirationLabel(c.edition)} checked={c.inspiration} onChange={(v) => edit((d) => { d.inspiration = v; })} />
-        <span className="exh">
-          Exhaustion
-          <button type="button" className="mini" onClick={() => edit((d) => { d.exhaustion = Math.max(0, d.exhaustion - 1); })} aria-label="Less exhaustion">−</button>
-          <b>{c.exhaustion}</b>
-          <button type="button" className="mini" onClick={() => edit((d) => { d.exhaustion = Math.min(6, d.exhaustion + 1); })} aria-label="More exhaustion">+</button>
+      {c.hp.current === 0 && (
+        <div className="death">
+          <b>Death saves</b>
+          <span>Successes <Pips count={3} filled={c.deathSaves.successes} label="Success" kind="good" onChange={(v) => edit((d) => { d.deathSaves.successes = v; })} /></span>
+          <span>Failures <Pips count={3} filled={c.deathSaves.failures} label="Failure" kind="bad" onChange={(v) => edit((d) => { d.deathSaves.failures = v; })} /></span>
+        </div>
+      )}
+
+      <div className="status">
+        <button type="button" className={c.inspiration ? 'chip gold on' : 'chip gold'} aria-pressed={c.inspiration} onClick={() => edit((d) => { d.inspiration = !d.inspiration; })}>
+          ✦ {inspirationLabel(c.edition)}
+        </button>
+        <span className={c.exhaustion ? 'chip exh on' : 'chip exh'}>
+          <button type="button" onClick={() => edit((d) => { d.exhaustion = Math.max(0, d.exhaustion - 1); })} aria-label="Less exhaustion">−</button>
+          Exhaustion {c.exhaustion}
+          <button type="button" onClick={() => edit((d) => { d.exhaustion = Math.min(6, d.exhaustion + 1); })} aria-label="More exhaustion">+</button>
         </span>
         {c.conditions.map((k) => (
-          <button key={k} type="button" className="chip on" onClick={() => edit((d) => { d.conditions = d.conditions.filter((x) => x !== k); })} title="Remove">{k} ×</button>
+          <button key={k} type="button" className="chip cond" onClick={() => edit((d) => { d.conditions = d.conditions.filter((x) => x !== k); })} title="Remove">{k} ×</button>
         ))}
         <button type="button" className="chip add" onClick={() => setShowConditions((s) => !s)}>{showConditions ? 'Done' : '+ Condition'}</button>
       </div>
       {effects.length > 0 && <div className="effects">{effects.join(' · ')}</div>}
       {showConditions && (
-        <div className="row chips picker">
+        <div className="status picker">
           {CONDITIONS.map((k) => {
             const on = c.conditions.includes(k);
             return (
-              <button key={k} type="button" className={on ? 'chip on' : 'chip'} onClick={() => edit((d) => { d.conditions = on ? d.conditions.filter((x) => x !== k) : [...d.conditions, k]; })}>{k}</button>
+              <button key={k} type="button" className={on ? 'chip cond' : 'chip'} onClick={() => edit((d) => { d.conditions = on ? d.conditions.filter((x) => x !== k) : [...d.conditions, k]; })}>{k}</button>
             );
           })}
         </div>
       )}
+
     </header>
+  );
+}
+
+/** Slim bar that stays at the top once the hero has scrolled away. */
+export function MiniBar({ c, onBack, onHp }: { c: TabProps['c']; onBack: () => void; onHp: () => void }) {
+  const frac = hpFraction(c);
+  return (
+    <div className="minibar">
+      <button type="button" className="back" onClick={onBack} aria-label="Back to characters">‹</button>
+      <b className="grow">{c.name || 'Unnamed'}</b>
+      <button type="button" className={frac <= 0.25 ? 'hp-pill low' : 'hp-pill'} onClick={onHp}>
+        <i style={{ width: `${frac * 100}%` }} />
+        <span>{c.hp.current}/{c.hp.max}{c.hp.temp ? ` +${c.hp.temp}` : ''}</span>
+      </button>
+      <span className="mini-ac">AC {acBreakdown(c).total}</span>
+    </div>
+  );
+}
+
+const KEYS: { key: PadKey | 'temp'; label: string }[] = [
+  ...'123456789'.split('').map((k) => ({ key: k as PadKey, label: k })),
+  { key: 'temp', label: 'Temp' }, { key: '0', label: '0' }, { key: 'back', label: '⌫' },
+];
+
+/** Bottom sheet with a number pad: type an amount, then Damage, Heal or Temp. */
+export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () => void }) {
+  const [amount, setAmount] = useState('');
+  const n = Number(amount);
+  const ready = amount !== '' && n > 0;
+  const sheet = useRef<HTMLDivElement>(null);
+  const apply = (next: typeof c) => { replace(next); setAmount(''); };
+
+  useEffect(() => {
+    sheet.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (/^[0-9]$/.test(e.key)) setAmount((a) => pressKey(a, e.key as PadKey));
+      else if (e.key === 'Backspace') setAmount((a) => pressKey(a, 'back'));
+      else if (e.key === 'Escape') onClose();
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="pad" role="dialog" aria-label="Change hit points" tabIndex={-1} ref={sheet} onClick={(e) => e.stopPropagation()}>
+        <div className="grab" />
+        <p className="pad-now">
+          {c.hp.current} / {c.hp.max} HP · Temp {c.hp.temp}
+        </p>
+        <div className={amount ? 'pad-amt' : 'pad-amt empty'} aria-live="polite">{amount || '0'}</div>
+        <div className="keys">
+          {KEYS.map(({ key, label }) => key === 'temp'
+            ? <button key={key} type="button" className="key temp" disabled={!ready} onClick={() => apply(gainTempHp(c, n))} title="Gain this many temporary HP">{label}</button>
+            : <button key={key} type="button" className="key" onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
+        </div>
+        <div className="pad-go">
+          <button type="button" className="hurt" disabled={!ready} onClick={() => apply(applyDamage(c, n))}>Damage</button>
+          <button type="button" className="heal" disabled={!ready} onClick={() => apply(applyHealing(c, n))}>Heal</button>
+        </div>
+        <div className="pad-fine">
+          <label>Current <NumInput value={c.hp.current} min={0} max={c.hp.max} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; })} /></label>
+          {!c.locked && <label>Max <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} /></label>}
+          <label>Temp <NumInput value={c.hp.temp} min={0} label="Temp HP" onChange={(v) => edit((d) => { d.hp.temp = v; })} /></label>
+          <button type="button" className="ghost" onClick={onClose}>Done</button>
+        </div>
+      </div>
+    </div>
   );
 }
 
