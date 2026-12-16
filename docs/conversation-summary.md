@@ -1,0 +1,28 @@
+# Fumblebook – project summary (working memory)
+
+Kept so a new session can continue without the full history. Update **Current state** and **Backlog** when work lands.
+
+## How the user wants to work
+
+- Everything lives in the GitHub repo `omershaul8/fumblebook` (private); nothing is kept on the user's machine.
+- **Release flow** (also in `CLAUDE.md`): after each change run `npm test` and `npm run build:artifact`, publish
+  `dist/fumblebook-artifact.html` as a Claude artifact (same URL each time once created), commit locally, and **do not
+  push**. Push and fast-forward `main` **only when the user says "push"**.
+- Every commit message includes a line `Version 1.N` (N = commit count after that commit).
+- A Stop hook may nag about unpushed commits; the user's instruction wins, so reply that commits are held.
+- For bigger features the user likes **plan mode first**, with choices offered as options (AskUserQuestion).
+  Small fixes: just do them.
+- Write user-facing replies plainly: what changed, how to use it, what was tested, what wasn't.
+
+## Product
+
+Not defined yet. Scaffold only (same toolchain as battlegrounds: Vite 5, React 18, TypeScript, Vitest, one-file
+artifact build, Pages workflow, version = commit count).
+
+## Current state
+
+- Scaffold created from battlegrounds' configuration; placeholder page only. Artifact URL: not created yet.
+
+## Backlog / ideas raised
+
+- (none yet)
