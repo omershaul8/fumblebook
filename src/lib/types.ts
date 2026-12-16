@@ -22,6 +22,8 @@ export interface Attack {
   range: string;
   properties: string;
   mastery: string; // 2024 rules only
+  /** The inventory item this attack comes from; it changes and goes with the item. */
+  itemId?: string;
 }
 
 export interface Spell {
@@ -35,9 +37,32 @@ export interface Spell {
 
 export interface ArmorInfo {
   category: 'Light' | 'Medium' | 'Heavy' | 'Shield';
+  /** Base AC, or the bonus for a shield. */
   base: number;
   dex: boolean;
   maxDex: number | null;
+  strMin?: number;
+  stealthDis?: boolean;
+}
+
+export const ITEM_KINDS = ['weapon', 'armor', 'shield', 'gear', 'tool', 'ammunition', 'potion', 'scroll', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'other'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export const RARITIES = ['mundane', 'common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact'] as const;
+export type Rarity = (typeof RARITIES)[number];
+export const WEAPON_PROPERTIES = ['Ammunition', 'Finesse', 'Heavy', 'Light', 'Loading', 'Range', 'Reach', 'Special', 'Thrown', 'Two-Handed', 'Versatile'] as const;
+export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'] as const;
+export type CoinUnit = 'cp' | 'sp' | 'ep' | 'gp' | 'pp';
+
+export interface WeaponInfo {
+  category: 'Simple' | 'Martial';
+  ranged: boolean;
+  damage: string; // "1d8"
+  damageType: string;
+  /** Two-handed damage of a versatile weapon, e.g. "1d10". */
+  versatile: string;
+  range: string; // "5 ft" or "80/320 ft"
+  properties: string[];
+  mastery: string; // 2024 rules
 }
 
 export interface Item {
@@ -53,6 +78,19 @@ export interface Item {
   srdId?: string;
   /** Player's own notes on the item. */
   notes?: string;
+  kind?: ItemKind;
+  rarity?: Rarity;
+  cost?: { amount: number; unit: CoinUnit } | null;
+  description?: string;
+  requiresAttunement?: boolean;
+  /** Who can attune, e.g. "by a spellcaster". */
+  attunementNote?: string;
+  /** +1 to +3: added to attack and damage rolls of a weapon, or to the AC of armor or a shield. */
+  magicBonus?: number;
+  weapon?: WeaponInfo;
+  charges?: { max: number; used: number; recharge: string } | null;
+  /** AC bonus while worn, e.g. a Ring of Protection (+1). */
+  acBonus?: number;
 }
 
 /** Class rule for AC without armor, e.g. Barbarian 10 + DEX + CON. */

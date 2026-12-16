@@ -1,7 +1,8 @@
 // Step-by-step character creation: the draft the wizard edits, what each step offers given earlier choices,
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
 import { newCharacter, newId } from './character';
-import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS } from './rules';
+import { srdItem } from './items';
+import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS, weaponKey } from './rules';
 import { SRD, type ClassChoice, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
 import type { Ability, Attack, Character, Edition, Feature, Item, ProfLevel, Spell } from './types';
 
@@ -216,11 +217,7 @@ export function groupOptions(d: Draft, g: PickGroup): string[] {
 
 // ---------- weapons ----------
 
-/** Canonical key for a weapon or weapon proficiency: "Crossbows, light", "light-crossbow", "crossbow-light" all match. */
-export const weaponKey = (s: string): string =>
-  s.toLowerCase().split(/[^a-z]+/).filter(Boolean)
-    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
-    .sort().join('-');
+export { weaponKey };
 
 function weaponProfs(d: Draft): string[] {
   const cls = classOf(d);
@@ -585,19 +582,17 @@ export function buildCharacter(d: Draft): Character {
   c.unarmored = unarmoredDefense(d);
   c.defenses = { ...c.defenses, resistances: resistances(d).join(', ') };
   c.items = eq.items.map((it): Item => {
-    const g = srd.gear.find((x) => x.id === it.id);
-    const a = srd.armor.find((x) => x.id === it.id);
-    return {
-      id: newId(), srdId: it.id, name: it.name, qty: it.qty, weight: g?.weight ?? 0,
-      equipped: ac.equipped.has(it.id) || !!srd.weapons.find((w) => w.id === it.id), attuned: false,
-      ...(a ? { armor: { category: a.category, base: a.base, dex: a.dex, maxDex: a.maxDex } } : {}),
-    };
+    const base = srdItem(srd, it.id, it.qty) ?? { name: it.name, qty: it.qty, weight: 0, equipped: false, attuned: false, srdId: it.id };
+    return { ...base, id: newId(), name: it.name, equipped: ac.equipped.has(it.id) || !!base.weapon };
   });
   const gp = Math.floor(eq.gold);
   const sp_ = Math.round((eq.gold - gp) * 10);
   c.coins = { cp: 0, sp: sp_, ep: 0, gp, pp: 0 };
   const masteries = d.picks.masteries ?? [];
-  c.attacks = eq.items.map((it) => srd.weapons.find((w) => w.id === it.id)).filter((w): w is SrdWeapon => !!w).map((w) => attackFor(d, w, scores, masteries));
+  c.attacks = c.items.flatMap((it) => {
+    const w = srd.weapons.find((x) => x.id === it.srdId);
+    return w ? [{ ...attackFor(d, w, scores, masteries), itemId: it.id }] : [];
+  });
   if (d.edition === '2024') c.masteries = masteries.map((id) => { const w = srd.weapons.find((x) => x.id === id); return w ? `${w.name} (${w.mastery})` : id; }).join(', ');
 
   // Spells

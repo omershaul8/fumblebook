@@ -268,6 +268,7 @@ function build(ed) {
       category: e.weapon_category ?? (catIds.includes('martial-weapons') ? 'Martial' : 'Simple'),
       ranged: (e.weapon_range ?? (catIds.includes('ranged-weapons') ? 'Ranged' : 'Melee')) === 'Ranged',
       damage: e.damage.damage_dice, damageType: e.damage.damage_type.name,
+      versatile: e.two_handed_damage?.damage_dice ?? '',
       properties: (e.properties ?? []).map((p) => p.name).filter((p) => p !== 'Monk'),
       range: e.range?.long ? `${e.range.normal}/${e.range.long} ft` : `${e.range?.normal ?? 5} ft`,
       weight: e.weight ?? 0,

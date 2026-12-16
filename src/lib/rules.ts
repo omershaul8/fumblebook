@@ -194,6 +194,7 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
   if (armor) {
     const a = armor.armor!;
     parts = [{ label: armor.name, value: a.base }];
+    if (armor.magicBonus) parts.push({ label: `${armor.name} (magic)`, value: armor.magicBonus });
     if (a.dex) parts.push({ label: a.maxDex === null ? 'DEX' : `DEX (max ${a.maxDex})`, value: a.maxDex === null ? dex : Math.min(dex, a.maxDex) });
     // Defense fighting style: +1 AC while wearing armor.
     if (c.features.some((f) => f.name === 'Fighting Style: Defense')) parts.push({ label: 'Defense (fighting style)', value: 1 });
@@ -205,7 +206,11 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
       if (partsTotal(alt) > partsTotal(parts)) parts = alt;
     }
   }
-  if (shield) parts.push({ label: shield.name, value: shield.armor!.base });
+  if (shield) parts.push({ label: shield.name, value: shield.armor!.base + (shield.magicBonus ?? 0) });
+  // Worn items such as a Ring of Protection; an item that needs attunement only counts once attuned.
+  for (const i of c.items) {
+    if (i.acBonus && i.equipped && (!i.requiresAttunement || i.attuned)) parts.push({ label: i.name, value: i.acBonus });
+  }
   return { total: partsTotal(parts), parts };
 }
 
@@ -218,3 +223,9 @@ export function speedBreakdown(c: Character): { total: number; parts: Part[] } {
   else if (ex >= 2 && c.edition === '2014') parts.push({ label: `Exhaustion ${ex} (halved)`, value: -Math.ceil(c.speed / 2) });
   return { total: Math.max(0, partsTotal(parts)), parts };
 }
+
+/** Canonical key for a weapon or weapon proficiency: "Crossbows, light", "light-crossbow", "crossbow-light" all match. */
+export const weaponKey = (s: string): string =>
+  s.toLowerCase().split(/[^a-z]+/).filter(Boolean)
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .sort().join('-');

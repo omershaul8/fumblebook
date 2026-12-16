@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { attunedCount, carriedWeight, carryingCapacity, MAX_ATTUNED } from '../../lib/rules';
+import { syncItemAttack } from '../../lib/items';
 import { ItemCard } from '../ItemCard';
 import { Check, NumInput, Section } from '../fields';
 import type { TabProps } from '../types';
@@ -52,9 +53,9 @@ export function InventoryTab({ c, edit }: TabProps) {
           c={c}
           item={c.items[openIndex]}
           attunedFull={attuned >= MAX_ATTUNED}
-          onChange={(fn) => edit((d) => fn(d.items[openIndex]))}
+          onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; })}
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
-          onDelete={() => { edit((d) => { d.items.splice(openIndex, 1); }); setOpenId(null); }}
+          onDelete={() => { edit((d) => { const [gone] = d.items.splice(openIndex, 1); d.attacks = syncItemAttack(d, gone.id).attacks; }); setOpenId(null); }}
           onClose={() => setOpenId(null)}
         />
       )}

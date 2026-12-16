@@ -45,6 +45,12 @@ artifact build, Pages workflow, version = commit count).
   sticky bar after scrolling, HP number pad (`src/lib/hpPad.ts`), bottom tab bar with icons (`src/ui/icons.tsx`).
   Theme setting removed. Omer wants UI options shown as images before building.
 
+- Item parameters (logic only, form pending): `Item` has kind, rarity, cost, description, attunement (+ who can attune),
+  magic bonus, weapon info (damage, versatile, range, properties, mastery), charges and AC bonus; armor has Str minimum
+  and Stealth disadvantage. `src/lib/items.ts`: `srdItem` fills an item from the rules, `addItem`/`updateItem`/
+  `removeItem` keep a weapon's linked attack (`Attack.itemId`) in step. AC adds magic armor/shield bonuses and worn AC
+  items (attuned if needed). The full Add item form waits for the redesign (mockup first).
+
 ## Backlog / ideas raised
 
 - Dice roller (tap to roll attacks/saves/skills, advantage/disadvantage, roll log).

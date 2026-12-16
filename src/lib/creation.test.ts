@@ -184,6 +184,8 @@ describe('building the sheet', () => {
     expect(c.unarmored).toMatchObject({ abilities: ['con'], shieldAllowed: true });
     expect(c.defenses.resistances).toContain('Poison');
     expect(c.features.find((f) => f.name === 'Rage')).toMatchObject({ usesMax: 2 });
+    expect(c.attacks.length).toBeGreaterThan(0);
+    for (const a of c.attacks) expect(c.items.find((i) => i.id === a.itemId)?.weapon?.damage).toBe(a.damage);
   });
   it('2014 high elf wizard gets spells, slots and the spellbook', () => {
     let d = draft('2014', { speciesId: 'elf', subraceId: 'high-elf', classId: 'wizard', backgroundId: 'acolyte', base: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 } });
