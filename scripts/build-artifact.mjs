@@ -26,6 +26,10 @@ for (const f of files) {
 }
 if (js.includes('</script')) throw new Error('Bundle contains "</script", cannot inline it safely.');
 
-const html = `<title>Fumblebook</title>\n<style>${css}</style>\n<div id="root"></div>\n<script type="module">${js}</script>\n`;
+const search =
+  'Fumblebook is a D&amp;D 5e character sheet tracker for players, supporting both the 2014 and 2024 rules. ' +
+  'Keep a list of characters and track hit points, conditions, exhaustion, ability scores, skills, attacks, ' +
+  'spell slots, inventory and limited-use features on a tabbed sheet with a pinned header.';
+const html = `<!DOCTYPE html>\n<html lang="en">\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1.0">\n<title>Fumblebook</title>\n<meta name="claude:search" content="${search}">\n<style>${css}</style>\n<div id="root"></div>\n<script type="module">${js}</script>\n`;
 writeFileSync(join('dist', 'fumblebook-artifact.html'), html);
 console.log(`dist/fumblebook-artifact.html (${Math.round(html.length / 1024)} KB)`);

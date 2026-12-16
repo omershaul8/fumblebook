@@ -1,0 +1,95 @@
+import { ABILITIES, modifier, passive, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
+import type { Ability, ProfLevel } from '../../lib/types';
+import { Area, Check, NumInput, Section, TextInput } from '../fields';
+import type { TabProps } from '../types';
+
+const PROF_MARK = ['○', '●', '◉'];
+const PROF_NAME = ['Not proficient', 'Proficient', 'Expertise'];
+
+export function AbilitiesTab({ c, edit }: TabProps) {
+  return (
+    <>
+      <Section title="Character">
+        <div className="grid2">
+          <label className="field"><span>Rules</span>
+            <select value={c.edition} onChange={(e) => edit((d) => { d.edition = e.target.value as '2014' | '2024'; })}>
+              <option value="2024">D&amp;D 5e 2024</option>
+              <option value="2014">D&amp;D 5e 2014</option>
+            </select>
+          </label>
+          <label className="field"><span>Species</span><TextInput value={c.species} onChange={(v) => edit((d) => { d.species = v; })} label="Species" /></label>
+          <label className="field"><span>Background</span><TextInput value={c.background} onChange={(v) => edit((d) => { d.background = v; })} label="Background" /></label>
+        </div>
+        <table className="list">
+          <thead><tr><th>Class</th><th>Level</th><th>Hit die</th><th /></tr></thead>
+          <tbody>
+            {c.classes.map((k, i) => (
+              <tr key={i}>
+                <td><TextInput value={k.name} onChange={(v) => edit((d) => { d.classes[i].name = v; })} label="Class" /></td>
+                <td><NumInput value={k.level} min={1} max={20} width={44} label="Level" onChange={(v) => edit((d) => { d.classes[i].level = v; })} /></td>
+                <td>
+                  <select value={k.hitDie} aria-label="Hit die" onChange={(e) => edit((d) => { d.classes[i].hitDie = Number(e.target.value); })}>
+                    {[6, 8, 10, 12].map((h) => <option key={h} value={h}>d{h}</option>)}
+                  </select>
+                </td>
+                <td>{c.classes.length > 1 && <button type="button" className="mini" aria-label="Remove class" onClick={() => edit((d) => { d.classes.splice(i, 1); })}>×</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button type="button" className="add" onClick={() => edit((d) => { d.classes.push({ name: '', level: 1, hitDie: 8, hitDiceUsed: 0 }); })}>+ Multiclass</button>
+      </Section>
+
+      <Section title="Ability scores">
+        <div className="abilities">
+          {ABILITIES.map((a) => (
+            <div key={a.id} className="ability">
+              <span className="ab-name">{a.id.toUpperCase()}</span>
+              <b className="ab-mod">{signed(modifier(c.abilities[a.id]))}</b>
+              <NumInput value={c.abilities[a.id]} min={1} max={30} width={44} label={a.name} onChange={(v) => edit((d) => { d.abilities[a.id] = v; })} />
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title="Saving throws">
+        <ul className="checks">
+          {ABILITIES.map((a) => {
+            const prof = c.saveProfs.includes(a.id);
+            return (
+              <li key={a.id}>
+                <button type="button" className="prof" title={prof ? 'Proficient' : 'Not proficient'}
+                  onClick={() => edit((d) => { d.saveProfs = prof ? d.saveProfs.filter((x) => x !== a.id) : [...d.saveProfs, a.id as Ability]; })}>
+                  {PROF_MARK[prof ? 1 : 0]}
+                </button>
+                <b>{signed(saveBonus(c, a.id))}</b> {a.name}
+              </li>
+            );
+          })}
+        </ul>
+      </Section>
+
+      <Section title="Skills" actions={<Check label="Jack of All Trades" checked={c.jackOfAllTrades} onChange={(v) => edit((d) => { d.jackOfAllTrades = v; })} />}>
+        <p className="hint">Tap the circle: proficient, then expertise, then off.</p>
+        <ul className="checks skills">
+          {SKILLS.map((s) => {
+            const p = (c.skills[s.id] ?? 0) as ProfLevel;
+            return (
+              <li key={s.id}>
+                <button type="button" className="prof" title={PROF_NAME[p]} onClick={() => edit((d) => { d.skills[s.id] = ((p + 1) % 3) as ProfLevel; })}>{PROF_MARK[p]}</button>
+                <b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
+              </li>
+            );
+          })}
+        </ul>
+        <div className="passives">
+          Passive Perception <b>{passive(c, 'perception')}</b> · Investigation <b>{passive(c, 'investigation')}</b> · Insight <b>{passive(c, 'insight')}</b>
+        </div>
+      </Section>
+
+      <Section title="Other proficiencies">
+        <Area label="Armor, weapons, tools, languages" value={c.otherProfs} onChange={(v) => edit((d) => { d.otherProfs = v; })} rows={3} />
+      </Section>
+    </>
+  );
+}

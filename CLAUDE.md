@@ -19,6 +19,9 @@ The user reviews changes on the artifact first and decides when GitHub is update
 3. **Only when the user says to update the repo:** push the work branch and fast-forward `main`.
    Pushing `main` deploys GitHub Pages (check the "Deploy to GitHub Pages" workflow run).
 
+Artifact preview URL: https://claude.ai/artifact/TRxu5QxsuQ3gU8ABTqnWPw (slug `d609e767-70d7-43cf-8a13-dcd25c225e8e`;
+republish with `publish_files` passing that slug and the latest version).
+
 ## Notes
 
 - The site version ("v1.N" next to the title) is the commit count, computed in `vite.config.ts`; every commit

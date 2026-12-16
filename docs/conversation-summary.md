@@ -29,4 +29,5 @@ artifact build, Pages workflow, version = commit count).
 
 ## Backlog / ideas raised
 
+- Dice roller (tap to roll attacks/saves/skills, advantage/disadvantage, roll log).
 - Guided ability score builder (point buy, standard array, rolled; species bonuses for 2014, background bonuses for 2024).
