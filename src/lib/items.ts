@@ -111,3 +111,36 @@ export function useCharges(item: Item, n = 1): Item {
   const used = Math.min(item.charges.max, Math.max(0, item.charges.used + n));
   return { ...item, charges: { ...item.charges, used } };
 }
+
+export type CatalogGroup = 'weapon' | 'armor' | 'gear' | 'tool' | 'ammunition' | 'focus' | 'pack';
+export interface CatalogEntry { id: string; name: string; group: CatalogGroup; detail: string; cost: string; weight: number }
+
+/** Every rules item for the Add item picker, with a one-line summary. */
+export function catalog(srd: Srd): CatalogEntry[] {
+  return srd.gear.map((g) => {
+    const w = srd.weapons.find((x) => x.id === g.id);
+    const a = srd.armor.find((x) => x.id === g.id);
+    let group: CatalogGroup = g.contents.length ? 'pack' : /foci/i.test(g.category) ? 'focus' : (kindOf(g.category) === 'shield' ? 'armor' : kindOf(g.category)) as CatalogGroup;
+    if (group === ('other' as CatalogGroup)) group = 'gear';
+    let detail = g.category;
+    if (w) detail = [`${w.category}${w.ranged ? ' ranged' : ''}`, `${w.damage} ${w.damageType.toLowerCase()}`, w.versatile ? `Versatile (${w.versatile})` : '', w.ranged || w.properties.includes('Thrown') ? w.range : ''].filter(Boolean).join(' · ');
+    if (a) detail = a.category === 'Shield' ? `Shield · +${a.base} AC` : `${a.category} · AC ${a.base}${a.dex ? (a.maxDex === null ? ' + DEX' : ` + DEX (max ${a.maxDex})`) : ''}`;
+    return { id: g.id, name: g.name, group, detail, cost: g.cost, weight: g.weight };
+  }).sort((x, y) => x.name.localeCompare(y.name));
+}
+
+/** Add a rules item; a pack adds what is inside it. */
+export function addSrdItem(c: Character, srd: Srd, srdId: string, qty = 1): Character {
+  const pack = srd.gear.find((g) => g.id === srdId && g.contents.length);
+  if (pack) return pack.contents.reduce((acc, p) => addSrdItem(acc, srd, p.id, p.qty * qty), c);
+  const item = srdItem(srd, srdId, qty);
+  return item ? addItem(c, item) : c;
+}
+
+/** Fields that only make sense for some kinds of item. */
+export const kindHas = (kind: ItemKind | undefined) => ({
+  weapon: kind === 'weapon',
+  armor: kind === 'armor' || kind === 'shield',
+  charges: kind === 'wand' || kind === 'staff' || kind === 'rod' || kind === 'ring' || kind === 'wondrous' || kind === 'weapon' || kind === 'other',
+  acBonus: kind === 'ring' || kind === 'wondrous' || kind === 'other',
+});

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
-import { Check, NumInput } from './fields';
+import { useCharges } from '../lib/items';
+import { Check, NumInput, Pips } from './fields';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
 export function ItemCard(props: {
@@ -11,12 +12,13 @@ export function ItemCard(props: {
   onEquip: (equipped: boolean) => void;
   onDelete: () => void;
   onClose: () => void;
+  onEdit: () => void;
   attunedFull: boolean;
 }) {
   const { c, item, onChange, onClose } = props;
   const srd = SRD[c.edition];
   const gear = item.srdId ? srd.gear.find((g) => g.id === item.srdId) : undefined;
-  const weapon = item.srdId ? srd.weapons.find((w) => w.id === item.srdId) : undefined;
+  const weapon = item.weapon ?? (item.srdId ? srd.weapons.find((w) => w.id === item.srdId) : undefined);
   const armor = item.armor;
   const [rule, setRule] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -28,24 +30,23 @@ export function ItemCard(props: {
   }, [onClose]);
 
   const ruleText = (name: string) => srd.weaponProperties[name] ?? srd.masteryRules[name.split(' ')[0]] ?? '';
-  const custom = !gear;
 
   return (
     <div className="overlay" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <header className="row">
-          {custom
-            ? <input className="text grow item-title" aria-label="Item name" value={item.name} onChange={(e) => onChange((it) => { it.name = e.target.value; })} />
-            : <h3 className="grow item-title">{item.name}</h3>}
+          <h3 className="grow item-title">{item.name}{item.magicBonus ? ` +${item.magicBonus}` : ''}</h3>
           <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <p className="item-meta">
-          {[gear?.category ?? 'Custom item', gear?.cost, `${item.weight} lb${item.qty > 1 ? ` each (${Math.round(item.weight * item.qty * 100) / 100} lb total)` : ''}`].filter(Boolean).join(' · ')}
+          {[gear?.category ?? (item.kind ? `Custom ${item.kind}` : 'Custom item'), item.rarity && item.rarity !== 'mundane' ? item.rarity : '',
+            item.requiresAttunement ? `needs attunement${item.attunementNote ? ` ${item.attunementNote}` : ''}` : '',
+            gear?.cost ?? (item.cost ? `${item.cost.amount} ${item.cost.unit}` : ''), `${item.weight} lb${item.qty > 1 ? ` each (${Math.round(item.weight * item.qty * 100) / 100} lb total)` : ''}`].filter(Boolean).join(' · ')}
         </p>
 
         {weapon && (
           <dl className="facts">
-            <dt>Damage</dt><dd>{weapon.damage} {weapon.damageType.toLowerCase()}</dd>
+            <dt>Damage</dt><dd>{weapon.damage} {weapon.damageType.toLowerCase()}{'versatile' in weapon && weapon.versatile ? ` (${weapon.versatile} two-handed)` : ''}{item.magicBonus ? `, +${item.magicBonus} to hit and damage` : ''}</dd>
             <dt>Range</dt><dd>{weapon.range}</dd>
             {weapon.properties.length > 0 && (
               <><dt>Properties</dt><dd className="chips-wrap">{weapon.properties.map((p) => (
@@ -54,7 +55,7 @@ export function ItemCard(props: {
             )}
             {c.edition === '2024' && weapon.mastery && (
               <><dt>Mastery</dt><dd><button type="button" className={rule === weapon.mastery ? 'chip on' : 'chip'} onClick={() => setRule(rule === weapon.mastery ? null : weapon.mastery)}>{weapon.mastery}</button>
-                {!c.masteries.includes(weapon.name) && <small className="muted"> (not one of your masteries)</small>}</dd></>
+                {!c.masteries.includes(item.name) && <small className="muted"> (not one of your masteries)</small>}</dd></>
             )}
           </dl>
         )}
@@ -63,19 +64,27 @@ export function ItemCard(props: {
         {armor && (
           <dl className="facts">
             <dt>{armor.category === 'Shield' ? 'AC bonus' : 'Armor class'}</dt>
-            <dd>{armor.category === 'Shield' ? `+${armor.base}` : `${armor.base}${armor.dex ? (armor.maxDex === null ? ' + DEX' : ` + DEX (max ${armor.maxDex})`) : ''}`}</dd>
-            {(() => { const a = srd.armor.find((x) => x.id === item.srdId); return a && (<>
-              {a.strMin > 0 && <><dt>Strength</dt><dd>Needs {a.strMin}</dd></>}
-              {a.stealthDis && <><dt>Stealth</dt><dd>Disadvantage</dd></>}
+            <dd>{armor.category === 'Shield' ? `+${armor.base}` : `${armor.base}${armor.dex ? (armor.maxDex === null ? ' + DEX' : ` + DEX (max ${armor.maxDex})`) : ''}`}{item.magicBonus ? `, +${item.magicBonus} magic` : ''}</dd>
+            {(() => { const a = srd.armor.find((x) => x.id === item.srdId); const strMin = armor.strMin ?? a?.strMin ?? 0; const stealth = armor.stealthDis ?? a?.stealthDis; return (<>
+              {strMin > 0 && <><dt>Strength</dt><dd>Needs {strMin}</dd></>}
+              {stealth && <><dt>Stealth</dt><dd>Disadvantage</dd></>}
             </>); })()}
           </dl>
         )}
 
+        {item.acBonus ? <p className="small">+{item.acBonus} AC while worn{item.requiresAttunement ? ' and attuned' : ''}.</p> : null}
+        {item.charges && (
+          <div className="row wrap charges">
+            <span className="small">Charges {item.charges.max - item.charges.used}/{item.charges.max}</span>
+            <Pips count={item.charges.max} filled={item.charges.used} label="Charge used" onChange={(n) => onChange((it) => { it.charges = useCharges(it, n - it.charges!.used).charges; })} />
+            {item.charges.recharge && <small className="muted">Regains {item.charges.recharge}</small>}
+          </div>
+        )}
         {gear?.desc && <p className="rule-text">{gear.desc}</p>}
+        {item.description && <p className="rule-text">{item.description}</p>}
 
         <div className="row wrap item-controls">
           <label className="small">Quantity <NumInput value={item.qty} min={0} width={48} label="Quantity" onChange={(v) => onChange((it) => { it.qty = v; })} /></label>
-          {custom && <label className="small">Weight (lb) <NumInput value={item.weight} min={0} width={48} label="Weight each" onChange={(v) => onChange((it) => { it.weight = v; })} /></label>}
           <Check label="Equipped" checked={item.equipped} onChange={props.onEquip} />
           <Check label="Attuned" checked={item.attuned} onChange={(v) => { if (!v || !props.attunedFull) onChange((it) => { it.attuned = v; }); }} />
         </div>
@@ -84,6 +93,7 @@ export function ItemCard(props: {
           <textarea rows={2} value={item.notes ?? ''} onChange={(e) => onChange((it) => { it.notes = e.target.value; })} />
         </label>
         <div className="row">
+          <button type="button" className="ghost accent" onClick={props.onEdit}>Edit item</button>
           <span className="grow" />
           {confirmDelete
             ? <><span className="small">Remove {item.name}?</span><button type="button" className="danger" onClick={props.onDelete}>Remove</button><button type="button" className="ghost" onClick={() => setConfirmDelete(false)}>Keep</button></>

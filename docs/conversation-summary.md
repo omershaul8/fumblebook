@@ -45,11 +45,13 @@ artifact build, Pages workflow, version = commit count).
   sticky bar after scrolling, HP number pad (`src/lib/hpPad.ts`), bottom tab bar with icons (`src/ui/icons.tsx`).
   Theme setting removed. Omer wants UI options shown as images before building.
 
-- Item parameters (logic only, form pending): `Item` has kind, rarity, cost, description, attunement (+ who can attune),
-  magic bonus, weapon info (damage, versatile, range, properties, mastery), charges and AC bonus; armor has Str minimum
-  and Stealth disadvantage. `src/lib/items.ts`: `srdItem` fills an item from the rules, `addItem`/`updateItem`/
+- v1.11–1.12: item parameters. `Item` has kind, rarity, cost, description, attunement (+ who can attune), magic bonus,
+  weapon info (damage, versatile, range, properties, mastery), charges and AC bonus; armor has Str minimum and Stealth
+  disadvantage. `src/lib/items.ts`: `catalog`/`srdItem`/`addSrdItem` (packs add their contents), `addItem`/`updateItem`/
   `removeItem` keep a weapon's linked attack (`Attack.itemId`) in step. AC adds magic armor/shield bonuses and worn AC
-  items (attuned if needed). The full Add item form waits for the redesign (mockup first).
+  items (attuned if needed). UI: "+ Item" opens `AddItemSheet` (search + type filters over the SRD list, custom item
+  button); `ItemForm` is the full form (type-dependent sections, attack preview); rules items keep rules stats read-only
+  but can get magic fields. Item card shows the new fields, charge pips and an Edit item button.
 
 ## Backlog / ideas raised
 

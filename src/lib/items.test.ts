@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { addItem, itemAttack, parseCost, removeItem, srdItem, updateItem, useCharges } from './items';
+import { addItem, addSrdItem, catalog, itemAttack, parseCost, removeItem, srdItem, updateItem, useCharges } from './items';
 import { acBreakdown } from './rules';
 import { SRD } from './srd';
 import type { Character, Item } from './types';
@@ -85,5 +85,23 @@ describe('magic items and AC', () => {
     const wand: Item = { id: 'w', name: 'Wand', qty: 1, weight: 1, equipped: false, attuned: false, charges: { max: 7, used: 6, recharge: '1d6+1 at dawn' } };
     expect(useCharges(wand, 3).charges!.used).toBe(7);
     expect(useCharges(wand, -10).charges!.used).toBe(0);
+  });
+});
+
+describe('catalog', () => {
+  it('lists rules items with groups and summaries', () => {
+    const list = catalog(SRD['2024']);
+    expect(list.find((e) => e.id === 'longsword')).toMatchObject({ group: 'weapon', detail: 'Martial · 1d8 slashing · Versatile (1d10)', cost: '15 GP' });
+    expect(list.find((e) => e.id === 'shield')).toMatchObject({ group: 'armor', detail: 'Shield · +2 AC' });
+    expect(list.find((e) => e.id === 'chain-mail')!.detail).toBe('Heavy · AC 16');
+    expect(list.some((e) => e.group === 'pack')).toBe(true);
+    expect(list.some((e) => e.group === 'focus')).toBe(true);
+  });
+  it('adding a pack adds what is inside', () => {
+    const srd = SRD['2024'];
+    const pack = srd.gear.find((g) => g.contents.length)!;
+    const c = addSrdItem(fighter(), srd, pack.id);
+    expect(c.items.length).toBeGreaterThan(1);
+    expect(c.items.some((i) => i.srdId === pack.id)).toBe(false);
   });
 });

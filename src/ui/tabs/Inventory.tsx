@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
+import { SRD } from '../../lib/srd';
 import { attunedCount, carriedWeight, carryingCapacity, MAX_ATTUNED } from '../../lib/rules';
-import { syncItemAttack } from '../../lib/items';
+import { addItem, addSrdItem, syncItemAttack, updateItem } from '../../lib/items';
+import { AddItemSheet } from '../AddItem';
+import { ItemForm } from '../ItemForm';
 import { ItemCard } from '../ItemCard';
 import { Check, NumInput, Section } from '../fields';
 import type { TabProps } from '../types';
-import type { Character } from '../../lib/types';
+import type { Character, Item } from '../../lib/types';
 
 /** Only one suit of armor and one shield can be worn at a time. */
 export function setEquipped(d: Character, index: number, v: boolean) {
@@ -15,8 +18,11 @@ export function setEquipped(d: Character, index: number, v: boolean) {
   it.equipped = v;
 }
 
-export function InventoryTab({ c, edit }: TabProps) {
+export function InventoryTab({ c, edit, replace }: TabProps) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  /** The item in the full form: a new custom item, or one being changed. */
+  const [form, setForm] = useState<{ item: Item; isNew: boolean } | null>(null);
   const weight = carriedWeight(c);
   const cap = carryingCapacity(c);
   const attuned = attunedCount(c);
@@ -30,18 +36,16 @@ export function InventoryTab({ c, edit }: TabProps) {
           ))}
         </div>
       </Section>
-      <Section title="Items" actions={<button type="button" className="add" onClick={() => {
-        const id = newId();
-        edit((d) => { d.items.push({ id, name: 'New item', qty: 1, weight: 0, equipped: false, attuned: false }); });
-        setOpenId(id);
-      }}>+ Item</button>}>
+      <Section title="Items" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Item</button>}>
         <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Attuned {attuned} / {MAX_ATTUNED} · Tap an item for its card.</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
         {c.items.map((it, i) => (
           <div key={it.id} className="row item">
             <button type="button" className="item-name grow" onClick={() => setOpenId(it.id)}>
-              {it.name}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
+              {it.name}{it.magicBonus ? ` +${it.magicBonus}` : ''}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
             </button>
+            {it.charges && <span className="tag">{it.charges.max - it.charges.used}/{it.charges.max} ch</span>}
+            {it.rarity && it.rarity !== 'mundane' && <span className={`tag rarity-${it.rarity.replace(' ', '-')}`}>{it.rarity}</span>}
             {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
             <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, i, v))} />
           </div>
@@ -57,6 +61,28 @@ export function InventoryTab({ c, edit }: TabProps) {
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
           onDelete={() => { edit((d) => { const [gone] = d.items.splice(openIndex, 1); d.attacks = syncItemAttack(d, gone.id).attacks; }); setOpenId(null); }}
           onClose={() => setOpenId(null)}
+          onEdit={() => setForm({ item: c.items[openIndex], isNew: false })}
+        />
+      )}
+      {adding && (
+        <AddItemSheet
+          c={c}
+          onPick={(srdId) => replace(addSrdItem(c, SRD[c.edition], srdId))}
+          onCustom={() => { setAdding(false); setForm({ item: { id: newId(), name: '', qty: 1, weight: 0, equipped: false, attuned: false, kind: 'gear', rarity: 'mundane' }, isNew: true }); }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      {form && (
+        <ItemForm
+          c={c}
+          initial={form.item}
+          isNew={form.isNew}
+          onClose={() => setForm(null)}
+          onSave={(it) => {
+            replace(form.isNew ? addItem(c, it) : updateItem(c, it));
+            setForm(null);
+            if (form.isNew) setOpenId(it.id);
+          }}
         />
       )}
     </>

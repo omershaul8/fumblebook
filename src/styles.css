@@ -309,3 +309,48 @@ input.item-title { color: var(--ink); }
 .stat > span { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .stat b { font: 700 20px/30px var(--round); }
 .stat input { border: 0; background: transparent; font: 700 19px var(--round); width: 100%; padding: 2px; text-align: center; }
+
+/* Add item: picker sheet and full item form */
+.add-sheet { display: flex; flex-direction: column; gap: 10px; max-height: 86vh; }
+.sheet-title { font: 600 20px var(--round); margin: 0; }
+input.search { width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--chip); border-color: var(--line-strong); }
+.filter-chips { gap: 6px; }
+.catalog { list-style: none; margin: 0; padding: 4px 12px; overflow: auto; flex: 1 1 auto; min-height: 120px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+.catalog li { border-bottom: 1px solid var(--line); }
+.catalog li:last-child { border-bottom: 0; }
+.cat-row { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 0; padding: 9px 0; }
+.cat-row:hover:not(:disabled) { background: none; }
+.cat-row .grow { display: flex; flex-direction: column; }
+.cat-row small { color: var(--muted); font-size: 12px; }
+.cat-name { font-size: 15px; }
+.tag.gold { color: var(--gold); border-color: rgba(250, 204, 21, .5); }
+.tag.purple { color: var(--cha); border-color: rgba(216, 180, 254, .5); }
+.tag.rarity-uncommon { color: var(--good); } .tag.rarity-rare { color: var(--int); } .tag.rarity-very-rare { color: var(--cha); }
+.tag.rarity-legendary, .tag.rarity-artifact { color: var(--con); }
+button.wide { width: 100%; }
+button.add.wide { padding: 12px; border-radius: 16px; font: 600 16px var(--round); }
+button.accent { color: var(--accent); }
+
+.form-overlay { padding: 0; align-items: stretch; }
+.item-form { width: min(560px, 100%); background: var(--bg); display: flex; flex-direction: column; max-height: 100vh; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.form-top { padding: 14px 16px 10px; border-bottom: 1px solid var(--line-strong); background: var(--card); }
+.form-top .mini { font-size: 22px; }
+.form-body { flex: 1; overflow: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.form-body h4 { font: 600 12px Inter, sans-serif; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; margin: 12px 0 4px; }
+.form-sec { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.form-sec:disabled { opacity: .75; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.name-row { grid-template-columns: 2fr 1fr; }
+.item-form .field input, .item-form .field select { width: 100%; min-height: 38px; }
+.item-form input.num { text-align: left; }
+.seg { display: flex; background: var(--chip); border-radius: 12px; padding: 3px; gap: 2px; }
+.seg button { flex: 1; border: 0; background: transparent; color: var(--muted); font-weight: 600; font-size: 13px; padding: 6px 0; border-radius: 9px; }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line-strong); }
+.attune-row { gap: 10px; min-height: 38px; }
+.attack-preview { margin-top: 8px; background: linear-gradient(90deg, rgba(250, 204, 21, .12), rgba(250, 204, 21, .02)); border: 1px solid rgba(250, 204, 21, .45); border-radius: 16px; padding: 10px 12px; }
+.attack-preview small { color: var(--muted); }
+.attack-preview b { font: 700 18px var(--round); color: var(--gold); }
+.form-foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--card-2); border-top: 1px solid var(--line-strong); }
+.charges { gap: 8px; }
+.item-card .row > button { white-space: nowrap; }
