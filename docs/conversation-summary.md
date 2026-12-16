@@ -21,8 +21,12 @@ artifact build, Pages workflow, version = commit count).
 
 ## Current state
 
-- Scaffold created from battlegrounds' configuration; placeholder page only. Artifact URL: not created yet. Next: make the repo public, turn on Pages (Settings › Pages › Source: GitHub Actions), then plan the first feature.
+- Scaffold created from battlegrounds' configuration; placeholder page only.
+- Layout agreed (planning only, no code yet): screens Characters list / Character sheet / Settings; data in localStorage with
+  export/import. Sheet = tabs (Abilities, Combat, Spells, Inventory, Features, Notes) under a pinned header (name, class/level,
+  HP damage/heal, temp HP, AC, initiative, speed, proficiency, conditions, exhaustion, inspiration). Player-only. Supports both
+  5e 2014 and 2024 rules, chosen per character. Ability scores are typed in as final values; everything else derived. Artifact URL: not created yet. Next: make the repo public, turn on Pages (Settings › Pages › Source: GitHub Actions), then plan the first feature.
 
 ## Backlog / ideas raised
 
-- (none yet)
+- Guided ability score builder (point buy, standard array, rolled; species bonuses for 2014, background bonuses for 2024).
