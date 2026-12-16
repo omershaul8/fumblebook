@@ -11,3 +11,14 @@ npm test        # unit tests
 npm run build   # production build in dist/
 npm run build:artifact   # one-file build in dist/fumblebook-artifact.html
 ```
+
+## Rules content
+
+The character creator ships the free D&D rules content from the System Reference Document 5.1 (2014 rules) and 5.2
+(2024 rules) by Wizards of the Coast LLC, licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/).
+`src/data/srd-*.json` is generated from the [5e-bits/5e-database](https://github.com/5e-bits/5e-database) project (MIT):
+
+```sh
+git clone --depth 1 https://github.com/5e-bits/5e-database.git /tmp/5e-database
+node scripts/build-srd.mjs /tmp/5e-database/src
+```

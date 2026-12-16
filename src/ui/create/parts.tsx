@@ -1,0 +1,77 @@
+import { useState } from 'react';
+
+/** Pick one card from a list; the chosen card shows its details underneath. */
+export function CardChoice<T extends { id: string; name: string }>(props: {
+  items: T[];
+  selected: string | null;
+  onSelect: (id: string) => void;
+  sub?: (item: T) => React.ReactNode;
+}) {
+  return (
+    <div className="choice-grid">
+      {props.items.map((it) => (
+        <button key={it.id} type="button" className={props.selected === it.id ? 'choice on' : 'choice'} onClick={() => props.onSelect(it.id)} aria-pressed={props.selected === it.id}>
+          <b>{it.name}</b>
+          {props.sub && <small>{props.sub(it)}</small>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Pick up to `count` options shown as chips. */
+export function ChipPick(props: {
+  label: string;
+  count: number;
+  options: string[];
+  selected: string[];
+  onChange: (next: string[]) => void;
+  name?: (o: string) => string;
+  hint?: string;
+  detail?: (o: string) => React.ReactNode;
+}) {
+  const { count, options, selected, onChange } = props;
+  const valid = selected.filter((s) => options.includes(s));
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (o: string) => {
+    if (valid.includes(o)) onChange(valid.filter((x) => x !== o));
+    else if (count === 1) onChange([o]);
+    else if (valid.length < count) onChange([...valid, o]);
+  };
+  return (
+    <div className="pick">
+      <div className="pick-head">
+        <b>{props.label}</b>
+        <span className={valid.length === Math.min(count, options.length) ? 'count done' : 'count'}>{valid.length} / {Math.min(count, options.length)}</span>
+      </div>
+      {props.hint && <p className="hint">{props.hint}</p>}
+      <div className="chips-wrap">
+        {options.map((o) => {
+          const on = valid.includes(o);
+          return (
+            <span key={o} className="chip-wrap">
+              <button type="button" className={on ? 'chip on' : 'chip'} disabled={!on && valid.length >= count && count !== 1} onClick={() => toggle(o)} aria-pressed={on}>
+                {props.name ? props.name(o) : o}
+              </button>
+              {props.detail && <button type="button" className="info" aria-label={`About ${props.name ? props.name(o) : o}`} onClick={() => setOpen(open === o ? null : o)}>i</button>}
+            </span>
+          );
+        })}
+      </div>
+      {open && props.detail && <div className="detail">{props.detail(open)}</div>}
+    </div>
+  );
+}
+
+/** A feature or trait with its rules text folded away. */
+export function Rule(props: { name: string; desc: string }) {
+  if (!props.desc) return <li><b>{props.name}</b></li>;
+  return (
+    <li>
+      <details>
+        <summary><b>{props.name}</b></summary>
+        <p className="rule-text">{props.desc}</p>
+      </details>
+    </li>
+  );
+}

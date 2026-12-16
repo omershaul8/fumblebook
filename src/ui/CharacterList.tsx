@@ -7,27 +7,32 @@ export function CharacterList(props: {
   characters: Character[];
   onOpen: (id: string) => void;
   onSave: (list: Character[]) => void;
+  onCreate: () => void;
+  onBlank: (c: Character) => void;
+  /** Name of an unfinished character in the creator, if there is one. */
+  draftName: string | null;
 }) {
   const { characters, onOpen, onSave } = props;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [edition, setEdition] = useState<Edition>('2024');
   const sorted = [...characters].sort((a, b) => b.updatedAt - a.updatedAt);
 
-  const create = () => {
-    const c = newCharacter(edition);
-    onSave([...characters, c]);
-    onOpen(c.id);
-  };
 
   return (
     <div className="page">
       <div className="row new-char">
-        <select value={edition} aria-label="Rules for the new character" onChange={(e) => setEdition(e.target.value as Edition)}>
-          <option value="2024">5e 2024 rules</option>
-          <option value="2014">5e 2014 rules</option>
-        </select>
-        <button type="button" className="primary" onClick={create}>+ New character</button>
+        <button type="button" className="primary" onClick={props.onCreate}>{props.draftName ? `Continue creating ${props.draftName}` : '+ New character'}</button>
       </div>
+      <details className="blank">
+        <summary>Or start from a blank sheet</summary>
+        <div className="row">
+          <select value={edition} aria-label="Rules for the blank sheet" onChange={(e) => setEdition(e.target.value as Edition)}>
+            <option value="2024">5e 2024 rules</option>
+            <option value="2014">5e 2014 rules</option>
+          </select>
+          <button type="button" onClick={() => props.onBlank(newCharacter(edition))}>Blank sheet</button>
+        </div>
+      </details>
       {sorted.length === 0 && <p className="empty">No characters yet. Create one to get started.</p>}
       <ul className="char-list">
         {sorted.map((c) => (

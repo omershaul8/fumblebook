@@ -1,0 +1,614 @@
+// Step-by-step character creation: the draft the wizard edits, what each step offers given earlier choices,
+// what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
+import { newCharacter, newId } from './character';
+import { ABILITIES, modifier, proficiencyBonus, SKILLS } from './rules';
+import { SRD, type ClassChoice, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
+import type { Ability, Attack, Character, Edition, Feature, Item, ProfLevel, Spell } from './types';
+
+export type StepId = 'basics' | 'class' | 'species' | 'background' | 'abilities' | 'proficiencies' | 'equipment' | 'spells' | 'review';
+export type AbilityMethod = 'standard' | 'pointbuy' | 'manual';
+
+export interface Draft {
+  edition: Edition;
+  name: string;
+  classId: string | null;
+  /** Class-feature choices (fighting style, divine order, favored enemy…) by choice id → picked option names or text. */
+  classChoices: Record<string, string[]>;
+  speciesId: string | null;
+  subraceId: string | null;
+  /** Species trait choices (2014 draconic ancestry) by choice id. */
+  traitChoices: Record<string, string[]>;
+  /** 2014 half-elf: the two abilities that get +1. */
+  bonusChoice: Ability[];
+  /** 2024 human: the origin feat from Versatile. */
+  speciesFeat: string | null;
+  backgroundId: string | null;
+  /** 2024 background ability bonuses. */
+  bgMode: '2-1' | '1-1-1';
+  bgPlus2: Ability | null;
+  bgPlus1: Ability | null;
+  method: AbilityMethod;
+  base: Record<Ability, number | null>;
+  /** Proficiency-step picks by group key. */
+  picks: Record<string, string[]>;
+  /** Equipment by group key: chosen option index and the items picked for each of its picks. */
+  equipment: Record<string, { option: number; picks: string[][] }>;
+  /** Spell-step picks by group key. */
+  spellPicks: Record<string, string[]>;
+  /** Magic Initiate spellcasting ability by feat source. */
+  featAbility: Record<string, Ability | null>;
+}
+
+export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
+export const POINT_BUY_COST: Record<number, number> = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
+export const POINT_BUY_BUDGET = 27;
+
+export function newDraft(edition: Edition = '2024'): Draft {
+  return {
+    edition, name: '', classId: null, classChoices: {}, speciesId: null, subraceId: null, traitChoices: {},
+    bonusChoice: [], speciesFeat: null, backgroundId: null, bgMode: '2-1', bgPlus2: null, bgPlus1: null,
+    method: 'standard', base: { str: null, dex: null, con: null, int: null, wis: null, cha: null },
+    picks: {}, equipment: {}, spellPicks: {}, featAbility: {},
+  };
+}
+
+// ---------- lookups ----------
+
+export const srdFor = (d: Draft): Srd => SRD[d.edition];
+export const classOf = (d: Draft): SrdClass | null => srdFor(d).classes.find((c) => c.id === d.classId) ?? null;
+export const speciesOf = (d: Draft): SrdSpecies | null => srdFor(d).species.find((s) => s.id === d.speciesId) ?? null;
+export const subraceOf = (d: Draft): SrdSubrace | null => speciesOf(d)?.subraces.find((s) => s.id === d.subraceId) ?? null;
+export const backgroundOf = (d: Draft) => srdFor(d).backgrounds.find((b) => b.id === d.backgroundId) ?? null;
+export const skillName = (id: string): string => SKILLS.find((s) => s.id === id)?.name ?? id;
+export const abilityName = (a: Ability): string => ABILITIES.find((x) => x.id === a)!.name;
+
+/** Steps in the order the edition's own book uses. The Spells step only appears when something gives spells. */
+export function steps(d: Draft): StepId[] {
+  const order: StepId[] = d.edition === '2024'
+    ? ['basics', 'class', 'background', 'species', 'abilities', 'proficiencies', 'equipment', 'spells', 'review']
+    : ['basics', 'species', 'class', 'background', 'abilities', 'proficiencies', 'equipment', 'spells', 'review'];
+  return order.filter((s) => s !== 'spells' || spellGroups(d).length > 0);
+}
+
+export const STEP_NAME: Record<StepId, string> = {
+  basics: 'Basics', class: 'Class', species: 'Species', background: 'Background', abilities: 'Abilities',
+  proficiencies: 'Skills', equipment: 'Equipment', spells: 'Spells', review: 'Review',
+};
+export const stepName = (d: Draft, s: StepId): string => (s === 'species' && d.edition === '2014' ? 'Race' : STEP_NAME[s]);
+
+// ---------- feats ----------
+
+interface FeatGrant { source: 'background' | 'species'; id: string; name: string; note: string }
+
+export function originFeats(d: Draft): FeatGrant[] {
+  const out: FeatGrant[] = [];
+  const bg = backgroundOf(d);
+  if (bg?.feat) out.push({ source: 'background', id: bg.feat.id, name: bg.feat.name, note: bg.feat.note });
+  if (speciesOf(d)?.featChoice && d.speciesFeat) {
+    const f = srdFor(d).feats.find((x) => x.id === d.speciesFeat);
+    if (f) out.push({ source: 'species', id: f.id, name: f.name, note: '' });
+  }
+  return out;
+}
+
+// ---------- class & species choices ----------
+
+/** Option and text choices shown on the Class step (expertise is picked with skills). */
+export const classStepChoices = (d: Draft): ClassChoice[] =>
+  [...(classOf(d)?.choices ?? []), ...(classOf(d)?.subclass?.choices ?? [])].filter((c) => c.kind !== 'expertise');
+
+const chosenOptions = (d: Draft) => {
+  const all = [...(classOf(d)?.choices ?? []), ...(classOf(d)?.subclass?.choices ?? [])];
+  return all.flatMap((c) => (c.options ?? []).filter((o) => d.classChoices[c.id]?.includes(o.name)));
+};
+
+export const speciesTraitChoices = (d: Draft): ClassChoice[] => [...(speciesOf(d)?.traitChoices ?? []), ...(subraceOf(d)?.traitChoices ?? [])];
+
+// ---------- ability scores ----------
+
+/** Bonuses from race/subrace (2014) or background (2024). */
+export function abilityBonuses(d: Draft): Record<Ability, number> {
+  const out: Record<Ability, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
+  const add = (b: Partial<Record<Ability, number>> | undefined) => { for (const [k, v] of Object.entries(b ?? {})) out[k as Ability] += v ?? 0; };
+  if (d.edition === '2014') {
+    add(speciesOf(d)?.bonuses);
+    add(subraceOf(d)?.bonuses);
+    for (const a of d.bonusChoice) out[a] += speciesOf(d)?.bonusChoice?.amount ?? 0;
+  } else if (backgroundOf(d)) {
+    const opts = backgroundOf(d)!.abilityOptions;
+    if (d.bgMode === '1-1-1') for (const a of opts) out[a] += 1;
+    else {
+      if (d.bgPlus2 && opts.includes(d.bgPlus2)) out[d.bgPlus2] += 2;
+      if (d.bgPlus1 && opts.includes(d.bgPlus1) && d.bgPlus1 !== d.bgPlus2) out[d.bgPlus1] += 1;
+    }
+  }
+  return out;
+}
+
+export const pointBuySpent = (d: Draft): number =>
+  ABILITIES.reduce((sum, a) => sum + (POINT_BUY_COST[d.base[a.id] ?? 8] ?? 0), 0);
+
+/** Final scores (base + bonuses, capped at 20). Unset bases count as 8 so the sheet still shows something. */
+export function finalScores(d: Draft): Record<Ability, number> {
+  const b = abilityBonuses(d);
+  return Object.fromEntries(ABILITIES.map((a) => [a.id, Math.min(20, (d.base[a.id] ?? 8) + b[a.id])])) as Record<Ability, number>;
+}
+
+/** Switching method resets the scores to that method's starting point. */
+export function setMethod(d: Draft, method: AbilityMethod): Draft {
+  const fill = method === 'pointbuy' ? 8 : null;
+  return { ...d, method, base: { str: fill, dex: fill, con: fill, int: fill, wis: fill, cha: fill } };
+}
+
+// ---------- proficiencies ----------
+
+export interface PickGroup { key: string; label: string; count: number; options: string[]; kind: 'skill' | 'tool' | 'language' | 'expertise' | 'mastery'; hint?: string }
+
+/** Skills granted outright by background and species. */
+export function fixedSkills(d: Draft): { skill: string; from: string }[] {
+  const out: { skill: string; from: string }[] = [];
+  for (const s of backgroundOf(d)?.skills ?? []) out.push({ skill: s, from: backgroundOf(d)!.name });
+  for (const s of [...(speciesOf(d)?.skills ?? []), ...(subraceOf(d)?.skills ?? [])]) out.push({ skill: s, from: speciesOf(d)!.name });
+  return out;
+}
+
+function knownLanguages(d: Draft): string[] {
+  const out = d.edition === '2024' ? ['Common'] : [...(speciesOf(d)?.languages ?? [])];
+  return out;
+}
+
+/**
+ * What the Skills step asks for, in order. A skill picked in one group is not offered in the others, and a skill
+ * granted twice (background and species) gives a free pick instead.
+ */
+export function proficiencyGroups(d: Draft): PickGroup[] {
+  const groups: PickGroup[] = [];
+  const cls = classOf(d);
+  const sp = speciesOf(d);
+  const sub = subraceOf(d);
+  const fixed = fixedSkills(d).map((f) => f.skill);
+  const dupes = fixed.length - new Set(fixed).size;
+  const allSkills = SKILLS.map((s) => s.id);
+  if (cls) groups.push({ key: 'class-skills', label: `${cls.name} skills`, count: cls.skillChoice.choose, options: cls.skillChoice.from, kind: 'skill' });
+  for (const [i, bits] of [sp, sub].entries()) {
+    if (bits?.skillChoice) groups.push({ key: `species-skills-${i}`, label: `${sp!.name} skills`, count: bits.skillChoice.choose, options: bits.skillChoice.from, kind: 'skill' });
+  }
+  for (const f of originFeats(d)) {
+    if (f.id === 'skilled') groups.push({ key: `feat-skilled-${f.source}`, label: 'Skilled (feat)', count: 3, options: allSkills, kind: 'skill' });
+  }
+  if (dupes > 0) groups.push({ key: 'replacement-skills', label: 'Replacement skills', count: dupes, options: allSkills, kind: 'skill', hint: 'Your background and species give the same skill, so pick another.' });
+  if (cls?.toolChoice) groups.push({ key: 'class-tools', label: cls.toolChoice.desc, count: cls.toolChoice.choose, options: cls.toolChoice.from, kind: 'tool' });
+  for (const [i, bits] of [sp, sub].entries()) {
+    if (bits?.toolChoice) groups.push({ key: `species-tools-${i}`, label: bits.toolChoice.desc, count: bits.toolChoice.choose, options: bits.toolChoice.from, kind: 'tool' });
+  }
+  const langCount = (d.edition === '2024' ? 2 : 0) + (sp?.languageChoice ?? 0) + (sub?.languageChoice ?? 0) + (backgroundOf(d)?.languageChoice ?? 0);
+  if (langCount > 0) {
+    const known = knownLanguages(d);
+    groups.push({ key: 'languages', label: 'Languages', count: langCount, // Class languages (Druidic, Thieves' Cant) come from the class, not from this choice.
+    options: srdFor(d).languages.filter((l) => !known.includes(l) && l !== 'Druidic' && l !== "Thieves' Cant"), kind: 'language' });
+  }
+  const expertise = [...(cls?.choices ?? [])].find((c) => c.kind === 'expertise');
+  if (expertise) {
+    const opts = [...new Set([...skillsSoFar(d, 'class-expertise'), ...(cls?.id === 'rogue' ? ["Thieves' Tools"] : [])])];
+    groups.push({ key: 'class-expertise', label: 'Expertise', count: expertise.count, options: opts, kind: 'expertise', hint: 'Double proficiency bonus for two of your proficiencies.' });
+  }
+  if (cls && cls.masteries > 0) {
+    groups.push({ key: 'masteries', label: 'Weapon Mastery', count: cls.masteries, kind: 'mastery',
+      options: masteryWeapons(d).map((w) => w.id), hint: 'Use the mastery property of these kinds of weapons.' });
+  }
+  return groups;
+}
+
+/** All proficient skills from fixed grants and every skill group (except the one named). */
+function skillsSoFar(d: Draft, exceptKey?: string): string[] {
+  const keys = SKILL_GROUP_KEYS.filter((k) => k !== exceptKey);
+  return [...new Set([...fixedSkills(d).map((f) => f.skill), ...keys.flatMap((k) => d.picks[k] ?? [])])];
+}
+// Keys of the skill groups, listed here so the expertise group can read them without building the groups again.
+const SKILL_GROUP_KEYS = ['class-skills', 'species-skills-0', 'species-skills-1', 'feat-skilled-background', 'feat-skilled-species', 'replacement-skills'];
+
+/** Options for a group, without the skills already taken elsewhere. */
+export function groupOptions(d: Draft, g: PickGroup): string[] {
+  if (g.kind !== 'skill') return g.options;
+  const taken = new Set(skillsSoFar(d, g.key));
+  return g.options.filter((o) => !taken.has(o));
+}
+
+// ---------- weapons ----------
+
+/** Canonical key for a weapon or weapon proficiency: "Crossbows, light", "light-crossbow", "crossbow-light" all match. */
+export const weaponKey = (s: string): string =>
+  s.toLowerCase().split(/[^a-z]+/).filter(Boolean)
+    .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+    .sort().join('-');
+
+function weaponProfs(d: Draft): string[] {
+  const cls = classOf(d);
+  return [
+    ...(cls?.weaponProfIds ?? []), ...(cls?.weapons ?? []),
+    ...(speciesOf(d)?.profs ?? []), ...(subraceOf(d)?.profs ?? []),
+    ...chosenOptions(d).flatMap((o) => o.profs ?? []),
+  ];
+}
+
+export function isWeaponProficient(d: Draft, w: SrdWeapon): boolean {
+  const keys = new Set(weaponProfs(d).map(weaponKey));
+  return (w.category === 'Simple' && keys.has('simple-weapon')) || (w.category === 'Martial' && keys.has('martial-weapon')) || keys.has(weaponKey(w.id));
+}
+
+/** 2024 Weapon Mastery: weapons you are proficient with (Barbarians: melee only). */
+export function masteryWeapons(d: Draft): SrdWeapon[] {
+  return srdFor(d).weapons.filter((w) => w.mastery && isWeaponProficient(d, w) && !(d.classId === 'barbarian' && w.ranged));
+}
+
+// ---------- equipment ----------
+
+export function equipmentGroups(d: Draft): { key: string; source: string; group: EquipGroup }[] {
+  const out: { key: string; source: string; group: EquipGroup }[] = [];
+  classOf(d)?.equipment.forEach((g, i) => out.push({ key: `class-${i}`, source: classOf(d)!.name, group: g }));
+  backgroundOf(d)?.equipment.forEach((g, i) => out.push({ key: `bg-${i}`, source: backgroundOf(d)!.name, group: g }));
+  return out;
+}
+
+export const itemName = (d: Draft, id: string): string => srdFor(d).gear.find((g) => g.id === id)?.name ?? id;
+
+/** Items and gold from the chosen equipment; packs are unpacked into their contents. */
+export function chosenEquipment(d: Draft): { items: { id: string; name: string; qty: number }[]; gold: number } {
+  const srd = srdFor(d);
+  const items = new Map<string, number>();
+  let gold = 0;
+  const add = (id: string, qty: number) => {
+    const g = srd.gear.find((x) => x.id === id);
+    if (g?.contents.length) for (const c of g.contents) add(c.id, c.qty * qty);
+    else items.set(id, (items.get(id) ?? 0) + qty);
+  };
+  for (const { key, group } of equipmentGroups(d)) {
+    const sel = d.equipment[key] ?? { option: group.options.length === 1 ? 0 : -1, picks: [] };
+    const opt = group.options[sel.option];
+    if (!opt) continue;
+    gold += opt.gold;
+    for (const it of opt.items) add(it.id, it.qty);
+    // Each pick is a list of chosen item ids (e.g. "two martial weapons" is two ids).
+    opt.picks.forEach((_p, i) => { for (const id of sel.picks[i] ?? []) add(id, 1); });
+  }
+  return { items: [...items].map(([id, qty]) => ({ id, name: itemName(d, id), qty })), gold: Math.round(gold * 100) / 100 };
+}
+
+// ---------- spells ----------
+
+export interface SpellGroup { key: string; label: string; count: number; options: string[]; fixed?: boolean; hint?: string }
+
+const spellsOf = (d: Draft, cls: string, level: number) =>
+  srdFor(d).spells.filter((s) => s.classes.includes(cls) && s.level === level).map((s) => s.id);
+
+/** How many level-1 spells a 2014 prepared caster prepares: ability modifier + level (min 1). */
+function preparedCount(d: Draft): number {
+  const cls = classOf(d)!;
+  const sc = cls.spellcasting!;
+  if (sc.prepared !== null) return sc.prepared;
+  return Math.max(1, modifier(finalScores(d)[sc.ability]) + 1);
+}
+
+/** Always-prepared or granted spells that need no choice. */
+export function grantedSpells(d: Draft): { id: string; from: string }[] {
+  const out: { id: string; from: string }[] = [];
+  const sp = speciesOf(d);
+  for (const id of [...(sp?.spells ?? []), ...(subraceOf(d)?.spells ?? [])]) out.push({ id, from: subraceOf(d)?.name ?? sp!.name });
+  if (d.edition === '2014' && d.speciesId === 'tiefling') out.push({ id: 'thaumaturgy', from: 'Infernal Legacy' });
+  if (d.edition === '2014' && classOf(d)?.subclass?.name === 'Life') for (const id of ['bless', 'cure-wounds']) out.push({ id, from: 'Life Domain' });
+  return out;
+}
+
+export function spellGroups(d: Draft): SpellGroup[] {
+  const groups: SpellGroup[] = [];
+  const cls = classOf(d);
+  const sc = cls?.spellcasting;
+  if (cls && sc) {
+    const extraCantrips = chosenOptions(d).reduce((n, o) => n + (o.cantrips ?? 0), 0);
+    if (sc.cantrips + extraCantrips > 0) groups.push({ key: 'class-cantrips', label: `${cls.name} cantrips`, count: sc.cantrips + extraCantrips, options: spellsOf(d, cls.id, 0) });
+    if (sc.spellbook) {
+      groups.push({ key: 'class-spellbook', label: 'Spellbook', count: sc.spellbook, options: spellsOf(d, cls.id, 1), hint: 'Level 1 spells written in your spellbook.' });
+      groups.push({ key: 'class-prepared', label: 'Prepared from your spellbook', count: preparedCount(d), options: d.spellPicks['class-spellbook'] ?? [] });
+    } else if (sc.slots1 > 0) {
+      const known = d.edition === '2014' && sc.prepared !== null;
+      groups.push({ key: 'class-level1', label: `${cls.name} level 1 spells`, count: preparedCount(d), options: spellsOf(d, cls.id, 1),
+        hint: known ? 'Spells you know.' : 'Spells you prepare. You can change them after a long rest.' });
+    }
+  }
+  const sp = speciesOf(d);
+  const cc = sp?.cantripChoice ?? subraceOf(d)?.cantripChoice;
+  if (cc) groups.push({ key: 'species-cantrip', label: cc.label, count: 1, options: cc.from });
+  for (const f of originFeats(d)) {
+    if (f.id !== 'magic-initiate') continue;
+    const list = (f.note || 'Wizard').toLowerCase();
+    groups.push({ key: `mi-${f.source}-cantrips`, label: `Magic Initiate (${f.note || 'Wizard'}) cantrips`, count: 2, options: spellsOf(d, list, 0) });
+    groups.push({ key: `mi-${f.source}-level1`, label: `Magic Initiate (${f.note || 'Wizard'}) level 1 spell`, count: 1, options: spellsOf(d, list, 1), hint: 'Cast it once per long rest without a slot.' });
+  }
+  return groups;
+}
+
+/** Options for a spell group, without spells already picked in another group (one spell can't be learned twice). */
+export function spellGroupOptions(d: Draft, g: SpellGroup): string[] {
+  if (g.key === 'class-prepared') return g.options;
+  const taken = new Set([
+    ...spellGroups(d).filter((x) => x.key !== g.key && x.key !== 'class-prepared').flatMap((x) => d.spellPicks[x.key] ?? []),
+    ...grantedSpells(d).map((x) => x.id),
+  ]);
+  return g.options.filter((o) => !taken.has(o));
+}
+
+// ---------- validation ----------
+
+/** What still needs doing on a step; an empty list means the step is complete. */
+export function stepIssues(d: Draft, step: StepId): string[] {
+  const issues: string[] = [];
+  const need = (n: number, have: number | undefined, what: string) => { if ((have ?? 0) !== n) issues.push(`Choose ${n} ${what} (${have ?? 0} chosen).`); };
+  switch (step) {
+    case 'basics':
+      if (!d.name.trim()) issues.push('Give your character a name.');
+      break;
+    case 'class':
+      if (!classOf(d)) { issues.push('Choose a class.'); break; }
+      for (const c of classStepChoices(d)) {
+        if (c.kind === 'text') { if (!(d.classChoices[c.id]?.[0] ?? '').trim()) issues.push(`Fill in ${c.label}.`); }
+        else need(c.count, d.classChoices[c.id]?.length, c.label);
+      }
+      break;
+    case 'species': {
+      const sp = speciesOf(d);
+      if (!sp) { issues.push(d.edition === '2014' ? 'Choose a race.' : 'Choose a species.'); break; }
+      if (sp.subraces.length && !subraceOf(d)) issues.push(`Choose a ${d.edition === '2014' ? 'subrace' : 'lineage'}.`);
+      for (const c of speciesTraitChoices(d)) need(c.count, d.traitChoices[c.id]?.length, c.label);
+      if (sp.bonusChoice) need(sp.bonusChoice.choose, d.bonusChoice.length, 'abilities for +1');
+      if (sp.featChoice && !d.speciesFeat) issues.push('Choose an origin feat.');
+      break;
+    }
+    case 'background': {
+      const bg = backgroundOf(d);
+      if (!bg) { issues.push('Choose a background.'); break; }
+      if (d.edition === '2024' && d.bgMode === '2-1') {
+        if (!d.bgPlus2 || !d.bgPlus1) issues.push('Choose which abilities get +2 and +1.');
+        else if (d.bgPlus2 === d.bgPlus1) issues.push('+2 and +1 must go to different abilities.');
+      }
+      break;
+    }
+    case 'abilities': {
+      const vals = ABILITIES.map((a) => d.base[a.id]);
+      if (vals.some((v) => v === null)) issues.push('Set all six scores.');
+      if (d.method === 'standard') {
+        const sorted = [...vals].sort((a, b) => (b ?? 0) - (a ?? 0));
+        if (!vals.some((v) => v === null) && sorted.join() !== STANDARD_ARRAY.join()) issues.push('Use each standard array value once.');
+      }
+      if (d.method === 'pointbuy') {
+        const spent = pointBuySpent(d);
+        if (spent > POINT_BUY_BUDGET) issues.push(`You spent ${spent} of ${POINT_BUY_BUDGET} points.`);
+        if (vals.some((v) => v !== null && (v < 8 || v > 15))) issues.push('Point buy scores go from 8 to 15.');
+      }
+      if (d.method === 'manual' && vals.some((v) => v !== null && (v < 3 || v > 18))) issues.push('Rolled scores go from 3 to 18.');
+      break;
+    }
+    case 'proficiencies':
+      for (const g of proficiencyGroups(d)) {
+        const picked = (d.picks[g.key] ?? []).filter((p) => groupOptions(d, g).includes(p));
+        need(g.count, picked.length, g.label.toLowerCase());
+      }
+      break;
+    case 'equipment':
+      for (const { key, group, source } of equipmentGroups(d)) {
+        const sel = d.equipment[key];
+        const opt = group.options.length === 1 ? 0 : sel?.option ?? -1;
+        if (opt < 0) { issues.push(`Choose ${source} equipment: ${group.desc}`); continue; }
+        group.options[opt].picks.forEach((p, i) => need(p.count, sel?.picks[i]?.length, p.label.toLowerCase()));
+      }
+      break;
+    case 'spells':
+      for (const g of spellGroups(d)) {
+        const options = spellGroupOptions(d, g);
+        const picked = (d.spellPicks[g.key] ?? []).filter((p) => options.includes(p));
+        need(Math.min(g.count, options.length), picked.length, g.label.toLowerCase());
+      }
+      for (const f of originFeats(d)) if (f.id === 'magic-initiate' && !d.featAbility[f.source]) issues.push('Choose the spellcasting ability for Magic Initiate.');
+      break;
+    case 'review':
+      for (const s of steps(d)) if (s !== 'review' && stepIssues(d, s).length) issues.push(`${stepName(d, s)} isn't finished.`);
+      break;
+  }
+  return issues;
+}
+
+/** Keep picks that later steps can no longer offer from lingering (e.g. after changing class). */
+export function cleanDraft(d: Draft): Draft {
+  const picks: Record<string, string[]> = {};
+  for (const g of proficiencyGroups(d)) picks[g.key] = (d.picks[g.key] ?? []).filter((p) => g.options.includes(p)).slice(0, g.count);
+  const spellPicks: Record<string, string[]> = {};
+  for (const g of spellGroups(d)) spellPicks[g.key] = (d.spellPicks[g.key] ?? []).filter((p) => g.options.includes(p)).slice(0, g.count);
+  return { ...d, picks, spellPicks };
+}
+
+// ---------- building the character ----------
+
+const FEATURE_USES: Record<string, { uses: (d: Draft, scores: Record<Ability, number>) => number; recharge: Feature['recharge'] }> = {
+  Rage: { uses: () => 2, recharge: 'long' },
+  'Second Wind': { uses: (d) => (d.edition === '2024' ? 2 : 1), recharge: 'short' },
+  'Bardic Inspiration': { uses: (_d, s) => Math.max(1, modifier(s.cha)), recharge: 'long' },
+  'Divine Sense': { uses: (_d, s) => 1 + Math.max(0, modifier(s.cha)), recharge: 'long' },
+  'Arcane Recovery': { uses: () => 1, recharge: 'long' },
+  'Innate Sorcery': { uses: () => 2, recharge: 'long' },
+  'Relentless Endurance': { uses: () => 1, recharge: 'long' },
+  'Breath Weapon': { uses: (d) => (d.edition === '2024' ? 2 : 1), recharge: 'short' },
+};
+const usesFor = (d: Draft, name: string, scores: Record<Ability, number>) => {
+  const key = Object.keys(FEATURE_USES).find((k) => name === k || name.startsWith(`${k}:`) || name.startsWith(`${k} (`));
+  if (!key) return { usesMax: 0, recharge: 'long' as const };
+  const u = FEATURE_USES[key];
+  return { usesMax: u.uses(d, scores), recharge: d.edition === '2024' && key === 'Breath Weapon' ? 'long' as const : u.recharge };
+};
+
+const TIEFLING_2024: Record<string, string> = { 'fiendish-legacy-abyssal': 'Poison', 'fiendish-legacy-chthonic': 'Necrotic', 'fiendish-legacy-infernal': 'Fire' };
+
+function resistances(d: Draft): string[] {
+  const out: string[] = [];
+  const traits = [...(speciesOf(d)?.traits ?? []), ...(subraceOf(d)?.traits ?? [])].map((t) => t.name);
+  if (traits.includes('Dwarven Resilience')) out.push('Poison');
+  if (traits.includes('Hellish Resistance')) out.push('Fire');
+  if (subraceOf(d)?.damageType) out.push(subraceOf(d)!.damageType!);
+  if (TIEFLING_2024[d.subraceId ?? '']) out.push(TIEFLING_2024[d.subraceId!]);
+  for (const c of speciesTraitChoices(d)) for (const name of d.traitChoices[c.id] ?? []) {
+    const opt = c.options?.find((o) => o.name === name);
+    const type = opt?.desc.split(' damage')[0];
+    if (type && /^[A-Z][a-z]+$/.test(type)) out.push(type);
+  }
+  return [...new Set(out)];
+}
+
+function bestAc(d: Draft, scores: Record<Ability, number>, items: { id: string }[]): { ac: number; equipped: Set<string>; note: string } {
+  const srd = srdFor(d);
+  const cls = classOf(d);
+  const armorProfs = [...(cls?.armor ?? []), ...(cls?.subclass?.profs ?? []), ...chosenOptions(d).flatMap((o) => o.profs ?? [])].map((s) => s.toLowerCase());
+  const can = (cat: string) => armorProfs.some((p) => p.includes('all armor') || p.startsWith(cat.toLowerCase()));
+  const dex = modifier(scores.dex);
+  const owned = items.map((i) => srd.armor.find((a) => a.id === i.id)).filter((a): a is NonNullable<typeof a> => !!a);
+  const shield = owned.find((a) => a.category === 'Shield' && armorProfs.some((p) => p.startsWith('shield')));
+  let best = { ac: 10 + dex, equipped: new Set<string>(), note: 'Unarmored' };
+  const consider = (ac: number, ids: string[], note: string) => { if (ac > best.ac) best = { ac, equipped: new Set(ids), note }; };
+  if (d.classId === 'barbarian') consider(10 + dex + modifier(scores.con), [], 'Unarmored Defense');
+  if (d.classId === 'monk') consider(10 + dex + modifier(scores.wis), [], 'Unarmored Defense');
+  if (cls?.subclass?.unarmoredBase) consider(cls.subclass.unarmoredBase + dex, [], 'Draconic Resilience');
+  for (const a of owned) {
+    if (a.category === 'Shield' || !can(a.category)) continue;
+    const ac = a.base + (a.dex ? (a.maxDex === null ? dex : Math.min(dex, a.maxDex)) : 0);
+    consider(ac, [a.id], a.name);
+  }
+  if (shield && d.classId !== 'monk') { best = { ac: best.ac + 2, equipped: new Set([...best.equipped, shield.id]), note: `${best.note} + Shield` }; }
+  return best;
+}
+
+function attackFor(d: Draft, w: SrdWeapon, scores: Record<Ability, number>, masteries: string[]): Attack {
+  const finesse = w.properties.includes('Finesse');
+  const ability: Ability = w.ranged ? 'dex' : finesse && scores.dex > scores.str ? 'dex' : 'str';
+  return {
+    id: newId(), name: w.name, ability, proficient: isWeaponProficient(d, w), bonus: 0,
+    damage: w.damage, damageType: w.damageType.toLowerCase(), range: w.range, properties: w.properties.join(', '),
+    mastery: d.edition === '2024' && masteries.includes(w.id) ? w.mastery : '',
+  };
+}
+
+export function buildCharacter(d: Draft): Character {
+  const srd = srdFor(d);
+  const cls = classOf(d)!;
+  const sp = speciesOf(d)!;
+  const sub = subraceOf(d);
+  const bg = backgroundOf(d)!;
+  const c = newCharacter(d.edition, d.name.trim());
+  const scores = finalScores(d);
+  const pb = proficiencyBonus(1);
+
+  c.species = sub && d.edition === '2014' ? sub.name : sp.name;
+  c.background = bg.name;
+  c.classes = [{ name: cls.name, level: 1, hitDie: cls.hitDie, hitDiceUsed: 0 }];
+  c.abilities = scores;
+  c.saveProfs = [...cls.saves];
+
+  // Skills
+  const skillPicks = proficiencyGroups(d).filter((g) => g.kind === 'skill').flatMap((g) => d.picks[g.key] ?? []);
+  const skills: Record<string, ProfLevel> = {};
+  for (const s of [...fixedSkills(d).map((f) => f.skill), ...skillPicks]) skills[s] = 1;
+  const expertise = d.picks['class-expertise'] ?? [];
+  for (const s of expertise) if (skills[s]) skills[s] = 2;
+  c.skills = skills;
+
+  // Other proficiencies
+  const opts = chosenOptions(d);
+  const armor = [...cls.armor, ...(cls.subclass?.profs ?? []), ...opts.flatMap((o) => o.profs ?? []).filter((p) => /armor/i.test(p))];
+  const weapons = [...cls.weapons, ...sp.profs, ...(sub?.profs ?? []), ...opts.flatMap((o) => o.profs ?? []).filter((p) => !/armor/i.test(p))]
+    .filter((p) => !/tools|supplies|kit/i.test(p));
+  const tools = [...cls.tools, ...bg.tools, ...[...sp.profs, ...(sub?.profs ?? [])].filter((p) => /tools|supplies|kit/i.test(p)),
+    ...proficiencyGroups(d).filter((g) => g.kind === 'tool').flatMap((g) => d.picks[g.key] ?? [])];
+  const languages = [...knownLanguages(d), ...(d.picks.languages ?? [])];
+  if (cls.id === 'rogue') languages.push("Thieves' Cant");
+  if (cls.id === 'druid') languages.push('Druidic');
+  const toolExpertise = expertise.filter((e) => !SKILLS.some((s) => s.id === e));
+  c.otherProfs = [
+    armor.length && `Armor: ${[...new Set(armor)].join(', ')}`,
+    weapons.length && `Weapons: ${[...new Set(weapons)].join(', ')}`,
+    tools.length && `Tools: ${[...new Set(tools)].join(', ')}${toolExpertise.length ? ` (expertise: ${toolExpertise.join(', ')})` : ''}`,
+    `Languages: ${[...new Set(languages)].join(', ')}`,
+  ].filter(Boolean).join('\n');
+
+  // HP, speed, initiative
+  const hpBonus = (sp.hpPerLevel ?? 0) + (sub?.hpPerLevel ?? 0) + (cls.subclass?.hpPerLevel ?? 0);
+  const maxHp = Math.max(1, cls.hitDie + modifier(scores.con) + hpBonus);
+  c.hp = { max: maxHp, current: maxHp, temp: 0 };
+  c.speed = sub?.speedOverride ?? sp.speedOverride ?? sp.speed;
+  if (originFeats(d).some((f) => f.id === 'alert')) c.initiativeBonus = pb;
+
+  // Equipment, armor and attacks
+  const eq = chosenEquipment(d);
+  const ac = bestAc(d, scores, eq.items);
+  c.ac = ac.ac;
+  c.defenses = { ...c.defenses, resistances: resistances(d).join(', '), acNotes: ac.note };
+  c.items = eq.items.map((it): Item => {
+    const g = srd.gear.find((x) => x.id === it.id);
+    return { id: newId(), name: it.name, qty: it.qty, weight: g?.weight ?? 0, equipped: ac.equipped.has(it.id) || !!srd.weapons.find((w) => w.id === it.id), attuned: false };
+  });
+  const gp = Math.floor(eq.gold);
+  const sp_ = Math.round((eq.gold - gp) * 10);
+  c.coins = { cp: 0, sp: sp_, ep: 0, gp, pp: 0 };
+  const masteries = d.picks.masteries ?? [];
+  c.attacks = eq.items.map((it) => srd.weapons.find((w) => w.id === it.id)).filter((w): w is SrdWeapon => !!w).map((w) => attackFor(d, w, scores, masteries));
+  if (d.edition === '2024') c.masteries = masteries.map((id) => { const w = srd.weapons.find((x) => x.id === id); return w ? `${w.name} (${w.mastery})` : id; }).join(', ');
+
+  // Spells
+  const spells: Spell[] = [];
+  const addSpell = (id: string, prepared = true) => {
+    const s = srd.spells.find((x) => x.id === id);
+    if (s && !spells.some((x) => x.name === s.name)) spells.push({ id: newId(), name: s.name, level: s.level, concentration: s.concentration, ritual: s.ritual, prepared });
+  };
+  const prepared = new Set(d.spellPicks['class-prepared'] ?? []);
+  for (const g of spellGroups(d)) {
+    for (const id of d.spellPicks[g.key] ?? []) if (g.key !== 'class-prepared') addSpell(id, g.key === 'class-spellbook' ? prepared.has(id) : true);
+  }
+  for (const s of grantedSpells(d)) addSpell(s.id);
+  c.spells = spells;
+  if (cls.spellcasting) {
+    c.spellcasting.ability = cls.spellcasting.ability;
+    if (cls.spellcasting.pact) c.spellcasting.pact = { level: 1, max: cls.spellcasting.slots1, used: 0 };
+    else c.spellcasting.slots[0] = { max: cls.spellcasting.slots1, used: 0 };
+  } else {
+    const mi = originFeats(d).find((f) => f.id === 'magic-initiate');
+    if (mi && d.featAbility[mi.source]) c.spellcasting.ability = d.featAbility[mi.source]!;
+  }
+
+  // Features
+  const features: Feature[] = [];
+  const addFeature = (name: string, source: string, description: string) => {
+    features.push({ id: newId(), name, source, description, usesUsed: 0, ...usesFor(d, name, scores) });
+  };
+  for (const f of cls.features) addFeature(f.name, cls.name, f.desc);
+  if (cls.subclass) {
+    addFeature(cls.subclass.name, cls.name, `Your ${cls.name.toLowerCase()} subclass.`);
+    for (const f of cls.subclass.features) addFeature(f.name, cls.subclass.name, f.desc);
+  }
+  for (const ch of [...cls.choices, ...(cls.subclass?.choices ?? [])]) {
+    const picked = d.classChoices[ch.id] ?? [];
+    if (ch.kind === 'text' && picked[0]?.trim()) addFeature(`${ch.label}: ${picked[0].trim()}`, cls.name, '');
+    for (const name of picked) {
+      const o = ch.options?.find((x) => x.name === name);
+      if (o) addFeature(`${ch.label}: ${o.name}`, cls.name, o.desc);
+    }
+  }
+  for (const t of [...sp.traits, ...(sub?.traits ?? [])]) addFeature(t.name, sub?.name ?? sp.name, t.desc);
+  for (const ch of speciesTraitChoices(d)) for (const name of d.traitChoices[ch.id] ?? []) {
+    const o = ch.options?.find((x) => x.name === name);
+    if (o) addFeature(o.name, sp.name, o.desc);
+  }
+  if (bg.feature) addFeature(bg.feature.name, bg.name, bg.feature.desc);
+  for (const f of originFeats(d)) {
+    const feat = srd.feats.find((x) => x.id === f.id);
+    const ability = d.featAbility[f.source];
+    const extra = f.id === 'magic-initiate' ? `\n\nSpell list: ${f.note || 'Wizard'}. Spellcasting ability: ${ability ? abilityName(ability) : '—'}.` : '';
+    addFeature(f.note ? `${f.name} (${f.note})` : f.name, `${f.source === 'background' ? bg.name : sp.name} (origin feat)`, (feat?.desc ?? '') + extra);
+  }
+  c.features = features;
+  return c;
+}

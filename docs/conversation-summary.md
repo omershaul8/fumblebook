@@ -30,4 +30,7 @@ artifact build, Pages workflow, version = commit count).
 ## Backlog / ideas raised
 
 - Dice roller (tap to roll attacks/saves/skills, advantage/disadvantage, roll log).
-- Guided ability score builder (point buy, standard array, rolled; species bonuses for 2014, background bonuses for 2024).
+- Custom content (Omer: "later"): own classes/subclasses, species, backgrounds, feats, spells, items beyond the SRD.
+- Step-by-step Level up (subclass, ASI/feats, new spells, HP).
+- Creator gaps: warlock invocations are free text; 2014 Fiend expanded spells and 2024 lineage spellcasting ability not
+  asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.
