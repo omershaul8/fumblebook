@@ -16,12 +16,12 @@ Kept so a new session can continue without the full history. Update **Current st
 
 ## Product
 
-Not defined yet. Scaffold only (same toolchain as battlegrounds: Vite 5, React 18, TypeScript, Vitest, one-file
+A **D&D character tracking web app** (browser only). Features not planned yet. Scaffold only (same toolchain as battlegrounds: Vite 5, React 18, TypeScript, Vitest, one-file
 artifact build, Pages workflow, version = commit count).
 
 ## Current state
 
-- Scaffold created from battlegrounds' configuration; placeholder page only. Artifact URL: not created yet.
+- Scaffold created from battlegrounds' configuration; placeholder page only. Artifact URL: not created yet. Next: make the repo public, turn on Pages (Settings › Pages › Source: GitHub Actions), then plan the first feature.
 
 ## Backlog / ideas raised
 

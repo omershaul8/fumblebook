@@ -1,6 +1,6 @@
 # Fumblebook
 
-A browser tool (Vite + React + TypeScript, no backend). Work in progress.
+A D&D character tracking web app (Vite + React + TypeScript, no backend). Work in progress.
 
 ## Development
 
