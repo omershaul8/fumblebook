@@ -254,11 +254,11 @@ function build(ed) {
     };
   });
 
-  const spells = spellsRaw.filter((s) => s.level <= 1).map((s) => ({
+  const spells = spellsRaw.map((s) => ({
     id: s.index, name: fix(s.name), level: s.level, school: s.school.name,
     classes: s.classes.map((c) => c.index), concentration: !!s.concentration, ritual: !!s.ritual,
     castingTime: fix(s.casting_time), range: fix(s.range), duration: fix(s.duration), components: s.components.join(', '),
-    desc: text(s.desc ?? s.description),
+    desc: text(s.desc ?? s.description), higher: text(s.higher_level), material: fix(s.material ?? ''),
   }));
 
   const weapons = equipment.filter((e) => e.damage && (e.weapon_category || e.equipment_categories?.some((c) => c.index === 'weapons'))).map((e) => {

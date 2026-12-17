@@ -14,7 +14,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const BONUS_RANGE = Array.from({ length: 19 }, (_, i) => 9 - i); // +9 … -9
 const SCORE_RANGE = Array.from({ length: 30 }, (_, i) => 30 - i);
 
-function Toggle(props: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
+export function Toggle(props: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
     <button type="button" role="switch" aria-checked={props.checked} className="toggle-row" onClick={() => props.onChange(!props.checked)}>
       <span className={props.checked ? 'toggle on' : 'toggle'} /><span>{props.label}</span>

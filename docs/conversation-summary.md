@@ -57,6 +57,11 @@ artifact build, Pages workflow, version = commit count).
   rules.ts via `itemBonus`/`abilityScore` while equipped (and attuned if needed). Charges = max + regain amount
   dropdown + timing dropdown; rests refill "all" charges (long rest also covers dawn/dusk/midnight). Magic bonus
   −9…+9. Form restyled to match the mockup (filled fields, dropdown arrows, switches).
+- v1.14: spells like items. SRD data now has every spell level (with `higher` and `material`; ~1.2 MB artifact).
+  `src/lib/spells.ts` (srdSpell, findSpells, addSpell, spellLine). "+ Spell" opens `ui/spells/AddSpell.tsx` (search,
+  level chips, "Only <class> spells" switch, known spells greyed); custom spells use `SpellForm` (level, school,
+  casting time/range/duration with suggestions, V/S/M + materials, concentration, ritual, text). Tapping a spell opens
+  `SpellCard` (full text, prepared, concentrate, notes; Edit for custom spells). Creator spells carry full text too.
 
 ## Backlog / ideas raised
 

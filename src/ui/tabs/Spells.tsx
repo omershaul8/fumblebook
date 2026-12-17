@@ -1,12 +1,22 @@
+import { useState } from 'react';
 import { newId } from '../../lib/character';
+import { addSpell, srdSpell } from '../../lib/spells';
+import { SRD } from '../../lib/srd';
+import { AddSpellSheet } from '../spells/AddSpell';
+import { SpellCard } from '../spells/SpellCard';
+import { SpellForm } from '../spells/SpellForm';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
-import type { Ability } from '../../lib/types';
+import type { Ability, Spell } from '../../lib/types';
 import { Check, NumInput, Pips, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
 
 const LEVEL_NAME = ['Cantrips', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
 
-export function SpellsTab({ c, edit }: TabProps) {
+export function SpellsTab({ c, edit, replace }: TabProps) {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState<{ spell: Spell; isNew: boolean } | null>(null);
+  const open = c.spells.find((s) => s.id === openId);
   const dc = spellSaveDC(c);
   const atk = spellAttack(c);
   const sc = c.spellcasting;
@@ -50,26 +60,57 @@ export function SpellsTab({ c, edit }: TabProps) {
         <p className="hint">Pact slots (Warlock) come back on a short rest.</p>
       </Section>
 
-      <Section title="Spells" actions={<button type="button" className="add" onClick={() => edit((d) => { d.spells.push({ id: newId(), name: 'New spell', level: 0, concentration: false, ritual: false, prepared: true }); })}>+ Spell</button>}>
+      <Section title="Spells" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Spell</button>}>
         {c.spells.length === 0 && <p className="hint">No spells yet.</p>}
         {levels.map((lvl) => (
           <div key={lvl}>
             <h4>{lvl === 0 ? 'Cantrips' : `${LEVEL_NAME[lvl]} level`}</h4>
             {c.spells.map((s, i) => s.level !== lvl ? null : (
-              <div key={s.id} className="row wrap spell">
+              <div key={s.id} className="row spell">
                 {lvl > 0 && <Check label="Prepared" hideLabel checked={s.prepared} onChange={(v) => edit((d) => { d.spells[i].prepared = v; })} />}
-                <TextInput className="grow" value={s.name} label="Spell name" onChange={(v) => edit((d) => { d.spells[i].name = v; })} />
-                <label className="small">Lvl <NumInput value={s.level} min={0} max={9} width={32} label="Spell level" onChange={(v) => edit((d) => { d.spells[i].level = v; })} /></label>
-                <Check label="C" checked={s.concentration} onChange={(v) => edit((d) => { d.spells[i].concentration = v; })} />
-                <Check label="R" checked={s.ritual} onChange={(v) => edit((d) => { d.spells[i].ritual = v; })} />
-                {s.concentration && <button type="button" className="ghost small" onClick={() => edit((d) => { d.spellcasting.concentration = s.name; })}>Concentrate</button>}
-                <button type="button" className="mini" aria-label="Remove spell" onClick={() => edit((d) => { d.spells.splice(i, 1); })}>×</button>
+                <button type="button" className="item-name grow" onClick={() => setOpenId(s.id)}>
+                  {s.name}{s.castingTime && <small className="muted"> · {s.castingTime}</small>}
+                </button>
+                {s.concentration && <span className={c.spellcasting.concentration === s.name ? 'tag teal' : 'tag'} title="Concentration">C</span>}
+                {s.ritual && <span className="tag" title="Ritual">R</span>}
               </div>
             ))}
           </div>
         ))}
-        <p className="hint">C = concentration, R = ritual. Prepared vs known follows your class and {c.edition} rules.</p>
+        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. C = concentration, R = ritual.</p>
       </Section>
+      {open && (
+        <SpellCard
+          c={c}
+          spell={open}
+          onChange={(fn) => edit((d) => { const x = d.spells.find((y) => y.id === open.id); if (x) fn(x); })}
+          onConcentrate={() => edit((d) => { d.spellcasting.concentration = d.spellcasting.concentration === open.name ? '' : open.name; })}
+          onEdit={() => setForm({ spell: open, isNew: false })}
+          onDelete={() => { edit((d) => { d.spells = d.spells.filter((y) => y.id !== open.id); }); setOpenId(null); }}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+      {adding && (
+        <AddSpellSheet
+          c={c}
+          onPick={(srdId) => { const sp = SRD[c.edition].spells.find((x) => x.id === srdId); if (sp) replace(addSpell(c, srdSpell(sp))); }}
+          onCustom={() => { setAdding(false); setForm({ spell: { id: newId(), name: '', level: 0, concentration: false, ritual: false, prepared: true, components: 'V, S' }, isNew: true }); }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+      {form && (
+        <SpellForm
+          initial={form.spell}
+          isNew={form.isNew}
+          onClose={() => setForm(null)}
+          onSave={(sp) => {
+            if (form.isNew) replace(addSpell(c, sp));
+            else edit((d) => { d.spells = d.spells.map((y) => (y.id === sp.id ? sp : y)); });
+            setForm(null);
+            setOpenId(sp.id);
+          }}
+        />
+      )}
     </>
   );
 }

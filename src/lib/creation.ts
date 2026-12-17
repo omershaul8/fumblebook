@@ -2,6 +2,7 @@
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
 import { newCharacter, newId } from './character';
 import { srdItem } from './items';
+import { srdSpell } from './spells';
 import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS, weaponKey } from './rules';
 import { SRD, type ClassChoice, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
 import type { Ability, Attack, Character, Edition, Feature, Item, ProfLevel, Spell } from './types';
@@ -599,7 +600,7 @@ export function buildCharacter(d: Draft): Character {
   const spells: Spell[] = [];
   const addSpell = (id: string, prepared = true) => {
     const s = srd.spells.find((x) => x.id === id);
-    if (s && !spells.some((x) => x.name === s.name)) spells.push({ id: newId(), name: s.name, level: s.level, concentration: s.concentration, ritual: s.ritual, prepared });
+    if (s && !spells.some((x) => x.name === s.name)) spells.push({ ...srdSpell(s), id: newId(), prepared });
   };
   const prepared = new Set(d.spellPicks['class-prepared'] ?? []);
   for (const g of spellGroups(d)) {

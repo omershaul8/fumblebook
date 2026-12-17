@@ -33,6 +33,19 @@ export interface Spell {
   concentration: boolean;
   ritual: boolean;
   prepared: boolean;
+  /** The rules spell it came from; its stats are read-only. */
+  srdId?: string;
+  school?: string;
+  castingTime?: string;
+  range?: string;
+  /** "V, S, M" */
+  components?: string;
+  material?: string;
+  duration?: string;
+  description?: string;
+  /** "At higher levels" / "Using a higher-level spell slot". */
+  higher?: string;
+  notes?: string;
 }
 
 export interface ArmorInfo {

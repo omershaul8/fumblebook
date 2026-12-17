@@ -379,3 +379,6 @@ button.accent { color: var(--accent); }
 .add-sheet .tag, .item-form .tag, .item .tag { border-radius: 99px; padding: 1px 8px; font-weight: 600; font-size: 11px; border-color: var(--line-strong); }
 .add-sheet .chip, .item-form .chip { padding: 5px 11px; }
 .mods { display: flex; flex-direction: column; gap: 4px; }
+.tag.teal { color: var(--accent-line); border-color: rgba(45, 212, 191, .5); }
+.cat-row:disabled { opacity: .55; }
+.spell { gap: 8px; }
