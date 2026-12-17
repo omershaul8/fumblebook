@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  acBreakdown, applyDamage, applyHealing, classSummary, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
+  acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
   type Part, proficiencyBonus, signed, speedBreakdown, totalLevel,
 } from '../lib/rules';
 import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
@@ -129,6 +129,8 @@ const KEYS: { key: PadKey | 'temp'; label: string }[] = [
 /** Bottom sheet with a number pad: type an amount, then Damage, Heal or Temp. */
 export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () => void }) {
   const [amount, setAmount] = useState('');
+  /** After damage while concentrating: the CON save to make. */
+  const [check, setCheck] = useState<{ dc: number; spell: string; damage: number; ended?: boolean } | null>(null);
   const n = Number(amount);
   const ready = amount !== '' && n > 0;
   const sheet = useRef<HTMLDivElement>(null);
@@ -160,10 +162,31 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
             ? <button key={key} type="button" className="key temp" disabled={!ready} onClick={() => apply(gainTempHp(c, n))} title="Gain this many temporary HP">{label}</button>
             : <button key={key} type="button" className="key" onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
         </div>
-        <div className="pad-go">
-          <button type="button" className="hurt" disabled={!ready} onClick={() => apply(applyDamage(c, n))}>Damage</button>
-          <button type="button" className="heal" disabled={!ready} onClick={() => apply(applyHealing(c, n))}>Heal</button>
-        </div>
+        {check ? (
+          check.ended ? (
+            <div className="conc-check" role="alert">
+              <p>You dropped to 0 HP, so your concentration on {check.spell} ended.</p>
+              <div className="pad-go"><button type="button" onClick={() => setCheck(null)}>OK</button></div>
+            </div>
+          ) : <div className="conc-check" role="alert">
+            <p><b>Concentration check:</b> you took {check.damage} damage. Make a CON save, DC {check.dc}, to keep {check.spell}. Your CON save: {signed(saveBonus(c, 'con'))}.</p>
+            <div className="pad-go">
+              <button type="button" onClick={() => setCheck(null)}>Kept it</button>
+              <button type="button" className="hurt" onClick={() => { edit((d) => { d.spellcasting.concentration = ''; }); setCheck(null); }}>Lost it (stop)</button>
+            </div>
+          </div>
+        ) : (
+          <div className="pad-go">
+            <button type="button" className="hurt" disabled={!ready} onClick={() => {
+              const next = applyDamage(c, n);
+              apply(next);
+              const spell = c.spellcasting.concentration;
+              if (spell) setCheck({ dc: concentrationDC(c.edition, n), spell, damage: n, ended: !next.spellcasting.concentration });
+            }}>Damage</button>
+            <button type="button" className="heal" disabled={!ready} onClick={() => apply(applyHealing(c, n))}>Heal</button>
+          </div>
+        )}
+        
         <div className="pad-fine">
           <label>Current <NumInput value={c.hp.current} min={0} max={c.hp.max} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; })} /></label>
           {!c.locked && <label>Max <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} /></label>}

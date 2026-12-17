@@ -7,7 +7,7 @@ import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Ability, Spell } from '../../lib/types';
-import { Check, NumInput, Pips, Section, TextInput } from '../fields';
+import { Check, NumInput, Pips, Section } from '../fields';
 import type { TabProps } from '../types';
 
 const LEVEL_NAME = ['Cantrips', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
@@ -17,12 +17,36 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<{ spell: Spell; isNew: boolean } | null>(null);
   const open = c.spells.find((s) => s.id === openId);
+  /** A concentration spell waiting for "switch?" confirmation. */
+  const [switchTo, setSwitchTo] = useState<string | null>(null);
+  const conc = c.spellcasting.concentration;
+  const concentrate = (name: string) => {
+    if (conc && conc !== name) { setSwitchTo(name); return; }
+    edit((d) => { d.spellcasting.concentration = name; });
+  };
   const dc = spellSaveDC(c);
   const atk = spellAttack(c);
   const sc = c.spellcasting;
   const levels = [...new Set(c.spells.map((s) => s.level))].sort((a, b) => a - b);
   return (
     <>
+      {(conc || switchTo) && (
+        <div className="conc-banner" role="status">
+          <span className="conc-dot" aria-hidden>◉</span>
+          {switchTo ? (
+            <>
+              <div className="grow"><span className="muted small">Switch concentration?</span><b>{conc} → {switchTo}</b></div>
+              <button type="button" className="primary" onClick={() => { edit((d) => { d.spellcasting.concentration = switchTo; }); setSwitchTo(null); }}>Switch</button>
+              <button type="button" className="ghost" onClick={() => setSwitchTo(null)}>Keep</button>
+            </>
+          ) : (
+            <>
+              <div className="grow"><span className="muted small">Concentrating on</span><b>{conc}</b></div>
+              <button type="button" className="danger" onClick={() => edit((d) => { d.spellcasting.concentration = ''; })}>Stop</button>
+            </>
+          )}
+        </div>
+      )}
       <Section title="Spellcasting">
         <div className="row wrap">
           <label className="field"><span>Ability</span>
@@ -34,9 +58,6 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           <div className="stat"><span>Save DC</span><b>{dc ?? '–'}</b></div>
           <div className="stat"><span>Attack</span><b>{atk === null ? '–' : signed(atk)}</b></div>
         </div>
-        <label className="field"><span>Concentrating on</span>
-          <TextInput value={sc.concentration} label="Concentrating on" placeholder="Nothing" onChange={(v) => edit((d) => { d.spellcasting.concentration = v; })} />
-        </label>
       </Section>
 
       <Section title="Spell slots">
@@ -71,20 +92,23 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                 <button type="button" className="item-name grow" onClick={() => setOpenId(s.id)}>
                   {s.name}{s.castingTime && <small className="muted"> · {s.castingTime}</small>}
                 </button>
-                {s.concentration && <span className={c.spellcasting.concentration === s.name ? 'tag teal' : 'tag'} title="Concentration">C</span>}
+                {s.concentration && (
+                  <button type="button" className={conc === s.name ? 'tag conc-tag on' : 'tag conc-tag'} aria-pressed={conc === s.name}
+                    title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>{conc === s.name ? 'C ◉' : 'C'}</button>
+                )}
                 {s.ritual && <span className="tag" title="Ritual">R</span>}
               </div>
             ))}
           </div>
         ))}
-        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. C = concentration, R = ritual.</p>
+        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell. R = ritual.</p>
       </Section>
       {open && (
         <SpellCard
           c={c}
           spell={open}
           onChange={(fn) => edit((d) => { const x = d.spells.find((y) => y.id === open.id); if (x) fn(x); })}
-          onConcentrate={() => edit((d) => { d.spellcasting.concentration = d.spellcasting.concentration === open.name ? '' : open.name; })}
+          onConcentrate={() => { if (conc === open.name) edit((d) => { d.spellcasting.concentration = ''; }); else { concentrate(open.name); if (conc) setOpenId(null); } }}
           onEdit={() => setForm({ spell: open, isNew: false })}
           onDelete={() => { edit((d) => { d.spells = d.spells.filter((y) => y.id !== open.id); }); setOpenId(null); }}
           onClose={() => setOpenId(null)}

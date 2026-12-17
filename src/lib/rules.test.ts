@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter, parseSaveFile, toSaveFile } from './character';
 import {
+  concentrationDC,
   acBreakdown, applyDamage, applyHealing, attackDamage, attackToHit, carriedWeight, exhaustionEffects, initiative, longRest,
   modifier, passive, proficiencyBonus, saveBonus, shortRest, skillBonus, speedBreakdown, spellAttack, spellSaveDC, totalLevel,
 } from './rules';
@@ -190,5 +191,20 @@ describe('AC and speed breakdowns', () => {
     expect(speedBreakdown(base({ speed: 30, exhaustion: 2 })).total).toBe(20);
     expect(speedBreakdown(base({ speed: 25, exhaustion: 2, edition: '2014' })).total).toBe(12);
     expect(speedBreakdown(base({ speed: 30, exhaustion: 5, edition: '2014' })).total).toBe(0);
+  });
+});
+
+describe('concentration', () => {
+  it('DC is 10 or half the damage', () => {
+    expect(concentrationDC('2024', 14)).toBe(10);
+    expect(concentrationDC('2024', 25)).toBe(12);
+    expect(concentrationDC('2024', 80)).toBe(30);
+    expect(concentrationDC('2014', 80)).toBe(40);
+  });
+  it('ends at 0 HP', () => {
+    const c = { ...newCharacter(), hp: { max: 10, current: 5, temp: 0 } };
+    c.spellcasting = { ...c.spellcasting, concentration: 'Bless' };
+    expect(applyDamage(c, 3).spellcasting.concentration).toBe('Bless');
+    expect(applyDamage(c, 9).spellcasting.concentration).toBe('');
   });
 });

@@ -143,7 +143,9 @@ export function applyDamage(c: Character, amount: number): Character {
   const n = Math.max(0, Math.floor(amount));
   const fromTemp = Math.min(c.hp.temp, n);
   const current = Math.max(0, c.hp.current - (n - fromTemp));
-  return { ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current } };
+  // Dropping to 0 HP leaves you incapacitated, which ends concentration.
+  const spellcasting = current === 0 && c.spellcasting.concentration ? { ...c.spellcasting, concentration: '' } : c.spellcasting;
+  return { ...c, hp: { ...c.hp, temp: c.hp.temp - fromTemp, current }, spellcasting };
 }
 
 /** Healing can't go above max; coming back from 0 HP clears death saves. */
@@ -255,3 +257,9 @@ export const weaponKey = (s: string): string =>
   s.toLowerCase().split(/[^a-z]+/).filter(Boolean)
     .map((w) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
     .sort().join('-');
+
+/** DC of the CON save to keep concentrating after damage: 10 or half the damage, whichever is higher (2024: max 30). */
+export function concentrationDC(edition: Edition, damage: number): number {
+  const dc = Math.max(10, Math.floor(Math.max(0, damage) / 2));
+  return edition === '2024' ? Math.min(30, dc) : dc;
+}

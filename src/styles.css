@@ -383,3 +383,13 @@ button.accent { color: var(--accent); }
 .cat-row:disabled { opacity: .55; }
 .spell { gap: 8px; }
 .item-form .other-input { margin-top: 6px; }
+
+/* Concentration */
+.conc-banner { display: flex; align-items: center; gap: 10px; border-radius: 16px; padding: 10px 12px; background: linear-gradient(90deg, rgba(216, 180, 254, .16), rgba(216, 180, 254, .04)); border: 1px solid rgba(216, 180, 254, .55); }
+.conc-banner .grow { display: flex; flex-direction: column; }
+.conc-banner b { font: 600 16px var(--round); }
+.conc-dot { font-size: 20px; color: var(--cha); }
+button.tag.conc-tag { background: transparent; cursor: pointer; padding: 1px 8px; line-height: 18px; }
+button.tag.conc-tag.on { color: #e9d5ff; border-color: rgba(216, 180, 254, .6); background: rgba(216, 180, 254, .14); }
+.conc-check { margin-top: 4px; }
+.conc-check p { font-size: 13px; border-radius: 14px; padding: 10px 12px; background: rgba(216, 180, 254, .12); border: 1px solid rgba(216, 180, 254, .5); margin: 0 0 8px; }

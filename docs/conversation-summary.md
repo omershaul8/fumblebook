@@ -62,6 +62,10 @@ artifact build, Pages workflow, version = commit count).
   level chips, "Only <class> spells" switch, known spells greyed); custom spells use `SpellForm` (level, school,
   casting time/range/duration as dropdowns with "Other…" (v1.15; datalists did not open in the Windows app), V/S/M + materials, concentration, ritual, text). Tapping a spell opens
   `SpellCard` (full text, prepared, concentrate, notes; Edit for custom spells). Creator spells carry full text too.
+- v1.16: concentration (Omer chose options B+C from image mockups in project files `concentration/`). "Concentrating
+  on" text box removed. Spells tab banner shows the spell with Stop; tapping C on a spell starts concentrating, or asks
+  to switch. HP pad: damage while concentrating shows the CON save DC (`concentrationDC`: max(10, half), 2024 cap 30)
+  with Kept it / Lost it; dropping to 0 HP ends concentration (`applyDamage`).
 
 ## Backlog / ideas raised
 
