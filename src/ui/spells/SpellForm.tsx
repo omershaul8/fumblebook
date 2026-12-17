@@ -4,8 +4,28 @@ import type { Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
 
 const CAST = ['Action', 'Bonus Action', 'Reaction', '1 minute', '10 minutes', '1 hour', '8 hours', '12 hours', '24 hours'];
-const RANGE = ['Self', 'Touch', '5 feet', '30 feet', '60 feet', '90 feet', '120 feet', '150 feet', '300 feet', '500 feet', '1 mile', 'Sight', 'Unlimited'];
+const RANGE = ['Self', 'Self (15-foot cone)', 'Self (30-foot radius)', 'Touch', '5 feet', '30 feet', '60 feet', '90 feet', '120 feet', '150 feet', '300 feet', '500 feet', '1 mile', 'Sight', 'Unlimited'];
 const DURATION = ['Instantaneous', '1 round', '1 minute', '10 minutes', '1 hour', '8 hours', '24 hours', '7 days', '10 days', 'Until dispelled', 'Special'];
+
+const OTHER = '__other__';
+
+/** A real dropdown of common values, with "Other…" for typing your own. */
+function Choice(props: { value: string; options: string[]; label: string; placeholder: string; onChange: (v: string) => void }) {
+  const known = props.value === '' || props.options.includes(props.value);
+  const [typing, setTyping] = useState(!known);
+  return (
+    <>
+      <select aria-label={props.label} value={typing ? OTHER : props.value} onChange={(e) => {
+        if (e.target.value === OTHER) { setTyping(true); props.onChange(''); } else { setTyping(false); props.onChange(e.target.value); }
+      }}>
+        <option value="">—</option>
+        {props.options.map((o) => <option key={o} value={o}>{o}</option>)}
+        <option value={OTHER}>Other…</option>
+      </select>
+      {typing && <input className="text other-input" autoFocus aria-label={`${props.label} (your own)`} placeholder={props.placeholder} value={props.value} onChange={(e) => props.onChange(e.target.value)} />}
+    </>
+  );
+}
 
 function Field(props: { label: string; children: React.ReactNode }) {
   return <label className="field"><span>{props.label}</span>{props.children}</label>;
@@ -55,13 +75,10 @@ export function SpellForm(props: { initial: Spell; isNew: boolean; onSave: (s: S
 
           <h4>Casting</h4>
           <div className="grid2">
-            <Field label="Casting time"><input className="text" list="spell-cast" value={s.castingTime ?? ''} placeholder="Action" onChange={(e) => set({ castingTime: e.target.value })} /></Field>
-            <Field label="Range"><input className="text" list="spell-range" value={s.range ?? ''} placeholder="60 feet" onChange={(e) => set({ range: e.target.value })} /></Field>
+            <Field label="Casting time"><Choice label="Casting time" options={CAST} value={s.castingTime ?? ''} placeholder="1 bonus action, which you take…" onChange={(v) => set({ castingTime: v })} /></Field>
+            <Field label="Range"><Choice label="Range" options={RANGE} value={s.range ?? ''} placeholder="Self (15-foot cone)" onChange={(v) => set({ range: v })} /></Field>
           </div>
-          <Field label="Duration"><input className="text" list="spell-duration" value={s.duration ?? ''} placeholder="Instantaneous" onChange={(e) => set({ duration: e.target.value })} /></Field>
-          <datalist id="spell-cast">{CAST.map((x) => <option key={x} value={x} />)}</datalist>
-          <datalist id="spell-range">{RANGE.map((x) => <option key={x} value={x} />)}</datalist>
-          <datalist id="spell-duration">{DURATION.map((x) => <option key={x} value={x} />)}</datalist>
+          <Field label="Duration"><Choice label="Duration" options={DURATION} value={s.duration ?? ''} placeholder="Up to 1 hour" onChange={(v) => set({ duration: v })} /></Field>
           <div className="row wrap filter-chips" role="group" aria-label="Components">
             {[['V', 'Verbal'], ['S', 'Somatic'], ['M', 'Material']].map(([k, label]) => (
               <button key={k} type="button" aria-pressed={comps.includes(k)} className={comps.includes(k) ? 'chip on' : 'chip'} onClick={() => toggleComp(k)}>{label} ({k})</button>
