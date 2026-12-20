@@ -53,7 +53,6 @@ export function CombatTab({ c, edit, replace }: TabProps) {
           </div>
           );
         })}
-        {c.attacks.some((a) => a.itemId) && <p className="hint">Weapon attacks follow the weapon in your Bag. Change the weapon there (tap it, then Edit item).</p>}
         {is2024 && c.locked && c.masteries && <p className="hint">Weapon masteries: {c.masteries}</p>}
         {is2024 && !c.locked && (
           <label className="field"><span>Weapon masteries unlocked</span>
