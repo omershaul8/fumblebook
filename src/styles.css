@@ -593,13 +593,13 @@ button.stat { font: inherit; color: inherit; }
 .ring.temp { box-shadow: 0 0 0 3px rgba(96, 165, 250, .5), 0 0 26px rgba(96, 165, 250, .6); }
 @keyframes ring-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(244, 63, 94, .2), 0 0 18px rgba(244, 63, 94, .35); } 50% { box-shadow: 0 0 0 5px rgba(244, 63, 94, .35), 0 0 32px rgba(244, 63, 94, .7); } }
 @media (prefers-reduced-motion: reduce) { .ring.photo.st-critical { animation: none; } }
-.portrait-img { position: relative; display: block; overflow: hidden; border-radius: 50%; background: #000; flex: none; }
+.portrait-img { container-type: size; position: relative; display: block; overflow: hidden; border-radius: 50%; background: #000; flex: none; }
 .portrait-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .4s; user-select: none; }
 .portrait-img .fx-vig { position: absolute; inset: 0; pointer-events: none; transition: background .4s; }
 .portrait-img .fx-cuts { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .fx-cuts .cut { stroke: #b91c1c; stroke-width: 2.4; stroke-linecap: round; fill: none; opacity: .85; }
 .fx-cuts .crack { stroke: rgba(0, 0, 0, .55); stroke-width: 1.4; fill: none; }
-.portrait-img .fx-skull { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40%; }
+.portrait-img .fx-skull { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46cqw; line-height: 1; opacity: .92; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .8)); }
 .portrait-img .fx-cond { position: absolute; top: 4%; right: 4%; width: 30%; height: 30%; min-width: 18px; min-height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: var(--card-2); border: 2px solid var(--line-strong); }
 .portrait-img[data-fx='hurt'] img { filter: saturate(.92); }
 .portrait-img[data-fx='hurt'] .fx-vig { background: radial-gradient(circle, transparent 55%, rgba(220, 38, 38, .3)); }
@@ -609,7 +609,7 @@ button.stat { font: inherit; color: inherit; }
 .portrait-img[data-fx='critical'] .fx-vig { background: radial-gradient(circle, rgba(127, 29, 29, .15) 30%, rgba(127, 29, 29, .75)); }
 .portrait-img[data-fx='down'] img { filter: grayscale(1) brightness(.6); }
 .portrait-img[data-fx='down'] .fx-vig { background: radial-gradient(circle, transparent 40%, rgba(0, 0, 0, .6)); }
-.portrait-img[data-fx='dead'] img { filter: grayscale(1) brightness(.35); }
+.portrait-img[data-fx='dead'] img { filter: grayscale(1) brightness(.45); }
 .portrait-img[data-fx='dead'] .fx-vig { background: radial-gradient(circle, rgba(0, 0, 0, .2) 30%, rgba(0, 0, 0, .75)); }
 .portrait-img[data-tint='green'] .fx-vig { box-shadow: inset 0 0 0 100px rgba(101, 163, 13, .22); }
 .portrait-img[data-tint='pink'] .fx-vig { box-shadow: inset 0 0 0 100px rgba(236, 72, 153, .18); }
