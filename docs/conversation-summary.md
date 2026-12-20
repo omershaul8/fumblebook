@@ -66,6 +66,9 @@ artifact build, Pages workflow, version = commit count).
   on" text box removed. Spells tab banner shows the spell with Stop; tapping C on a spell starts concentrating, or asks
   to switch. HP pad: damage while concentrating shows the CON save DC (`concentrationDC`: max(10, half), 2024 cap 30)
   with Kept it / Lost it; dropping to 0 HP ends concentration (`applyDamage`).
+- v1.17: Combat tab: attacks linked to a bag weapon (`itemId`) are read-only (`WeaponAttack`): damage, type, range,
+  properties and mastery come from the weapon (tap a property/mastery chip for its rule), two-handed damage shown for
+  versatile. Only choices: STR/DEX for finesse, Proficient tick on hand-made sheets. Hand-added attacks stay editable.
 
 ## Backlog / ideas raised
 

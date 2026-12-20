@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { newId } from '../../lib/character';
+import { SRD } from '../../lib/srd';
 import { ABILITIES, attackDamage, attackToHit, longRest, MASTERIES_2024, shortRest, signed } from '../../lib/rules';
-import type { Ability } from '../../lib/types';
+import type { Ability, Attack, Character, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
 
@@ -21,7 +23,9 @@ export function CombatTab({ c, edit, replace }: TabProps) {
         })}>+ Attack</button>
       }>
         {c.attacks.length === 0 && <p className="hint">No attacks yet.</p>}
-        {c.attacks.map((a, i) => (
+        {c.attacks.map((a, i) => {
+          const item = a.itemId ? c.items.find((x) => x.id === a.itemId) : undefined;
+          return item?.weapon ? <WeaponAttack key={a.id} c={c} a={a} item={item} i={i} edit={edit} /> : (
           <div key={a.id} className="attack">
             <div className="attack-top">
               <TextInput className="grow" value={a.name} label="Attack name" onChange={(v) => edit((d) => { d.attacks[i].name = v; })} />
@@ -47,7 +51,9 @@ export function CombatTab({ c, edit, replace }: TabProps) {
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
+        {c.attacks.some((a) => a.itemId) && <p className="hint">Weapon attacks follow the weapon in your Bag. Change the weapon there (tap it, then Edit item).</p>}
         {is2024 && c.locked && c.masteries && <p className="hint">Weapon masteries: {c.masteries}</p>}
         {is2024 && !c.locked && (
           <label className="field"><span>Weapon masteries unlocked</span>
@@ -95,5 +101,46 @@ export function CombatTab({ c, edit, replace }: TabProps) {
         </div>
       </Section>
     </>
+  );
+}
+
+/** An attack that comes from a weapon in the bag: its stats come from the weapon, so they are shown, not edited. */
+function WeaponAttack({ c, a, item, i, edit }: { c: Character; a: Attack; item: Item; i: number; edit: TabProps['edit'] }) {
+  const w = item.weapon!;
+  const srd = SRD[c.edition];
+  const finesse = w.properties.includes('Finesse') && !w.ranged;
+  const [rule, setRule] = useState<string | null>(null);
+  const ruleText = (name: string) => srd.weaponProperties[name] ?? srd.masteryRules[name] ?? '';
+  const flat = attackDamage(c, a.id).replace(/^[^+-]*/, '');
+  return (
+    <div className="attack weapon-attack">
+      <div className="attack-top">
+        <span className="grow atk-name">{a.name}</span>
+        <b className="tohit" title="To hit">{signed(attackToHit(c, a.id))}</b>
+        <b className="dmg" title="Damage">{attackDamage(c, a.id)} {a.damageType}</b>
+      </div>
+      {w.versatile && <p className="small muted atk-line">Two-handed: {w.versatile}{flat} {a.damageType}</p>}
+      <div className="row wrap atk-chips">
+        {finesse ? (
+          <span className="seg small-seg" role="radiogroup" aria-label="Attack with">
+            {(['str', 'dex'] as const).map((ab) => (
+              <button key={ab} type="button" role="radio" aria-checked={a.ability === ab} className={a.ability === ab ? 'on' : ''} onClick={() => edit((d) => { d.attacks[i].ability = ab; })}>{ab.toUpperCase()}</button>
+            ))}
+          </span>
+        ) : <span className="tag">{a.ability.toUpperCase()}</span>}
+        {c.locked
+          ? <span className={a.proficient ? 'tag teal' : 'tag'}>{a.proficient ? 'Proficient' : 'Not proficient'}</span>
+          : <Check label="Proficient" checked={a.proficient} onChange={(v) => edit((d) => { d.attacks[i].proficient = v; })} />}
+        {a.bonus !== 0 && <span className="tag gold">{signed(a.bonus)} magic</span>}
+        <span className="tag">{w.range}</span>
+        {w.properties.map((p) => (
+          <button key={p} type="button" className={rule === p ? 'chip on' : 'chip'} onClick={() => setRule(rule === p ? null : p)}>{p}</button>
+        ))}
+        {c.edition === '2024' && a.mastery && (
+          <button type="button" className={rule === a.mastery ? 'chip on mastery' : 'chip mastery'} onClick={() => setRule(rule === a.mastery ? null : a.mastery)}>Mastery: {a.mastery}</button>
+        )}
+      </div>
+      {rule && <div className="detail"><b>{rule}.</b> {ruleText(rule) || 'No rules text.'}</div>}
+    </div>
   );
 }

@@ -151,3 +151,16 @@ describe('item bonuses to the character', () => {
     expect(longRest(c).items.map((i) => i.charges!.used)).toEqual([0, 0, 3]);
   });
 });
+
+describe('linked attacks keep player choices', () => {
+  it('finesse ability pick and hand-made proficiency survive item edits', () => {
+    const rapier = srdItem(SRD['2024'], 'rapier')!;
+    let c = addItem(fighter(), rapier);
+    c = { ...c, attacks: c.attacks.map((a) => ({ ...a, ability: 'dex' as const })) };
+    c = updateItem(c, { ...c.items[0], magicBonus: 1 });
+    expect(c.attacks[0].ability).toBe('dex');
+    let h = addItem(fighter({ locked: false }), longsword());
+    h = { ...h, attacks: h.attacks.map((a) => ({ ...a, proficient: false })) };
+    expect(updateItem(h, { ...h.items[0], magicBonus: 2 }).attacks[0].proficient).toBe(false);
+  });
+});

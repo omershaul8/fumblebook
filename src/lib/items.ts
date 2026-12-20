@@ -53,13 +53,17 @@ export function itemAttack(c: Character, item: Item, prev?: Attack): Attack | nu
   const finesse = w.properties.includes('Finesse');
   const str = c.abilities.str;
   const dex = c.abilities.dex;
-  const ability = w.ranged ? 'dex' : finesse && dex > str ? 'dex' : 'str';
+  // Finesse lets the player pick STR or DEX; keep their pick, otherwise use the better one.
+  const ability = w.ranged ? 'dex'
+    : finesse ? (prev && (prev.ability === 'str' || prev.ability === 'dex') ? prev.ability : dex > str ? 'dex' : 'str')
+    : 'str';
   return {
     id: prev?.id ?? newId(),
     itemId: item.id,
     name: item.magicBonus ? `${item.name} +${item.magicBonus}` : item.name,
     ability,
-    proficient: weaponProficient(c, item),
+    // Created characters: from their proficiencies. Hand-made sheets: the player's tick.
+    proficient: c.locked ? weaponProficient(c, item) : prev?.proficient ?? true,
     bonus: item.magicBonus ?? 0,
     damage: w.damage,
     damageType: w.damageType.toLowerCase(),
