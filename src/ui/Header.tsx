@@ -36,7 +36,6 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp }: TabProps &
               {c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
             </div>
           )}
-          {c.spellcasting.concentration && <div className="conc">Concentrating: {c.spellcasting.concentration}</div>}
         </div>
         <button
           type="button"
