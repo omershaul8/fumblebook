@@ -1,3 +1,4 @@
+import type { Note } from './notes';
 import type { LogEntry } from './dice';
 export type Edition = '2014' | '2024';
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
@@ -208,6 +209,8 @@ export interface Character {
   rollLog?: LogEntry[];
   /** Familiars, companions, mounts, summons, sidekicks and hirelings. */
   followers?: Follower[];
+  /** Notes with titles and categories (replaces the old four text boxes in `notes`). */
+  journal?: Note[];
   /** Headshot shown in the HP ring and on the Characters list. */
   portrait?: Portrait | null;
 }

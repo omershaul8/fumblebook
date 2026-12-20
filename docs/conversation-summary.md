@@ -122,6 +122,12 @@ artifact build, Pages workflow, version = commit count).
   (dead can't rest; long rest needs ≥1 HP), spendHitDie (roll + CON, min 0, heals at once; Undo in the sheet; logged),
   diceChargeItems/regainItem (items regaining "1d6+1" get a Roll button), shortRestLines/longRestLines (preview of what
   comes back). longRest also heals followers to full. "Hit dice and rests" section removed from the Combat tab.
+- v1.32: notes with titles (Omer chose B, grouped by category, from mockups in project files `notes/`).
+  `Character.journal: Note[]` {title, cat (backstory/session/quest/npc/place/item/lore/other), text, pinned, done?,
+  dates}; `src/lib/notes.ts` (migrateNotes: the old four boxes become notes on load, Backstory pinned; newNote titles
+  sessions "Session N · 20 Dec"; groupNotes: search, pinned first, groups in fixed order, done quests sink). Notes tab:
+  search, foldable category headers with counts and "+", quest ticks, "New: + NPC…" chips for empty categories; editor
+  (title, category chips, done switch for quests, growing text, pin, delete with confirm; empty notes are dropped).
 
 ## Backlog / ideas raised
 
