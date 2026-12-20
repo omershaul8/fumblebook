@@ -144,3 +144,37 @@ export function tilt(xDeg: number, yDeg: number): [Vec, Vec, Vec] {
   const ry: [Vec, Vec, Vec] = [[Math.cos(y), 0, Math.sin(y)], [0, 1, 0], [-Math.sin(y), 0, Math.cos(y)]];
   return compose(rx, ry);
 }
+
+/** Rotation by `angle` radians about a unit axis (rows). */
+export function axisAngle(axis: Vec, angle: number): [Vec, Vec, Vec] {
+  const [x, y, z] = norm(axis);
+  const c = Math.cos(angle), s = Math.sin(angle), t = 1 - c;
+  return [
+    [t * x * x + c, t * x * y - s * z, t * x * z + s * y],
+    [t * x * y + s * z, t * y * y + c, t * y * z - s * x],
+    [t * x * z - s * y, t * y * z + s * x, t * z * z + c],
+  ];
+}
+
+/**
+ * Orientations for a roll that slows down into `final`: spinning about a screen axis that gets less and less to
+ * turn, so the result face comes into view as the die slows (no last-moment switch). Ends with a small rock.
+ */
+export function rollPath(final: [Vec, Vec, Vec], opts: { turns?: number; steps?: number; rng?: () => number } = {}): [Vec, Vec, Vec][] {
+  const rng = opts.rng ?? Math.random;
+  const turns = opts.turns ?? 3.2;
+  const steps = opts.steps ?? 48;
+  // Mostly a forward roll (about a horizontal axis), with some sideways spin.
+  const a = rng() * Math.PI * 2;
+  const axis: Vec = [Math.cos(a), Math.sin(a) * 0.6 + 0.8, (rng() - 0.5) * 0.8];
+  const wobble: Vec = [rng() - 0.5, rng() - 0.5, 0.2];
+  const out: [Vec, Vec, Vec][] = [];
+  for (let k = 0; k <= steps; k++) {
+    const p = k / steps;
+    // Ease out (fast start, long slow finish), then a small rock past the face and back.
+    const left = Math.pow(1 - p, 3);
+    const rock = Math.sin(p * Math.PI * 3) * Math.pow(p, 3) * (1 - p) * 0.9;
+    out.push(compose(axisAngle(axis, left * turns * Math.PI * 2), compose(axisAngle(wobble, rock), final)));
+  }
+  return out;
+}

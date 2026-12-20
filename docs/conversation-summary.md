@@ -94,7 +94,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.23: real 3D dice for the 3D setting. `src/lib/polyhedra.ts` builds d4/d6/d8/d10 (trapezohedron)/d12/d20 from
   convex hulls; each face is a CSS element placed with matrix3d (tight bounding box + clip-path), numbered; `Die3D`
   (in Dice.tsx) spins through random rotations (Web Animations) and lands with the rolled face toward you, slightly
-  tilted, shaded from a fixed light; nat 20 on a d20 is gold. d100 uses the d10 shape. GIF in project files `dice/`.
+  tilted, shaded from a fixed light; nat 20 on a d20 is gold. v1.24: `rollPath` slows steadily into the result face
+  (no last-moment switch), 2.1 s roll, small rock, landed face glows. d100 uses the d10 shape. GIF in project files `dice/`.
 
 ## Backlog / ideas raised
 

@@ -3,7 +3,7 @@ import {
   addToLog, ago, critText, d20Detail, d20From, diceDetail, rollDice, rollDie, rollEffects, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
 } from '../../lib/dice';
 import { newId } from '../../lib/character';
-import { compose, dieFaces, dot, tilt, randomRotation, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
+import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { signed } from '../../lib/rules';
 import type { Ability, Character } from '../../lib/types';
 import type { Edit } from '../types';
@@ -133,7 +133,7 @@ function useFlicker(final: number[], sides: number[], ms: number, deps: unknown[
 function Tumble({ dice, onDone }: { dice: { sides: number; value: number }[]; onDone: () => void }) {
   useEffect(() => {
     const reduce = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const t = window.setTimeout(onDone, reduce ? 0 : 1700);
+    const t = window.setTimeout(onDone, reduce ? 0 : ROLL_MS + 750);
     return () => window.clearTimeout(t);
   }, [onDone]);
   const shown = dice.slice(0, 6);
@@ -150,11 +150,13 @@ function Tumble({ dice, onDone }: { dice: { sides: number; value: number }[]; on
 }
 
 const LIGHT: Vec = [-0.35, -0.55, 0.76];
-const TILT = tilt(-18, 22);
+const TILT = tilt(-12, 14);
+const ROLL_MS = 2100;
 
 /** A solid die built from CSS faces; it spins through random turns and lands with `value` facing you. */
 export function Die3D({ sides, value, radius, delay = 0 }: { sides: number; value: number; radius: number; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [landed, setLanded] = useState(false);
   const faces = dieFaces(sides);
   const n = faces.length;
   const target = sides === 100 ? Math.min(n - 1, Math.floor((value - 1) / 10)) : (Math.max(1, value) - 1) % n;
@@ -164,8 +166,10 @@ export function Die3D({ sides, value, radius, delay = 0 }: { sides: number; valu
   useEffect(() => {
     const el = ref.current;
     if (!el?.animate) return;
-    const frames = [randomRotation(), randomRotation(), randomRotation(), randomRotation()].map((m) => ({ transform: rotationCss(m) }));
-    const anim = el.animate([...frames, { transform: rotationCss(rest) }], { duration: 1250, delay, easing: 'cubic-bezier(.2,.65,.35,1)', fill: 'both' });
+    setLanded(false);
+    const frames = rollPath(rest).map((m) => ({ transform: rotationCss(m) }));
+    const anim = el.animate(frames, { duration: ROLL_MS, delay, easing: 'linear', fill: 'both' });
+    anim.onfinish = () => setLanded(true);
     return () => anim.cancel();
   }, [rest, delay]);
   return (
@@ -175,7 +179,7 @@ export function Die3D({ sides, value, radius, delay = 0 }: { sides: number; valu
           const lit = Math.max(0, dot(rotate(rest, f.normal), norm3(LIGHT)));
           const [w, h] = [f.width * radius, f.height * radius];
           return (
-            <div key={i} className={`die3d-face ${gold ? 'gold' : ''}`}
+            <div key={i} className={`die3d-face ${gold ? 'gold' : ''} ${landed && i === target ? 'landed' : ''}`}
               style={{ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: f.transform(radius), clipPath: f.clip, ['--lit' as string]: lit.toFixed(3) }}>
               <span style={{ left: `${f.label.x}%`, top: `${f.label.y}%`, fontSize: Math.round(radius * (n >= 20 ? 0.36 : n >= 10 ? 0.42 : 0.6) * (label(i).length > 2 ? 0.75 : 1)) }}>{label(i)}</span>
             </div>

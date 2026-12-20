@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dieFaces, dot, randomRotation, rotate } from './polyhedra';
+import { dieFaces, dot, randomRotation, rollPath, rotate } from './polyhedra';
 
 describe('dice shapes', () => {
   it('have the right number of faces', () => {
@@ -21,5 +21,16 @@ describe('dice shapes', () => {
     const r = randomRotation(() => 0.3);
     expect(dot(r[0], r[0])).toBeCloseTo(1, 6);
     expect(dot(r[0], r[1])).toBeCloseTo(0, 6);
+  });
+});
+
+describe('roll path', () => {
+  it('ends exactly on the final orientation and gets there gradually', () => {
+    const f = dieFaces(20)[6];
+    const path = rollPath(f.rest, { rng: () => 0.4 });
+    const last = path[path.length - 1];
+    expect(rotate(last, f.normal)[2]).toBeCloseTo(1, 5);
+    // In the last quarter the result face already points at the viewer.
+    for (const m of path.slice(Math.floor(path.length * 0.75))) expect(rotate(m, f.normal)[2]).toBeGreaterThan(0.7);
   });
 });

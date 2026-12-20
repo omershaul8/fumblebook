@@ -504,13 +504,14 @@ button.pill.rollable, button.stat.rollable { font: inherit; color: inherit; }
 .roll-btns .grow { flex: 1 1 0; }
 .dice-expr.grow { flex: 1 1 30px; }
 .tumble { position: fixed; inset: 0; z-index: 41; pointer-events: auto; background: rgba(3, 6, 12, .5); }
-.tumble-die { position: absolute; left: calc(50% - var(--r) + (var(--i) - (var(--n) - 1) / 2) * (var(--r) * 2.3)); top: 36%; animation: tumble 1.25s cubic-bezier(.25, .6, .35, 1) both; animation-delay: calc(var(--i) * 50ms); transform-style: preserve-3d; }
+.tumble-die { position: absolute; left: calc(50% - var(--r) + (var(--i) - (var(--n) - 1) / 2) * (var(--r) * 2.3)); top: 36%; animation: tumble 2.1s cubic-bezier(.2, .7, .3, 1) both; animation-delay: calc(var(--i) * 50ms); transform-style: preserve-3d; }
 @keyframes tumble {
   0% { transform: translate(-220px, 320px) scale(.5); opacity: 0; }
-  10% { opacity: 1; }
-  40% { transform: translate(60px, -130px) scale(1.12); }
-  68% { transform: translate(12px, 18px) scale(.96); }
-  84% { transform: translate(0, -14px) scale(1.02); }
+  8% { opacity: 1; }
+  30% { transform: translate(70px, -120px) scale(1.12); }
+  52% { transform: translate(14px, 16px) scale(.97); }
+  66% { transform: translate(4px, -12px) scale(1.02); }
+  78% { transform: translate(0, 2px) scale(1); }
   100% { transform: translate(0, 0) scale(1); }
 }
 .die3d { position: relative; perspective: 700px; filter: drop-shadow(0 22px 22px rgba(0, 0, 0, .55)); }
@@ -518,6 +519,9 @@ button.pill.rollable, button.stat.rollable { font: inherit; color: inherit; }
 .die3d-face { position: absolute; left: 0; top: 0; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   background: radial-gradient(circle at 50% 45%, hsl(172 62% calc(20% + var(--lit) * 30%)), hsl(176 70% calc(10% + var(--lit) * 22%))); }
 .die3d-face.gold { background: radial-gradient(circle at 50% 45%, hsl(48 90% calc(22% + var(--lit) * 32%)), hsl(40 85% calc(12% + var(--lit) * 22%))); }
+.die3d-face.landed { --lit: 1 !important; transition: filter .3s; filter: brightness(1.15); }
+.die3d-face.landed span { color: #fff; text-shadow: 0 0 10px rgba(94, 234, 212, .9), 0 1px 2px rgba(0, 0, 0, .5); }
+.die3d-face.gold.landed span { text-shadow: 0 0 10px rgba(250, 204, 21, .9), 0 1px 2px rgba(0, 0, 0, .5); }
 .die3d-face span { position: absolute; transform: translate(-50%, -46%); font-family: var(--round); font-weight: 700; color: rgba(236, 253, 250, .95); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); line-height: 1; }
 @media (prefers-reduced-motion: reduce) { .tumble-die, .die.spin svg, .roll-card { animation: none; } }
 .dice-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
