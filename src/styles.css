@@ -658,3 +658,26 @@ button.stat { font: inherit; color: inherit; }
 .ally-av-btn { padding: 0; border: 0; background: none; border-radius: 14px; display: block; }
 .ally-cam { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); border: 1.5px solid var(--line-strong); pointer-events: none; color: var(--ink); }
 .ally-cam svg { display: block; }
+
+/* Rest (v1.31) */
+.rest-btn { border-radius: 99px; padding: 5px 14px; font-weight: 700; font-size: 13px; color: #ddd6fe; border: 1px solid rgba(167, 139, 250, .55); background: rgba(167, 139, 250, .12); }
+.rest-btn:hover:not(:disabled) { background: rgba(167, 139, 250, .22); }
+.rest-sheet { display: flex; flex-direction: column; gap: 10px; max-height: 90vh; overflow: auto; }
+.rest-h { font: 600 18px var(--round); }
+.rest-gain { display: flex; flex-direction: column; align-items: flex-end; }
+.rest-gain b { font: 700 28px/1 var(--round); color: var(--good); }
+.rest-gain small { color: var(--muted); font-size: 11px; }
+.hd-row { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; }
+.hd-die { width: 36px; height: 36px; flex: none; display: grid; place-items: center; font: 700 13px var(--round); color: var(--accent-line); background: rgba(45, 212, 191, .1); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.hd-pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.hd-pips i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--line-strong); }
+.hd-pips i.on { background: var(--accent); border-color: var(--accent); }
+.rest-lines { list-style: none; margin: 0; padding: 0; }
+.rest-lines li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rest-lines li:last-child { border-bottom: 0; }
+.rest-lines b { font-weight: 600; }
+.rest-lines span { margin-left: auto; color: var(--muted); text-align: right; }
+.rest-lines button { margin-left: auto; }
+.rest-warn { background: rgba(244, 63, 94, .1); border: 1px solid rgba(244, 63, 94, .45); color: var(--bad-ink); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+button.link { background: none; border: 0; padding: 0; color: var(--accent-line); text-decoration: underline; font: inherit; }
+.gold-btn { background: var(--gold) !important; border-color: var(--gold) !important; color: #2a2000 !important; }

@@ -167,8 +167,8 @@ export function shortRest(c: Character): Character {
   };
 }
 
-/** Items that regain all their charges at one of these times get them back. Dice amounts are left to the player. */
-function regainCharges(items: Item[], times: string[]): Item[] {
+/** Items that regain all their charges at one of these times get them back. Dice amounts are rolled in the rest sheet. */
+export function regainCharges(items: Item[], times: string[]): Item[] {
   return items.map((i) => (i.charges && i.charges.regain === 'all' && times.includes(i.charges.when) ? { ...i, charges: { ...i.charges, used: 0 } } : i));
 }
 
@@ -201,6 +201,8 @@ export function longRest(c: Character): Character {
     features: c.features.map((f) => ({ ...f, usesUsed: 0 })),
     // A long rest stands in for a night: dawn, dusk and midnight items recharge too.
     items: regainCharges(s.items, ['long rest', 'dawn', 'dusk', 'midnight']),
+    // Allies rest with you.
+    followers: c.followers?.map((f) => (f.block ? { ...f, hp: { ...f.hp, current: f.hp.max, temp: 0 } } : f)),
   };
 }
 

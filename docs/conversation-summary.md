@@ -117,6 +117,11 @@ artifact build, Pages workflow, version = commit count).
   glow with temp HP. Characters list shows the photo instead of the initials; creator Basics step has "Add portrait".
   v1.27–1.29: bigger Dead skull, camera button (line icon) at the ring's bottom right. v1.30: followers get one picture
   (`Follower.photo`, no health stages): tap the avatar on the follower card to pick and crop it; shown in the Allies list.
+- v1.31: rests moved to the main screen (Omer chose B from mockups in project files `rests/`): purple "🔥 Rest" button
+  next to Level up (all characters) opens `src/ui/Rest.tsx` with a Short / Long switch. `src/lib/rest.ts`: canRest
+  (dead can't rest; long rest needs ≥1 HP), spendHitDie (roll + CON, min 0, heals at once; Undo in the sheet; logged),
+  diceChargeItems/regainItem (items regaining "1d6+1" get a Roll button), shortRestLines/longRestLines (preview of what
+  comes back). longRest also heals followers to full. "Hit dice and rests" section removed from the Combat tab.
 
 ## Backlog / ideas raised
 

@@ -3,6 +3,7 @@ import type { Character } from '../lib/types';
 import { Header, HpPad, MiniBar } from './Header';
 import { DiceFab, DiceProvider } from './dice/Dice';
 import { PortraitSheet } from './Portrait';
+import { RestSheet } from './Rest';
 import { LevelUp } from './levelup/LevelUp';
 import { Icon, type IconName } from './icons';
 import { AlliesTab } from './tabs/Allies';
@@ -28,6 +29,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
   const [tab, setTab] = useState('abilities');
   const [pad, setPad] = useState(false);
   const [portrait, setPortrait] = useState(false);
+  const [resting, setResting] = useState(false);
   const [leveling, setLeveling] = useState(false);
   const [heroGone, setHeroGone] = useState(false);
   const heroEnd = useRef<HTMLDivElement>(null);
@@ -61,7 +63,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
     <DiceProvider c={c} edit={edit}>
     <div className="sheet">
       {heroGone && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
-      <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} onPortrait={() => setPortrait(true)} />
+      <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} onPortrait={() => setPortrait(true)} onRest={() => setResting(true)} />
       <div ref={heroEnd} className="hero-end" />
       <div className="tab-body" role="tabpanel"><View {...props} /></div>
       <nav className="tabbar" role="tablist">
@@ -73,6 +75,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
         ))}
       </nav>
       {pad && <HpPad {...props} onClose={() => setPad(false)} />}
+      {resting && <RestSheet c={c} replace={onChange} onClose={() => setResting(false)} />}
       {portrait && <PortraitSheet c={c} edit={edit} onClose={() => setPortrait(false)} />}
       <DiceFab />
     </div>

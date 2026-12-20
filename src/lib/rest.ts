@@ -1,0 +1,79 @@
+import { abilityMod, applyHealing, longRest, shortRest } from './rules';
+import type { Character, Item } from './types';
+
+export type RestKind = 'short' | 'long';
+
+/** Whether the character can take this rest now, and why not. */
+export function canRest(c: Character, kind: RestKind): { ok: boolean; reason?: string } {
+  if (c.hp.current === 0 && c.deathSaves.failures >= 3) return { ok: false, reason: 'A dead character can’t rest.' };
+  if (kind === 'long' && c.hp.current < 1) return { ok: false, reason: 'You need at least 1 HP when a long rest starts. Heal or stabilize first.' };
+  return { ok: true };
+}
+
+/** Hit dice left for one class entry. */
+export const hitDiceLeft = (c: Character, i: number): number => Math.max(0, c.classes[i].level - c.classes[i].hitDiceUsed);
+
+/** Spend one hit die of class i with the rolled face: heals roll + CON (never below 0); gained is what fit under max HP. */
+export function spendHitDie(c: Character, i: number, face: number): { c: Character; heal: number; gained: number } {
+  if (hitDiceLeft(c, i) <= 0) return { c, heal: 0, gained: 0 };
+  const heal = Math.max(0, face + abilityMod(c, 'con'));
+  const classes = c.classes.map((k, j) => (j === i ? { ...k, hitDiceUsed: k.hitDiceUsed + 1 } : k));
+  const next = applyHealing({ ...c, classes }, heal);
+  return { c: next, heal, gained: next.hp.current - c.hp.current };
+}
+
+const SHORT_TIMES = ['short rest', 'short or long rest'];
+const LONG_TIMES = ['long rest', 'short or long rest', 'dawn', 'dusk', 'midnight'];
+
+/** Items that regain a rolled number of charges at this rest (e.g. "1d6+1" at dawn) and have some used. */
+export function diceChargeItems(c: Character, kind: RestKind): Item[] {
+  const times = kind === 'short' ? SHORT_TIMES : LONG_TIMES;
+  return c.items.filter((i) => i.charges && i.charges.used > 0 && i.charges.regain !== 'all' && times.includes(i.charges.when));
+}
+
+/** Give back rolled charges, up to the max. */
+export function regainItem(c: Character, itemId: string, amount: number): Character {
+  return {
+    ...c,
+    items: c.items.map((i) => (i.id === itemId && i.charges ? { ...i, charges: { ...i.charges, used: Math.max(0, i.charges.used - Math.max(0, amount)) } } : i)),
+  };
+}
+
+export interface RestLine { label: string; detail: string }
+
+/** What comes back on a short rest (besides hit dice, which you spend). */
+export function shortRestLines(c: Character): RestLine[] {
+  const out: RestLine[] = [];
+  const pact = c.spellcasting.pact;
+  if (pact.max > 0 && pact.used > 0) out.push({ label: 'Pact slots', detail: `${pact.max - pact.used} → ${pact.max}` });
+  for (const f of c.features) if (f.recharge === 'short' && f.usesUsed > 0) out.push({ label: f.name, detail: `${f.usesMax - f.usesUsed} → ${f.usesMax} uses` });
+  for (const i of c.items) if (i.charges && i.charges.used > 0 && SHORT_TIMES.includes(i.charges.when)) out.push({ label: i.name, detail: i.charges.regain === 'all' ? 'all charges' : `+${i.charges.regain} charges (roll)` });
+  return out;
+}
+
+const ORD = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th'];
+
+/** Everything a long rest will change, worked out by doing it. */
+export function longRestLines(c: Character): RestLine[] {
+  const after = longRest(c);
+  const out: RestLine[] = [];
+  if (c.hp.current !== after.hp.current) out.push({ label: 'Hit points', detail: `${c.hp.current} → ${after.hp.current}` });
+  if (c.hp.temp) out.push({ label: 'Temp HP', detail: `${c.hp.temp} → 0` });
+  const total = c.classes.reduce((n, k) => n + k.level, 0);
+  const left = (x: Character) => x.classes.reduce((n, k) => n + k.level - k.hitDiceUsed, 0);
+  if (left(c) !== left(after)) out.push({ label: 'Hit dice', detail: `${left(c)} → ${left(after)} of ${total}${c.edition === '2024' ? ' (all)' : ' (half back)'}` });
+  const slots = c.spellcasting.slots.map((s, i) => (s.used > 0 ? `${ORD[i]} ${s.max - s.used}→${s.max}` : '')).filter(Boolean);
+  if (c.spellcasting.pact.used > 0) slots.push(`pact ${c.spellcasting.pact.max - c.spellcasting.pact.used}→${c.spellcasting.pact.max}`);
+  if (slots.length) out.push({ label: 'Spell slots', detail: slots.join(' · ') });
+  const feats = c.features.filter((f) => f.usesUsed > 0).map((f) => f.name);
+  if (feats.length) out.push({ label: 'Features', detail: feats.join(', ') });
+  if (c.exhaustion > 0) out.push({ label: 'Exhaustion', detail: `${c.exhaustion} → ${after.exhaustion}` });
+  if (c.deathSaves.successes || c.deathSaves.failures) out.push({ label: 'Death saves', detail: 'cleared' });
+  const full = c.items.filter((i) => i.charges && i.charges.used > 0 && i.charges.regain === 'all' && LONG_TIMES.includes(i.charges.when)).map((i) => i.name);
+  if (full.length) out.push({ label: 'Item charges', detail: full.join(', ') });
+  const allies = (c.followers ?? []).filter((f) => f.block && (f.hp.current < f.hp.max || f.hp.temp)).map((f) => f.name);
+  if (allies.length) out.push({ label: 'Allies healed', detail: allies.join(', ') });
+  return out;
+}
+
+export { longRest, shortRest };

@@ -13,7 +13,7 @@ import { healthStage } from '../lib/portrait';
 import type { TabProps } from './types';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
-export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void }) {
+export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, onRest }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void; onRest: () => void }) {
   const [showConditions, setShowConditions] = useState(false);
   const { roll } = useDice();
   const [lvMenu, setLvMenu] = useState<'menu' | 'confirm' | null>(null);
@@ -35,12 +35,11 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait }
             {[c.species, classSummary(c)].filter(Boolean).join(' · ')}
             <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>
           </div>
-          {c.locked && (canLevelUp(c) || c.levelUndo) && (
-            <div className="lv-btns">
-              {canLevelUp(c) && <button type="button" className="lv-btn" onClick={onLevelUp}>⬆ Level up</button>}
-              {c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
-            </div>
-          )}
+          <div className="lv-btns">
+            {c.locked && canLevelUp(c) && <button type="button" className="lv-btn" onClick={onLevelUp}>⬆ Level up</button>}
+            <button type="button" className="rest-btn" onClick={onRest}>🔥 Rest</button>
+            {c.locked && c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
+          </div>
         </div>
         <div className="ring-wrap">
           <button

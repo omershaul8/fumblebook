@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { RollButton, useDice } from '../dice/Dice';
-import { ABILITIES, attackDamage, attackToHit, longRest, MASTERIES_2024, shortRest, signed } from '../../lib/rules';
+import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
@@ -14,7 +14,7 @@ const DEFENSES = [
   ['acNotes', 'AC notes', 'e.g. +2 shield, half cover'],
 ] as const;
 
-export function CombatTab({ c, edit, replace }: TabProps) {
+export function CombatTab({ c, edit }: TabProps) {
   const is2024 = c.edition === '2024';
   return (
     <>
@@ -69,26 +69,6 @@ export function CombatTab({ c, edit, replace }: TabProps) {
             </label>
           ))}
         </div>
-      </Section>
-
-      <Section title="Hit dice and rests">
-        <ul className="plain">
-          {c.classes.map((k, i) => (
-            <li key={i} className="row">
-              <span className="grow">{k.name || 'Class'}: <b>{k.level - k.hitDiceUsed}/{k.level}</b> d{k.hitDie}</span>
-              <button type="button" disabled={k.hitDiceUsed >= k.level} onClick={() => edit((d) => { d.classes[i].hitDiceUsed += 1; })}>Spend 1</button>
-              <button type="button" className="ghost" disabled={k.hitDiceUsed === 0} onClick={() => edit((d) => { d.classes[i].hitDiceUsed -= 1; })}>Undo</button>
-            </li>
-          ))}
-        </ul>
-        <p className="hint">Roll the hit die plus your CON modifier, then use Heal in the header.</p>
-        <div className="row">
-          <button type="button" onClick={() => replace(shortRest(c))}>Short rest</button>
-          <button type="button" onClick={() => replace(longRest(c))}>Long rest</button>
-        </div>
-        <p className="hint">
-          Long rest: full HP, spell slots and features reset, exhaustion −1, and {is2024 ? 'all' : 'half your'} hit dice back.
-        </p>
       </Section>
 
       <Section title="This turn" actions={<button type="button" className="ghost" onClick={() => edit((d) => { d.turn = { action: false, bonus: false, reaction: false, movement: false }; })}>New turn</button>}>
