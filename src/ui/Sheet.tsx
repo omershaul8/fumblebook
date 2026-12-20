@@ -4,6 +4,7 @@ import { Header, HpPad, MiniBar } from './Header';
 import { DiceFab, DiceProvider } from './dice/Dice';
 import { LevelUp } from './levelup/LevelUp';
 import { Icon, type IconName } from './icons';
+import { AlliesTab } from './tabs/Allies';
 import { AbilitiesTab } from './tabs/Abilities';
 import { CombatTab } from './tabs/Combat';
 import { FeaturesTab } from './tabs/Features';
@@ -18,6 +19,7 @@ const TABS: { id: string; name: string; icon: IconName; View: (p: TabProps) => J
   { id: 'spells', name: 'Spells', icon: 'star', View: SpellsTab },
   { id: 'inventory', name: 'Bag', icon: 'bag', View: InventoryTab },
   { id: 'features', name: 'Features', icon: 'scroll', View: FeaturesTab },
+  { id: 'allies', name: 'Allies', icon: 'paw', View: AlliesTab },
   { id: 'notes', name: 'Notes', icon: 'note', View: NotesTab },
 ];
 

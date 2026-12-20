@@ -96,11 +96,24 @@ artifact build, Pages workflow, version = commit count).
   (in Dice.tsx) spins through random rotations (Web Animations) and lands with the rolled face toward you, slightly
   tilted, shaded from a fixed light; nat 20 on a d20 is gold. v1.24: `rollPath` slows steadily into the result face
   (no last-moment switch), 2.1 s roll, small rock, landed face glows. d100 uses the d10 shape. GIF in project files `dice/`.
+- v1.25: followers (Omer chose A, own "Allies" tab, from mockups in project files `followers/`). Rule from Omer:
+  everything in the free SRD goes in the app, the rest via custom data later. `scripts/build-monsters.mjs` makes
+  `src/data/monsters-2014.json`/`-2024.json` (every SRD creature, trimmed stat blocks; artifact now ~2.4 MB).
+  `src/lib/followers.ts`: findMonsters (name/type/max CR), fromMonster, block saves/skills/init, follower damage/heal/temp,
+  summonSpells (2014 Find Familiar/Find Steed forms; 2024 Find Familiar forms, Find Steed → Otherworldly Steed,
+  Summon Dragon → Draconic Spirit, both built from slot level + your spell attack/DC), endedSummons. `Character.followers`.
+  UI `src/ui/tabs/Allies.tsx`: list with avatars/HP bars, tap → full card (AC, HP pad, init, abilities/saves/skills and
+  attacks tap to roll as "Name: Bite" using the follower's conditions via `RollRequest.who`, traits/actions sections,
+  conditions, notes, role, remove). "+ Follower" sheet: From a spell / Creature / Custom (basic block + one attack,
+  editable) / Hireling (name, job, pay). Concentration summons start concentration; when it ends a banner offers
+  Dismiss/Keep.
 
 ## Backlog / ideas raised
 
 - Custom content (Omer: "later"): own classes/subclasses, species, backgrounds, feats, spells, items beyond the SRD.
 - Level up gaps: 2024 weapon mastery count increases not asked; warlock invocations are free text; 2014 known casters
   can't swap a spell in the wizard; 2014 Land/Fiend subclass spell lists only as text.
+- Follower gaps: 2014 Find Steed and familiars keep their beast type (not changed to celestial/fey/fiend); no other summon
+  spells in the SRD beyond these; custom creatures get one attack (more text in notes).
 - Creator gaps: warlock invocations are free text; 2014 Fiend expanded spells and 2024 lineage spellcasting ability not
   asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.

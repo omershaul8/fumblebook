@@ -206,4 +206,44 @@ export interface Character {
   levelUndo?: { label: string; before: Character } | null;
   /** Last 50 dice rolls, newest first. */
   rollLog?: LogEntry[];
+  /** Familiars, companions, mounts, summons, sidekicks and hirelings. */
+  followers?: Follower[];
+}
+
+export const FOLLOWER_KINDS = ['familiar', 'companion', 'mount', 'summon', 'sidekick', 'hireling', 'other'] as const;
+export type FollowerKind = (typeof FOLLOWER_KINDS)[number];
+
+export interface BlockEntry { n: string; d: string }
+/** A stat block action; attacks have a bonus and damage dice, saves a DC. */
+export interface BlockAction extends BlockEntry { atk?: number; dmg?: string; type?: string; dc?: number }
+
+/** A creature stat block (SRD monster, spell summon or hand-made). */
+export interface StatBlock {
+  name: string; size: string; type: string; align: string;
+  ac: number; acNote: string; hp: number; hd: string; speed: string;
+  /** STR, DEX, CON, INT, WIS, CHA. */
+  scores: number[];
+  saves?: Partial<Record<Ability, number>>;
+  skills?: Record<string, number>;
+  senses: string; languages: string; cr: string; pb: number;
+  vul?: string; res?: string; imm?: string; condImm?: string;
+  traits: BlockEntry[]; actions: BlockAction[]; bonus?: BlockAction[]; reactions?: BlockEntry[]; legendary?: BlockEntry[];
+}
+
+export interface Follower {
+  id: string;
+  name: string;
+  kind: FollowerKind;
+  /** The SRD creature it came from, if any. */
+  srdId?: string;
+  /** Hirelings may have no stat block. */
+  block: StatBlock | null;
+  hp: { max: number; current: number; temp: number };
+  conditions: string[];
+  notes: string;
+  /** Summoned by a spell: shown on the card; a concentration summon is flagged when your concentration ends. */
+  spell?: { name: string; level: number; concentration: boolean } | null;
+  /** Hirelings: job and pay, e.g. "Guard", "2 sp/day". */
+  role?: string;
+  pay?: string;
 }

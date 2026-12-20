@@ -66,6 +66,8 @@ export interface RollRequest {
   /** Damage dice like "1d8+3" (attacks roll it after the to-hit). */
   damage?: string;
   damageType?: string;
+  /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
+  who?: { conditions: string[]; exhaustion?: number };
 }
 
 interface DiceApi { roll: (r: RollRequest) => void; openDrawer: () => void }
@@ -199,7 +201,7 @@ const MODE_NAME: Record<RollMode, string> = { normal: 'Normal', adv: 'Advantage'
 function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: RollRequest; onClose: () => void }) {
   const [look] = useDiceLook();
   const isD20 = req.kind !== 'damage';
-  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(c, req.kind as D20Kind, req.ability) : { mode: 'normal', penalty: 0, notes: [] }),
+  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(req.who ? { edition: c.edition, conditions: req.who.conditions, exhaustion: req.who.exhaustion ?? 0 } : c, req.kind as D20Kind, req.ability) : { mode: 'normal', penalty: 0, notes: [] }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [req]);
   const [mode, setMode] = useState<RollMode>(effects.mode);
