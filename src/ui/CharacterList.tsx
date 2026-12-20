@@ -1,3 +1,4 @@
+import { PortraitImg } from './Portrait';
 import { useState } from 'react';
 import { newCharacter, newId } from '../lib/character';
 import { avatarTone, hpFraction } from '../lib/hpPad';
@@ -27,7 +28,7 @@ export function CharacterList(props: {
     return (
       <li key={c.id} className={latest ? 'char-card latest' : 'char-card'}>
         <button type="button" className="char-open" onClick={() => onOpen(c.id)}>
-          <span className="avatar" data-tone={avatarTone(c.id)}>{(c.name.trim()[0] ?? '?').toUpperCase()}</span>
+          {c.portrait ? <PortraitImg c={c} className="avatar photo" /> : <span className="avatar" data-tone={avatarTone(c.id)}>{(c.name.trim()[0] ?? '?').toUpperCase()}</span>}
           <span className="char-info">
             <span className="char-name">{c.name || 'Unnamed'}</span>
             <span className="char-sub">{[c.species, classSummary(c), c.edition].filter(Boolean).join(' · ')}</span>

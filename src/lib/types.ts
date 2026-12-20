@@ -208,6 +208,20 @@ export interface Character {
   rollLog?: LogEntry[];
   /** Familiars, companions, mounts, summons, sidekicks and hirelings. */
   followers?: Follower[];
+  /** Headshot shown in the HP ring and on the Characters list. */
+  portrait?: Portrait | null;
+}
+
+export const HEALTH_STAGES = ['healthy', 'hurt', 'bloodied', 'critical', 'down'] as const;
+export type HealthStage = (typeof HEALTH_STAGES)[number];
+
+/** Images are small square JPEG data URLs (cropped when saved). */
+export interface Portrait {
+  main: string;
+  /** Your own picture for a health stage; stages without one use the main photo with effects. */
+  stages?: Partial<Record<HealthStage, string>>;
+  /** Show the automatic health effects (default on). */
+  effects: boolean;
 }
 
 export const FOLLOWER_KINDS = ['familiar', 'companion', 'mount', 'summon', 'sidekick', 'hireling', 'other'] as const;

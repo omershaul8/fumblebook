@@ -39,6 +39,8 @@ export interface Draft {
   spellPicks: Record<string, string[]>;
   /** Magic Initiate spellcasting ability by feat source. */
   featAbility: Record<string, Ability | null>;
+  /** Optional headshot (square JPEG data URL). */
+  portrait?: string;
 }
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
@@ -517,6 +519,7 @@ export function buildCharacter(d: Draft): Character {
   const sub = subraceOf(d);
   const bg = backgroundOf(d)!;
   const c = newCharacter(d.edition, d.name.trim());
+  if (d.portrait) c.portrait = { main: d.portrait, effects: true };
   const scores = finalScores(d);
   const pb = proficiencyBonus(1);
 

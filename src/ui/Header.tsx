@@ -7,10 +7,12 @@ import { RollButton, useDice } from './dice/Dice';
 import { canLevelUp, undoLevelUp } from '../lib/levelup';
 import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
 import { NumInput, Pips, TextInput } from './fields';
+import { PortraitImg } from './Portrait';
+import { healthStage } from '../lib/portrait';
 import type { TabProps } from './types';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
-export function Header({ c, edit, replace, onBack, onHp, onLevelUp }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void }) {
+export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void }) {
   const [showConditions, setShowConditions] = useState(false);
   const { roll } = useDice();
   const [lvMenu, setLvMenu] = useState<'menu' | 'confirm' | null>(null);
@@ -39,19 +41,29 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp }: TabProps &
             </div>
           )}
         </div>
-        <button
-          type="button"
-          className={low ? 'ring low' : 'ring'}
-          style={{ ['--p' as string]: `${frac * 100}%` }}
-          onClick={onHp}
-          aria-label={`Hit points ${c.hp.current} of ${c.hp.max}. Tap to change.`}
-        >
-          <span>
-            <b>{c.hp.current}</b>
-            <small>of {c.hp.max} HP</small>
-            {c.hp.temp > 0 && <em>+{c.hp.temp} temp</em>}
-          </span>
-        </button>
+        <div className="ring-wrap">
+          <button
+            type="button"
+            className={['ring', low ? 'low' : '', c.portrait ? `photo st-${healthStage(c)}` : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
+            style={{ ['--p' as string]: `${frac * 100}%` }}
+            onClick={onHp}
+            aria-label={`Hit points ${c.hp.current} of ${c.hp.max}. Tap to change.`}
+          >
+            {c.portrait ? <PortraitImg c={c} className="in-ring" /> : (
+              <span>
+                <b>{c.hp.current}</b>
+                <small>of {c.hp.max} HP</small>
+                {c.hp.temp > 0 && <em>+{c.hp.temp} temp</em>}
+              </span>
+            )}
+          </button>
+          {c.portrait && (
+            <span className="hp-badge" aria-hidden>
+              {healthStage(c) === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {c.hp.max}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
+            </span>
+          )}
+          <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}>📷</button>
+        </div>
       </div>
 
       <div className="pills">

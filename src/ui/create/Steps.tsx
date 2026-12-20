@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   abilityBonuses, abilityName, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
@@ -7,6 +8,7 @@ import {
 import { ABILITIES, modifier, signed } from '../../lib/rules';
 import type { Ability, Edition } from '../../lib/types';
 import { CardChoice, ChipPick, Rule } from './parts';
+import { Cropper, PickImage } from '../Portrait';
 
 export interface StepProps {
   d: Draft;
@@ -19,13 +21,23 @@ const bonusText = (b: Partial<Record<Ability, number>>) =>
 
 export function BasicsStep({ d, set }: StepProps) {
   const changeEdition = (edition: Edition) => {
-    if (edition !== d.edition) set({ ...newDraft(edition), name: d.name });
+    if (edition !== d.edition) set({ ...newDraft(edition), name: d.name, portrait: d.portrait });
   };
+  const [file, setFile] = useState<File | null>(null);
+  if (file) {
+    return <div className="step"><b>Portrait</b><Cropper file={file} onCancel={() => setFile(null)} onDone={(url) => { set({ ...d, portrait: url }); setFile(null); }} /></div>;
+  }
   return (
     <div className="step">
-      <label className="field"><span>Character name</span>
-        <input className="text big" value={d.name} placeholder="e.g. Brannoc Ironfoot" onChange={(e) => set({ ...d, name: e.target.value })} />
-      </label>
+      <div className="row basics-top">
+        <PickImage className={d.portrait ? 'portrait-pick has' : 'portrait-pick'} label={d.portrait ? 'Change portrait' : 'Add portrait'} onPick={setFile}>
+          {d.portrait ? <img src={d.portrait} alt="" /> : <span>📷<br />Add<br />portrait</span>}
+        </PickImage>
+        <label className="field grow"><span>Character name</span>
+          <input className="text big" value={d.name} placeholder="e.g. Brannoc Ironfoot" onChange={(e) => set({ ...d, name: e.target.value })} />
+        </label>
+      </div>
+      {d.portrait && <button type="button" className="ghost small-btn" onClick={() => set({ ...d, portrait: undefined })}>Remove portrait</button>}
       <div className="field"><span>Rules</span>
         <div className="row wrap">
           {(['2024', '2014'] as Edition[]).map((e) => (
@@ -37,7 +49,7 @@ export function BasicsStep({ d, set }: StepProps) {
         {d.edition === '2024'
           ? 'In the 2024 rules your background gives your ability bonuses and an origin feat. Steps: class, background, species, abilities.'
           : 'In the 2014 rules your race gives your ability bonuses. Steps: race, class, background, abilities.'}
-        {' '}Changing the rules starts the other steps over.
+        {' '}Changing the rules starts the other steps over. The portrait is optional; you can add or change it later by tapping the 📷 on the sheet.
       </p>
     </div>
   );

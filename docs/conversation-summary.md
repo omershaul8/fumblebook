@@ -107,6 +107,14 @@ artifact build, Pages workflow, version = commit count).
   conditions, notes, role, remove). "+ Follower" sheet: From a spell / Creature / Custom (basic block + one attack,
   editable) / Hireling (name, job, pay). Concentration summons start concentration; when it ends a banner offers
   Dismiss/Keep.
+- v1.26: character portrait (Omer chose A from mockups in project files `portrait/`: photo inside the HP ring, HP in a
+  badge under it; plus "both" for health: own photo per stage + automatic effects). `Character.portrait` {main, stages?,
+  effects}; images are 320 px square JPEG data URLs cropped on save. `src/lib/portrait.ts`: healthStage (healthy, hurt
+  <100%, bloodied ≤50%, critical ≤25%, down 0 HP, dead at 3 failed death saves), portraitView (own stage photo as is,
+  else main photo + effect), topCondition icons, cropRect. UI `src/ui/Portrait.tsx`: PortraitImg (CSS filters,
+  vignette, cuts/cracks, skull, condition icon + tint), Cropper (drag + zoom slider), PortraitSheet (📷 dot on the ring:
+  choose/change/remove, 5 stage slots, effects switch). Ring turns gold when bloodied, pulses red when critical, blue
+  glow with temp HP. Characters list shows the photo instead of the initials; creator Basics step has "Add portrait".
 
 ## Backlog / ideas raised
 
