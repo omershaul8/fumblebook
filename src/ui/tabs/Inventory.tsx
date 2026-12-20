@@ -4,6 +4,8 @@ import { SRD } from '../../lib/srd';
 import { attunedCount, carriedWeight, carryingCapacity, MAX_ATTUNED } from '../../lib/rules';
 import { addItem, addSrdItem, syncItemAttack, updateItem } from '../../lib/items';
 import { AddItemSheet } from '../AddItem';
+import { ExchangeSheet, PaySheet } from '../Money';
+import { gpText, valueCp } from '../../lib/coins';
 import { ItemForm } from '../ItemForm';
 import { ItemCard } from '../ItemCard';
 import { Check, NumInput, Section } from '../fields';
@@ -21,6 +23,7 @@ export function setEquipped(d: Character, index: number, v: boolean) {
 export function InventoryTab({ c, edit, replace }: TabProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [money, setMoney] = useState<'pay' | 'receive' | 'exchange' | null>(null);
   /** The item in the full form: a new custom item, or one being changed. */
   const [form, setForm] = useState<{ item: Item; isNew: boolean } | null>(null);
   const weight = carriedWeight(c);
@@ -29,13 +32,26 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
   const openIndex = c.items.findIndex((i) => i.id === openId);
   return (
     <>
-      <Section title="Coins">
+      <Section title="Coins" actions={
+        <span className="row money-actions">
+          <button type="button" className="danger small-btn" onClick={() => setMoney('pay')}>− Pay</button>
+          <button type="button" className="add small-btn" onClick={() => setMoney('receive')}>+ Get</button>
+          <button type="button" className="ghost small-btn" onClick={() => setMoney('exchange')} aria-label="Exchange coins">⇄</button>
+        </span>
+      }>
         <div className="row wrap coins">
           {(['cp', 'sp', 'ep', 'gp', 'pp'] as const).map((k) => (
-            <label key={k} className="stat"><span>{k}</span><NumInput value={c.coins[k]} min={0} label={k} onChange={(v) => edit((d) => { d.coins[k] = v; })} /></label>
+            <label key={k} className={`stat coin-tile ${k}`}><span>{k}</span><NumInput value={c.coins[k]} min={0} label={k} onChange={(v) => edit((d) => { d.coins[k] = v; })} /></label>
           ))}
         </div>
+        <p className="hint">Worth <b className="gold-total">{gpText(valueCp(c.coins))}</b> in total</p>
       </Section>
+      {(money === 'pay' || money === 'receive') && (
+        <PaySheet purse={c.coins} start={money} onClose={() => setMoney(null)} onDone={(coins) => { edit((d) => { d.coins = coins; }); setMoney(null); }} />
+      )}
+      {money === 'exchange' && (
+        <ExchangeSheet purse={c.coins} onClose={() => setMoney(null)} onDone={(coins) => { edit((d) => { d.coins = coins; }); setMoney(null); }} />
+      )}
       <Section title="Items" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Item</button>}>
         <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Attuned {attuned} / {MAX_ATTUNED} · Tap an item for its card.</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}

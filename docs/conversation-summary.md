@@ -69,6 +69,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.17: Combat tab: attacks linked to a bag weapon (`itemId`) are read-only (`WeaponAttack`): damage, type, range,
   properties and mastery come from the weapon (tap a property/mastery chip for its rule), two-handed damage shown for
   versatile. Only choices: STR/DEX for finesse, Proficient tick on hand-made sheets. Hand-added attacks stay editable.
+- v1.19: coins (Omer chose A+B from mockups in project files `currency/`). `src/lib/coins.ts`: valueCp, exchange
+  (uneven swaps give change), tidy (cp→sp→gp), pay (smallest coins first, breaks one bigger coin, change as gp/sp/cp),
+  receive. Bag tab Coins card: "− Pay", "+ Get", "⇄" exchange sheets (`src/ui/Money.tsx`) and "Worth X gp" total.
 
 ## Backlog / ideas raised
 
