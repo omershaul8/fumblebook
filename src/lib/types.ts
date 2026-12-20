@@ -260,4 +260,6 @@ export interface Follower {
   /** Hirelings: job and pay, e.g. "Guard", "2 sp/day". */
   role?: string;
   pay?: string;
+  /** Your own picture (square JPEG data URL), shown instead of the type emoji. */
+  photo?: string;
 }

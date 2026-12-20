@@ -9,9 +9,17 @@ import { ABILITIES, CONDITIONS, signed, SKILLS } from '../../lib/rules';
 import { FOLLOWER_KINDS, type BlockAction, type BlockEntry, type Character, type Follower, type FollowerKind, type StatBlock } from '../../lib/types';
 import { RollButton, useDice } from '../dice/Dice';
 import { Area, NumInput, TextInput } from '../fields';
+import { Icon } from '../icons';
+import { Cropper, PickImage } from '../Portrait';
 import type { Edit, TabProps } from '../types';
 
 type FEdit = (fn: (f: Follower) => void) => void;
+
+function Avatar({ f, className = 'ally-av' }: { f: Follower; className?: string }) {
+  return f.photo
+    ? <span className={`${className} photo`} aria-hidden><img src={f.photo} alt="" /></span>
+    : <span className={className} aria-hidden>{avatarFor(f)}</span>;
+}
 
 const hpFrac = (f: Follower) => (f.hp.max > 0 ? Math.max(0, Math.min(1, f.hp.current / f.hp.max)) : 0);
 
@@ -57,7 +65,7 @@ export function AlliesTab({ c, edit }: TabProps) {
             : (
               <li key={f.id}>
                 <button type="button" className="ally-row" onClick={() => setOpenId(f.id)}>
-                  <span className="ally-av" aria-hidden>{avatarFor(f)}</span>
+                  <Avatar f={f} />
                   <span className="grow ally-info">
                     <span className="row"><b className="grow ally-name">{f.name}</b>{f.spell?.concentration && <span className="tag purple">concentration</span>}</span>
                     <small>{subline(f)}</small>
@@ -81,16 +89,23 @@ function FollowerCard({ f, editF, onClose, onHp, onRemove }: { f: Follower; edit
   const { roll } = useDice();
   const [confirm, setConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const b = f.block;
   const who = { conditions: f.conditions };
   const label = (s: string) => `${f.name}: ${s}`;
 
+  if (photoFile) {
+    return <div className="card ally-card"><b className="ally-name">Picture for {f.name}</b><Cropper file={photoFile} onCancel={() => setPhotoFile(null)} onDone={(url) => { editF((x) => { x.photo = url; }); setPhotoFile(null); }} /></div>;
+  }
   if (editing && b) return <CustomForm initial={f} onCancel={() => setEditing(false)} onSave={(next) => { editF((x) => { x.name = next.name; x.kind = next.kind; x.block = next.block; x.hp.max = next.hp.max; x.hp.current = Math.min(x.hp.current, next.hp.max); }); setEditing(false); }} />;
 
   return (
     <div className="card ally-card">
       <div className="row">
-        <span className="ally-av" aria-hidden>{avatarFor(f)}</span>
+        <span className="ally-pick">
+          <PickImage className="ally-av-btn" label={f.photo ? `Change ${f.name}'s picture` : `Add a picture for ${f.name}`} onPick={setPhotoFile}><Avatar f={f} /></PickImage>
+          <span className="ally-cam" aria-hidden><Icon name="camera" size={12} /></span>
+        </span>
         <div className="grow ally-info">
           <b className="ally-name">{f.name}</b>
           <small>{b ? [b.name !== f.name ? b.name : '', `${b.size} ${b.type}`, KIND_NAMES[f.kind].toLowerCase() + (f.spell ? ` (${f.spell.name}${f.spell.level ? `, ${ordinal(f.spell.level)}` : ''})` : '')].filter(Boolean).join(' · ') : subline(f)}</small>
@@ -178,6 +193,7 @@ function FollowerCard({ f, editF, onClose, onHp, onRemove }: { f: Follower; edit
 
       <div className="row">
         {b && !f.srdId && !f.spell && <button type="button" className="ghost" onClick={() => setEditing(true)}>Edit stats</button>}
+        {f.photo && <button type="button" className="ghost" onClick={() => editF((x) => { delete x.photo; })}>Remove picture</button>}
         <span className="grow" />
         {confirm ? (
           <>

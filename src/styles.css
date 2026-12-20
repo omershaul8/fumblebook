@@ -652,3 +652,9 @@ button.stat { font: inherit; color: inherit; }
 .portrait-pick.has { border: 2px solid var(--accent); }
 .portrait-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cam-dot svg { display: block; }
+.ally-av.photo { padding: 0; overflow: hidden; background: #000; }
+.ally-av.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ally-pick { position: relative; flex: none; }
+.ally-av-btn { padding: 0; border: 0; background: none; border-radius: 14px; display: block; }
+.ally-cam { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--card-2); border: 1.5px solid var(--line-strong); pointer-events: none; color: var(--ink); }
+.ally-cam svg { display: block; }

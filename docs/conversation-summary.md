@@ -115,6 +115,8 @@ artifact build, Pages workflow, version = commit count).
   vignette, cuts/cracks, skull, condition icon + tint), Cropper (drag + zoom slider), PortraitSheet (📷 dot on the ring:
   choose/change/remove, 5 stage slots, effects switch). Ring turns gold when bloodied, pulses red when critical, blue
   glow with temp HP. Characters list shows the photo instead of the initials; creator Basics step has "Add portrait".
+  v1.27–1.29: bigger Dead skull, camera button (line icon) at the ring's bottom right. v1.30: followers get one picture
+  (`Follower.photo`, no health stages): tap the avatar on the follower card to pick and crop it; shown in the Allies list.
 
 ## Backlog / ideas raised
 
