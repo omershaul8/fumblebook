@@ -7,6 +7,7 @@ import { RollButton, useDice } from './dice/Dice';
 import { canLevelUp, undoLevelUp } from '../lib/levelup';
 import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
 import { NumInput, Pips, TextInput } from './fields';
+import { Icon } from './icons';
 import { PortraitImg } from './Portrait';
 import { healthStage } from '../lib/portrait';
 import type { TabProps } from './types';
@@ -62,7 +63,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait }
               {healthStage(c) === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {c.hp.max}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
             </span>
           )}
-          <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}>📷</button>
+          <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}><Icon name="camera" size={16} /></button>
         </div>
       </div>
 
