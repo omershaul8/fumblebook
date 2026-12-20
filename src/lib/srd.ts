@@ -23,6 +23,40 @@ export interface SrdClass {
   subclass: { name: string; features: Named[]; choices: ClassChoice[]; profs: string[]; hpPerLevel: number; unarmoredBase: number } | null;
   masteries: number;
   classSpecific: Record<string, unknown> | null;
+  /** Level at which the subclass is chosen. */
+  subclassLevel: number;
+  /** Levels 1-20: what each class level gives. */
+  levels: SrdClassLevel[];
+  subclasses: SrdSubclass[];
+  multiclass: { all: Ability[]; any: Ability[]; profs: string[]; skillChoice: { choose: number; from: string[] } | null };
+}
+
+export interface SrdClassLevel {
+  level: number;
+  features: Named[];
+  choices: ClassChoice[];
+  /** Number of skills to pick for Expertise at this level. */
+  expertise: number;
+  asi: boolean;
+  epicBoon: boolean;
+  /** Spell slots of levels 1-9 at this class level (single-class table). */
+  slots: number[];
+  cantrips: number;
+  prepared: number | null;
+  /** Feature name → uses at this level, e.g. Rage: 3. */
+  uses: Record<string, number>;
+  masteries: number;
+  invocations: number;
+}
+
+export interface SrdSubclass { id: string; name: string; desc: string; features: (Named & { level: number })[]; spells: { level: number; id: string }[] }
+export interface SrdLevelFeat {
+  id: string; name: string; type: string; desc: string; minLevel: number;
+  /** Need at least one of these scores. */
+  scoreAny: { ability: Ability; min: number }[];
+  /** Abilities the feat can raise by 1. */
+  increase: Ability[];
+  maxScore: number;
 }
 
 export interface SpeciesBits {
@@ -65,6 +99,7 @@ export interface Srd {
   species: SrdSpecies[];
   backgrounds: SrdBackground[];
   feats: { id: string; name: string; type: string; desc: string }[];
+  levelFeats: SrdLevelFeat[];
   spells: SrdSpell[];
   weapons: SrdWeapon[];
   armor: SrdArmor[];

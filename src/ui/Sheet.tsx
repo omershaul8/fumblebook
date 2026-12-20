@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character } from '../lib/types';
 import { Header, HpPad, MiniBar } from './Header';
+import { LevelUp } from './levelup/LevelUp';
 import { Icon, type IconName } from './icons';
 import { AbilitiesTab } from './tabs/Abilities';
 import { CombatTab } from './tabs/Combat';
@@ -22,6 +23,7 @@ const TABS: { id: string; name: string; icon: IconName; View: (p: TabProps) => J
 export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: Character) => void; onBack: () => void }) {
   const [tab, setTab] = useState('abilities');
   const [pad, setPad] = useState(false);
+  const [leveling, setLeveling] = useState(false);
   const [heroGone, setHeroGone] = useState(false);
   const heroEnd = useRef<HTMLDivElement>(null);
   const edit: Edit = (fn) => {
@@ -39,17 +41,21 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
     const watcher = new IntersectionObserver(([e]) => setHeroGone(!e.isIntersecting), { rootMargin: '-60px 0px 0px 0px' });
     watcher.observe(el);
     return () => watcher.disconnect();
-  }, []);
+  }, [leveling]);
 
   const pick = (id: string) => {
     setTab(id);
     if (heroGone) heroEnd.current?.scrollIntoView({ block: 'start' });
   };
 
+  if (leveling) {
+    return <LevelUp c={c} onCancel={() => setLeveling(false)} onDone={(next) => { onChange(next); setLeveling(false); window.scrollTo?.(0, 0); }} />;
+  }
+
   return (
     <div className="sheet">
       {heroGone && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
-      <Header {...props} onBack={onBack} onHp={() => setPad(true)} />
+      <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} />
       <div ref={heroEnd} className="hero-end" />
       <div className="tab-body" role="tabpanel"><View {...props} /></div>
       <nav className="tabbar" role="tablist">

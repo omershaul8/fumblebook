@@ -9,6 +9,10 @@ export interface ClassEntry {
   level: number;
   hitDie: number; // 6, 8, 10 or 12
   hitDiceUsed: number;
+  /** Rules class id ("wizard"), set by the creator and level up. */
+  classId?: string;
+  subclass?: string;
+  subclassId?: string;
 }
 
 export interface Attack {
@@ -197,4 +201,6 @@ export interface Character {
    * "weapon:Martial Weapons", "tool:Thieves' Tools", "language:Elvish".
    */
   profSources?: Record<string, string[]>;
+  /** The sheet as it was before the last level up, so it can be undone. */
+  levelUndo?: { label: string; before: Character } | null;
 }

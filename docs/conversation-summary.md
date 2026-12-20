@@ -72,11 +72,22 @@ artifact build, Pages workflow, version = commit count).
 - v1.19: coins (Omer chose A+B from mockups in project files `currency/`). `src/lib/coins.ts`: valueCp, exchange
   (uneven swaps give change), tidy (cp→sp→gp), pay (smallest coins first, breaks one bigger coin, change as gp/sp/cp),
   receive. Bag tab Coins card: "− Pay", "+ Get", "⇄" exchange sheets (`src/ui/Money.tsx`) and "Worth X gp" total.
+- v1.20: Level up wizard (mockup in project files `level-up/`; Omer: multiclass, roll or average HP every level, SRD
+  feats only for now, Undo, blank sheets stay hand-edited). SRD data now has per-class level tables (features, choices,
+  expertise, ASI/Epic Boon, slots, cantrips, prepared/known, uses), subclasses with features (+2014 domain/oath spells),
+  multiclass requirements/proficiencies, and level feats (`levelFeats`). `src/lib/levelup.ts`: class options (multiclass
+  13+ checks), hpGain (average/roll + CON, CON raise retroactive, Dwarven Toughness/Tough/Draconic Resilience), subclass
+  pick, new features (merges "X (2 uses)" updates, uses from the table), choices/expertise/invocations (text),
+  ASI (+2 / +1+1 / feat or 2024 Epic Boon), spell groups (cantrips, spellbook +2, prepared/known deltas), multiclass slot
+  table, pact slots, `applyLevelUp` (stores `levelUndo` snapshot), `undoLevelUp` (keeps bag, coins, notes, attacks,
+  status). ClassEntry has classId/subclass/subclassId. UI: gold "⬆ Level up" + ⋯ menu (Undo) in the sheet header,
+  `src/ui/levelup/LevelUp.tsx` steps Class → Hit points → Features → Ability scores → Spells → Review.
 
 ## Backlog / ideas raised
 
 - Dice roller (tap to roll attacks/saves/skills, advantage/disadvantage, roll log).
 - Custom content (Omer: "later"): own classes/subclasses, species, backgrounds, feats, spells, items beyond the SRD.
-- Step-by-step Level up (subclass, ASI/feats, new spells, HP).
+- Level up gaps: 2024 weapon mastery count increases not asked; warlock invocations are free text; 2014 known casters
+  can't swap a spell in the wizard; 2014 Land/Fiend subclass spell lists only as text.
 - Creator gaps: warlock invocations are free text; 2014 Fiend expanded spells and 2024 lineage spellcasting ability not
   asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.

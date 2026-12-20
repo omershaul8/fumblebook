@@ -425,6 +425,18 @@ export function cleanDraft(d: Draft): Draft {
 
 // ---------- building the character ----------
 
+/** The "Other proficiencies" text, from where each proficiency came from. */
+export function otherProfsText(sources: Record<string, string[]>): string {
+  const named = (kind: string) => Object.keys(sources).filter((k) => k.startsWith(`${kind}:`)).map((k) => k.slice(kind.length + 1));
+  const toolExpertise = named('expertise').filter((e) => !SKILLS.some((s) => s.id === e));
+  return [
+    named('armor').length && `Armor: ${named('armor').join(', ')}`,
+    named('weapon').length && `Weapons: ${named('weapon').join(', ')}`,
+    named('tool').length && `Tools: ${named('tool').join(', ')}${toolExpertise.length ? ` (expertise: ${toolExpertise.join(', ')})` : ''}`,
+    `Languages: ${named('language').join(', ')}`,
+  ].filter(Boolean).join('\n');
+}
+
 const FEATURE_USES: Record<string, { uses: (d: Draft, scores: Record<Ability, number>) => number; recharge: Feature['recharge'] }> = {
   Rage: { uses: () => 2, recharge: 'long' },
   'Second Wind': { uses: (d) => (d.edition === '2024' ? 2 : 1), recharge: 'short' },
@@ -510,7 +522,7 @@ export function buildCharacter(d: Draft): Character {
 
   c.species = sub && d.edition === '2014' ? sub.name : sp.name;
   c.background = bg.name;
-  c.classes = [{ name: cls.name, level: 1, hitDie: cls.hitDie, hitDiceUsed: 0 }];
+  c.classes = [{ name: cls.name, classId: cls.id, level: 1, hitDie: cls.hitDie, hitDiceUsed: 0, ...(cls.subclass ? { subclass: cls.subclass.name, subclassId: cls.subclasses[0]?.id } : {}) }];
   c.abilities = scores;
   c.saveProfs = [...cls.saves];
 
@@ -559,14 +571,7 @@ export function buildCharacter(d: Draft): Character {
   if (cls.id === 'rogue') grant("language:Thieves' Cant", clsSrc);
   if (cls.id === 'druid') grant('language:Druidic', clsSrc);
   c.profSources = sources;
-  const named = (kind: string) => Object.keys(sources).filter((k) => k.startsWith(`${kind}:`)).map((k) => k.slice(kind.length + 1));
-  const toolExpertise = named('expertise').filter((e) => !SKILLS.some((s) => s.id === e));
-  c.otherProfs = [
-    named('armor').length && `Armor: ${named('armor').join(', ')}`,
-    named('weapon').length && `Weapons: ${named('weapon').join(', ')}`,
-    named('tool').length && `Tools: ${named('tool').join(', ')}${toolExpertise.length ? ` (expertise: ${toolExpertise.join(', ')})` : ''}`,
-    `Languages: ${named('language').join(', ')}`,
-  ].filter(Boolean).join('\n');
+  c.otherProfs = otherProfsText(sources);
 
   // HP, speed, initiative
   const hpBonus = (sp.hpPerLevel ?? 0) + (sub?.hpPerLevel ?? 0) + (cls.subclass?.hpPerLevel ?? 0);

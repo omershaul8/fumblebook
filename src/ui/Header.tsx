@@ -3,13 +3,15 @@ import {
   acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
   type Part, proficiencyBonus, signed, speedBreakdown, totalLevel,
 } from '../lib/rules';
+import { canLevelUp, undoLevelUp } from '../lib/levelup';
 import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
 import { NumInput, Pips, TextInput } from './fields';
 import type { TabProps } from './types';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
-export function Header({ c, edit, onBack, onHp }: TabProps & { onBack: () => void; onHp: () => void }) {
+export function Header({ c, edit, replace, onBack, onHp, onLevelUp }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void }) {
   const [showConditions, setShowConditions] = useState(false);
+  const [lvMenu, setLvMenu] = useState<'menu' | 'confirm' | null>(null);
   const [explain, setExplain] = useState<'ac' | 'speed' | null>(null);
   const ac = acBreakdown(c);
   const speed = speedBreakdown(c);
@@ -28,6 +30,12 @@ export function Header({ c, edit, onBack, onHp }: TabProps & { onBack: () => voi
             {[c.species, classSummary(c)].filter(Boolean).join(' · ')}
             <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>
           </div>
+          {c.locked && (canLevelUp(c) || c.levelUndo) && (
+            <div className="lv-btns">
+              {canLevelUp(c) && <button type="button" className="lv-btn" onClick={onLevelUp}>⬆ Level up</button>}
+              {c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
+            </div>
+          )}
           {c.spellcasting.concentration && <div className="conc">Concentrating: {c.spellcasting.concentration}</div>}
         </div>
         <button
@@ -65,6 +73,22 @@ export function Header({ c, edit, onBack, onHp }: TabProps & { onBack: () => voi
           note={explain === 'ac' ? 'Equip or unequip armor and shields in the Inventory tab.' : undefined}
           onClose={() => setExplain(null)}
         />
+      )}
+
+      {c.levelUndo && lvMenu === 'menu' && (
+        <div className="lv-menu">
+          <button type="button" onClick={() => setLvMenu('confirm')}>↶ Undo level up ({c.levelUndo.label})</button>
+        </div>
+      )}
+      {c.levelUndo && lvMenu === 'confirm' && (
+        <div className="lv-undo">
+          <b>Undo {c.levelUndo.label}?</b>
+          <p>Puts back everything from before: class level, HP, features, spells, slots, scores. Your bag, coins and notes stay as they are.</p>
+          <div className="row">
+            <button type="button" className="grow" onClick={() => setLvMenu(null)}>Keep</button>
+            <button type="button" className="danger grow" onClick={() => { setLvMenu(null); replace(undoLevelUp(c)); }}>Undo</button>
+          </div>
+        </div>
       )}
 
       {c.hp.current === 0 && (

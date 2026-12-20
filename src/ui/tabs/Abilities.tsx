@@ -60,7 +60,7 @@ export function AbilitiesTab({ c, edit }: TabProps) {
             <dt>Background</dt><dd>{c.background}</dd>
             <dt>Class</dt><dd>{c.classes.map((k) => `${k.name} ${k.level} (d${k.hitDie})`).join(' / ')}</dd>
           </dl>
-          <p className="hint">Set when the character was created. Levelling up will change these once it's built.</p>
+          <p className="hint">Set by the creator and Level up (the gold button at the top).</p>
         </Section>
       ) : (
       <Section title="Character">

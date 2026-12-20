@@ -1,0 +1,597 @@
+// Level up for characters made with the creator: which class gains the level (multiclassing allowed when the
+// ability requirements are met), hit points, new features and subclass, Ability Score Improvement or feat, new
+// spells, and applying it all. The sheet before the level up is kept so the last level up can be undone.
+// Pure logic, no React.
+import { newId } from './character';
+import { otherProfsText } from './creation';
+import { ABILITIES, modifier, SKILLS, totalLevel } from './rules';
+import { srdSpell } from './spells';
+import { SRD, type ClassChoice, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass } from './srd';
+import type { Ability, Character, ClassEntry, Feature } from './types';
+
+export type LevelStep = 'class' | 'hp' | 'features' | 'asi' | 'spells' | 'review';
+export const LEVEL_STEP_NAME: Record<LevelStep, string> = {
+  class: 'Class', hp: 'Hit points', features: 'Features', asi: 'Ability scores', spells: 'Spells', review: 'Review',
+};
+
+export interface LevelDraft {
+  classId: string | null;
+  hp: { mode: 'average' | 'roll'; roll: number | null };
+  subclassId: string | null;
+  /** Class-feature choices (fighting style, metamagic…) by choice id → picked option names or text. */
+  choices: Record<string, string[]>;
+  expertise: string[];
+  invocations: string[];
+  /** Multiclass skill picks (bard, ranger, rogue). */
+  skills: string[];
+  asi: { mode: 'two' | 'split' | 'feat'; abilities: Ability[]; featId: string | null; featAbility: Ability | null };
+  /** Spell picks by group key. */
+  spells: Record<string, string[]>;
+}
+
+export function newLevelDraft(c: Character): LevelDraft {
+  const first = c.classes.map((k) => classOfEntry(c, k)).find(Boolean);
+  return {
+    classId: first?.id ?? null,
+    hp: { mode: 'average', roll: null },
+    subclassId: null,
+    choices: {}, expertise: [], invocations: [], skills: [],
+    asi: { mode: 'two', abilities: [], featId: null, featAbility: null },
+    spells: {},
+  };
+}
+
+const srdOf = (c: Character): Srd => SRD[c.edition];
+const slug = (s: string) => s.trim().toLowerCase().replace(/\s+/g, '-');
+
+/** The rules class of a class entry (by id, or by name for older sheets). */
+export function classOfEntry(c: Character, k: ClassEntry): SrdClass | null {
+  const srd = srdOf(c);
+  return srd.classes.find((x) => x.id === k.classId) ?? srd.classes.find((x) => x.id === slug(k.name) || x.name.toLowerCase() === k.name.trim().toLowerCase()) ?? null;
+}
+
+const entryFor = (c: Character, classId: string): ClassEntry | undefined => c.classes.find((k) => classOfEntry(c, k)?.id === classId);
+
+/** The subclass a class entry already has, if any. */
+export function subclassOf(c: Character, k: ClassEntry): SrdSubclass | null {
+  const cls = classOfEntry(c, k);
+  if (!cls) return null;
+  const byId = cls.subclasses.find((s) => s.id === k.subclassId || s.name === k.subclass);
+  if (byId) return byId;
+  // Older creator sheets: the level-1 subclass (Life, Draconic, Fiend) only shows as a feature.
+  if (k.level >= cls.subclassLevel) return cls.subclasses.find((s) => c.features.some((f) => f.name === s.name || f.source === s.name)) ?? null;
+  return null;
+}
+
+export const canLevelUp = (c: Character): boolean =>
+  !!c.locked && totalLevel(c) < 20 && c.classes.length > 0 && c.classes.every((k) => !!classOfEntry(c, k));
+
+// ---------- step 1: class ----------
+
+export interface ClassOption { cls: SrdClass; level: number; current: boolean; ok: boolean; need: string }
+
+/** What a class needs for multiclassing, e.g. "STR 13, CHA 13" or "STR or DEX 13". */
+export function multiclassNeed(cls: SrdClass): string {
+  const up = (a: Ability) => a.toUpperCase();
+  if (cls.multiclass.any.length) return `${cls.multiclass.any.map(up).join(' or ')} 13`;
+  return cls.multiclass.all.map((a) => `${up(a)} 13`).join(', ');
+}
+
+const meets = (c: Character, cls: SrdClass): boolean =>
+  cls.multiclass.all.every((a) => c.abilities[a] >= 13) && (!cls.multiclass.any.length || cls.multiclass.any.some((a) => c.abilities[a] >= 13));
+
+/** Current classes first, then the classes you could start. A new class needs its own and every current class's requirements. */
+export function classOptions(c: Character): ClassOption[] {
+  const srd = srdOf(c);
+  const mine = c.classes.map((k) => ({ k, cls: classOfEntry(c, k)! })).filter((x) => x.cls);
+  const currentOk = mine.every((x) => meets(c, x.cls));
+  const out: ClassOption[] = mine.map(({ k, cls }) => ({ cls, level: k.level + 1, current: true, ok: k.level < 20, need: '' }));
+  for (const cls of srd.classes) {
+    if (mine.some((x) => x.cls.id === cls.id)) continue;
+    const own = meets(c, cls);
+    const need = !own ? `needs ${multiclassNeed(cls)}` : !currentOk ? `your ${mine.filter((x) => !meets(c, x.cls)).map((x) => `${x.cls.name} needs ${multiclassNeed(x.cls)}`).join(', ')}` : `${multiclassNeed(cls)} ✓`;
+    out.push({ cls, level: 1, current: false, ok: own && currentOk, need });
+  }
+  return out;
+}
+
+export const chosenClass = (c: Character, d: LevelDraft): SrdClass | null => srdOf(c).classes.find((x) => x.id === d.classId) ?? null;
+/** The class level being gained. */
+export const newClassLevel = (c: Character, d: LevelDraft): number => (d.classId ? (entryFor(c, d.classId)?.level ?? 0) + 1 : 0);
+const levelRow = (cls: SrdClass, level: number): SrdClassLevel | null => cls.levels[level - 1] ?? null;
+const isNewClass = (c: Character, d: LevelDraft) => !!d.classId && !entryFor(c, d.classId);
+
+// ---------- step 2: hit points ----------
+
+export const averageHp = (hitDie: number): number => Math.floor(hitDie / 2) + 1;
+
+/** Ability scores after this level's ASI or feat. */
+export function scoresAfter(c: Character, d: LevelDraft): Record<Ability, number> {
+  const out = { ...c.abilities };
+  if (!asiDue(c, d)) return out;
+  const { mode, abilities, featId, featAbility } = d.asi;
+  if (mode === 'two' && abilities[0]) out[abilities[0]] = Math.min(20, out[abilities[0]] + 2);
+  if (mode === 'split') for (const a of abilities.slice(0, 2)) out[a] = Math.min(20, out[a] + 1);
+  if (mode === 'feat' && featAbility) {
+    const feat = srdOf(c).levelFeats.find((f) => f.id === featId);
+    if (feat?.increase.includes(featAbility)) out[featAbility] = Math.min(feat.maxScore, out[featAbility] + 1);
+  }
+  return out;
+}
+
+const has = (c: Character, name: string) => c.features.some((f) => f.name === name || f.name.startsWith(`${name} (`));
+
+/** Max HP gained: the die (average or roll) + CON modifier (min 1), plus per-level bonuses and a raised CON. */
+export function hpGain(c: Character, d: LevelDraft): { die: number; con: number; bonus: number; total: number } {
+  const cls = chosenClass(c, d);
+  if (!cls) return { die: 0, con: 0, bonus: 0, total: 0 };
+  const die = d.hp.mode === 'average' ? averageHp(cls.hitDie) : Math.min(cls.hitDie, Math.max(0, d.hp.roll ?? 0));
+  const after = scoresAfter(c, d);
+  const con = modifier(after.con);
+  const raised = (modifier(after.con) - modifier(c.abilities.con)) * totalLevel(c);
+  let bonus = raised;
+  if (has(c, 'Dwarven Toughness')) bonus += 1;
+  if (has(c, 'Tough')) bonus += 2;
+  const level = newClassLevel(c, d);
+  if (cls.id === 'sorcerer') {
+    if (has(c, 'Draconic Resilience')) bonus += 1;
+    else if (newSubclassFeatures(c, d).some((f) => f.name === 'Draconic Resilience')) bonus += c.edition === '2024' ? level : 1;
+  }
+  return { die, con, bonus, total: Math.max(1, die + con) + bonus };
+}
+
+// ---------- step 3: features and subclass ----------
+
+/** Subclass options when this level is the one that picks a subclass. */
+export function subclassChoices(c: Character, d: LevelDraft): SrdSubclass[] {
+  const cls = chosenClass(c, d);
+  if (!cls) return [];
+  const entry = entryFor(c, cls.id);
+  if (entry && subclassOf(c, entry)) return [];
+  return newClassLevel(c, d) >= cls.subclassLevel ? cls.subclasses : [];
+}
+
+const chosenSubclass = (c: Character, d: LevelDraft): SrdSubclass | null => {
+  const cls = chosenClass(c, d);
+  if (!cls) return null;
+  const entry = entryFor(c, cls.id);
+  const had = entry ? subclassOf(c, entry) : null;
+  return had ?? cls.subclasses.find((s) => s.id === d.subclassId) ?? null;
+};
+
+/** Class features this level adds (placeholders for the subclass and ASI are already left out of the data). */
+export function newClassFeatures(c: Character, d: LevelDraft): Named[] {
+  const cls = chosenClass(c, d);
+  const row = cls && levelRow(cls, newClassLevel(c, d));
+  return row?.features ?? [];
+}
+
+/** Subclass features this level adds; all of them up to this level when the subclass is picked now. */
+export function newSubclassFeatures(c: Character, d: LevelDraft): (Named & { level: number })[] {
+  const sub = chosenSubclass(c, d);
+  if (!sub) return [];
+  const level = newClassLevel(c, d);
+  const picking = subclassChoices(c, d).length > 0;
+  return sub.features.filter((f) => (picking ? f.level <= level : f.level === level));
+}
+
+/** Option choices this level asks for (fighting style, metamagic, pact boon, favored enemy…). */
+export function levelChoices(c: Character, d: LevelDraft): ClassChoice[] {
+  const cls = chosenClass(c, d);
+  if (!cls) return [];
+  const level = newClassLevel(c, d);
+  const list = level === 1 ? cls.choices : levelRow(cls, level)?.choices ?? [];
+  const out = list.filter((ch) => ch.kind !== 'expertise' && ch.id !== 'invocation');
+  const sub = chosenSubclass(c, d);
+  if (sub && cls.subclass && cls.subclass.name === sub.name && subclassChoices(c, d).length) out.push(...cls.subclass.choices);
+  return out;
+}
+
+/** Options for a choice, without those the character already has. */
+export function choiceOptions(c: Character, ch: ClassChoice): string[] {
+  return (ch.options ?? []).map((o) => o.name).filter((n) => !c.features.some((f) => f.name === `${ch.label}: ${n}`));
+}
+
+export function expertiseCount(c: Character, d: LevelDraft): number {
+  const cls = chosenClass(c, d);
+  if (!cls) return 0;
+  const level = newClassLevel(c, d);
+  if (level === 1) return cls.choices.find((ch) => ch.kind === 'expertise')?.count ?? 0;
+  if (isScholar(c, d)) return 1;
+  return levelRow(cls, level)?.expertise ?? 0;
+}
+
+/** 2024 wizard Scholar: Expertise in one of these skills. */
+const SCHOLAR = ['arcana', 'history', 'investigation', 'medicine', 'nature', 'religion'];
+const isScholar = (c: Character, d: LevelDraft) => newClassFeatures(c, d).some((f) => f.name === 'Scholar');
+
+/** Skills that can get expertise: proficient ones that don't have it yet (plus this level's new skills). */
+export function expertiseOptions(c: Character, d: LevelDraft): string[] {
+  return SKILLS.map((s) => s.id).filter((id) => (c.skills[id] === 1 || d.skills.includes(id)) && c.skills[id] !== 2 && (!isScholar(c, d) || SCHOLAR.includes(id)));
+}
+
+export function invocationCount(c: Character, d: LevelDraft): number {
+  const cls = chosenClass(c, d);
+  if (!cls) return 0;
+  const level = newClassLevel(c, d);
+  return (levelRow(cls, level)?.invocations ?? 0) - (level > 1 ? levelRow(cls, level - 1)?.invocations ?? 0 : 0);
+}
+
+/** A new class's multiclass skill pick, if it gives one. */
+export function multiclassSkills(c: Character, d: LevelDraft): { choose: number; from: string[] } | null {
+  const cls = chosenClass(c, d);
+  if (!cls || !isNewClass(c, d) || !cls.multiclass.skillChoice) return null;
+  const sc = cls.multiclass.skillChoice;
+  return { choose: sc.choose, from: sc.from.filter((s) => !c.skills[s]) };
+}
+
+export function multiclassProfs(c: Character, d: LevelDraft): string[] {
+  const cls = chosenClass(c, d);
+  return cls && isNewClass(c, d) ? cls.multiclass.profs : [];
+}
+
+const hasFeatureStep = (c: Character, d: LevelDraft) =>
+  newClassFeatures(c, d).length > 0 || subclassChoices(c, d).length > 0 || newSubclassFeatures(c, d).length > 0
+  || levelChoices(c, d).length > 0 || expertiseCount(c, d) > 0 || invocationCount(c, d) > 0 || !!multiclassSkills(c, d) || multiclassProfs(c, d).length > 0;
+
+// ---------- step 4: ASI or feat ----------
+
+export function asiDue(c: Character, d: LevelDraft): boolean {
+  const cls = chosenClass(c, d);
+  const row = cls && levelRow(cls, newClassLevel(c, d));
+  return !!row && (row.asi || row.epicBoon);
+}
+
+export const epicBoonDue = (c: Character, d: LevelDraft): boolean => {
+  const cls = chosenClass(c, d);
+  return !!cls && !!levelRow(cls, newClassLevel(c, d))?.epicBoon;
+};
+
+/** Feats this level can take, with whether the character qualifies. */
+export function featOptions(c: Character, d: LevelDraft): { feat: SrdLevelFeat; ok: boolean; need: string }[] {
+  const level = totalLevel(c) + 1;
+  const boons = epicBoonDue(c, d);
+  return srdOf(c).levelFeats
+    .filter((f) => f.type !== 'epic-boon' || boons)
+    .filter((f) => !c.features.some((x) => x.name === f.name))
+    .map((feat) => {
+      const scoreOk = !feat.scoreAny.length || feat.scoreAny.some((s) => c.abilities[s.ability] >= s.min);
+      const levelOk = level >= feat.minLevel;
+      const need = [!levelOk && `level ${feat.minLevel}`, !scoreOk && feat.scoreAny.map((s) => `${s.ability.toUpperCase()} ${s.min}`).join(' or ')].filter(Boolean).join(', ');
+      return { feat, ok: scoreOk && levelOk, need };
+    });
+}
+
+// ---------- step 5: spells ----------
+
+export interface LevelSpellGroup { key: string; label: string; count: number; options: string[]; hint?: string; prepared: boolean }
+
+const FULL = ['bard', 'cleric', 'druid', 'sorcerer', 'wizard'];
+const HALF = ['paladin', 'ranger'];
+
+/** Highest spell level a class can cast at a class level (from its own table). */
+export function maxSpellLevel(cls: SrdClass, level: number): number {
+  const slots = levelRow(cls, level)?.slots ?? [];
+  let max = 0;
+  slots.forEach((n, i) => { if (n > 0) max = i + 1; });
+  return max;
+}
+
+/** 2014 cleric, druid and paladin prepare ability modifier + level (paladin: half level), at least 1. */
+function prepared2014(c: Character, cls: SrdClass, level: number): number {
+  if (level < 1 || maxSpellLevel(cls, level) === 0) return 0;
+  const mod = modifier(c.abilities[cls.spellcasting!.ability]);
+  return Math.max(1, mod + (cls.id === 'paladin' ? Math.floor(level / 2) : level));
+}
+
+export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[] {
+  const cls = chosenClass(c, d);
+  if (!cls?.spellcasting) return [];
+  const srd = srdOf(c);
+  const level = newClassLevel(c, d);
+  const row = levelRow(cls, level);
+  const prev = level > 1 ? levelRow(cls, level - 1) : null;
+  if (!row) return [];
+  const max = maxSpellLevel(cls, level);
+  const owned = new Set(c.spells.map((s) => s.srdId).filter(Boolean));
+  const list = (from: number, to: number) => srd.spells.filter((s) => s.classes.includes(cls.id) && s.level >= from && s.level <= to && !owned.has(s.id))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
+  const groups: LevelSpellGroup[] = [];
+  const cantrips = row.cantrips - (prev?.cantrips ?? 0);
+  if (cantrips > 0) groups.push({ key: 'cantrips', label: `${cls.name} cantrips`, count: cantrips, options: list(0, 0), prepared: true });
+  if (max === 0) return groups;
+  if (cls.id === 'wizard') {
+    groups.push({ key: 'spellbook', label: 'Spellbook', count: level === 1 ? 6 : 2, options: list(1, max), prepared: false,
+      hint: `Spells of level ${max === 1 ? '1' : `1 to ${max}`} for your spellbook. Mark the ones you prepare on the Spells tab.` });
+    return groups;
+  }
+  const known2014 = c.edition === '2014' && row.prepared !== null;
+  const count = c.edition === '2014' && !known2014
+    ? prepared2014(c, cls, level) - prepared2014(c, cls, level - 1)
+    : (row.prepared ?? 0) - (prev?.prepared ?? 0);
+  if (count > 0) {
+    groups.push({
+      key: 'spells', label: known2014 ? 'New spells known' : 'More prepared spells', count, options: list(1, max), prepared: true,
+      hint: known2014 ? `Spells of level ${max === 1 ? '1' : `1 to ${max}`}.` : `You prepare ${count} more. You can change prepared spells after a long rest.`,
+    });
+  }
+  return groups;
+}
+
+/** Spells a subclass always has (2014 domain and oath spells) that this level adds. */
+export function subclassSpells(c: Character, d: LevelDraft): string[] {
+  const sub = chosenSubclass(c, d);
+  if (!sub || !['cleric', 'paladin'].includes(d.classId ?? '')) return [];
+  const level = newClassLevel(c, d);
+  const picking = subclassChoices(c, d).length > 0;
+  const owned = new Set(c.spells.map((s) => s.srdId));
+  return sub.spells.filter((s) => (picking ? s.level <= level : s.level === level) && !owned.has(s.id)).map((s) => s.id);
+}
+
+export function spellGroupOptions(c: Character, d: LevelDraft, g: LevelSpellGroup): string[] {
+  const taken = new Set([...levelSpellGroups(c, d).filter((x) => x.key !== g.key).flatMap((x) => d.spells[x.key] ?? []), ...subclassSpells(c, d)]);
+  return g.options.filter((o) => !taken.has(o));
+}
+
+// ---------- steps and validation ----------
+
+export function levelSteps(c: Character, d: LevelDraft): LevelStep[] {
+  const out: LevelStep[] = ['class', 'hp'];
+  if (d.classId && hasFeatureStep(c, d)) out.push('features');
+  if (d.classId && asiDue(c, d)) out.push('asi');
+  if (d.classId && levelSpellGroups(c, d).length) out.push('spells');
+  out.push('review');
+  return out;
+}
+
+export function levelStepIssues(c: Character, d: LevelDraft, step: LevelStep): string[] {
+  const out: string[] = [];
+  const cls = chosenClass(c, d);
+  if (step === 'class') {
+    const opt = classOptions(c).find((o) => o.cls.id === d.classId);
+    if (!opt) out.push('Pick a class.');
+    else if (!opt.ok) out.push(`${opt.cls.name}: ${opt.need}.`);
+  }
+  if (step === 'hp' && cls && d.hp.mode === 'roll' && !(d.hp.roll && d.hp.roll >= 1 && d.hp.roll <= cls.hitDie)) out.push(`Type what you rolled on your d${cls.hitDie}.`);
+  if (step === 'features') {
+    if (subclassChoices(c, d).length && !subclassChoices(c, d).some((s) => s.id === d.subclassId)) out.push('Pick a subclass.');
+    for (const ch of levelChoices(c, d)) {
+      const n = (d.choices[ch.id] ?? []).filter((x) => x.trim()).length;
+      const need = ch.kind === 'text' ? ch.count : Math.min(ch.count, choiceOptions(c, ch).length);
+      if (n < need) out.push(`${ch.label}: pick ${need}.`);
+    }
+    const ms = multiclassSkills(c, d);
+    if (ms && d.skills.length < Math.min(ms.choose, ms.from.length)) out.push(`Pick ${ms.choose} skill${ms.choose > 1 ? 's' : ''}.`);
+    const ex = Math.min(expertiseCount(c, d), expertiseOptions(c, d).length);
+    if (d.expertise.length < ex) out.push(`Expertise: pick ${ex}.`);
+    const inv = invocationCount(c, d);
+    if (inv > 0 && d.invocations.filter((x) => x.trim()).length < inv) out.push(`Eldritch Invocations: write ${inv}.`);
+  }
+  if (step === 'asi') {
+    const { mode, abilities, featId, featAbility } = d.asi;
+    if (mode === 'two' && !abilities[0]) out.push('Pick a score to raise by 2.');
+    if (mode === 'split' && new Set(abilities).size < 2) out.push('Pick two different scores to raise by 1.');
+    if (mode === 'feat') {
+      const f = featOptions(c, d).find((x) => x.feat.id === featId);
+      if (!f) out.push('Pick a feat.');
+      else if (!f.ok) out.push(`${f.feat.name} needs ${f.need}.`);
+      else if (f.feat.increase.length && !(featAbility && f.feat.increase.includes(featAbility))) out.push('Pick the score the feat raises.');
+    }
+  }
+  if (step === 'spells') {
+    for (const g of levelSpellGroups(c, d)) {
+      const need = Math.min(g.count, spellGroupOptions(c, d, g).length + (d.spells[g.key]?.length ?? 0));
+      if ((d.spells[g.key] ?? []).length < need) out.push(`${g.label}: pick ${need}.`);
+    }
+  }
+  if (step === 'review') {
+    for (const s of levelSteps(c, d).filter((x) => x !== 'review')) if (levelStepIssues(c, d, s).length) out.push(`Finish ${LEVEL_STEP_NAME[s]}.`);
+  }
+  return out;
+}
+
+/** Drop picks that no longer fit (for example after switching class). */
+export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
+  const spells: Record<string, string[]> = {};
+  for (const g of levelSpellGroups(c, d)) spells[g.key] = (d.spells[g.key] ?? []).filter((id) => g.options.includes(id)).slice(0, g.count);
+  const choices: Record<string, string[]> = {};
+  for (const ch of levelChoices(c, d)) choices[ch.id] = (d.choices[ch.id] ?? []).slice(0, ch.count);
+  const ms = multiclassSkills(c, d);
+  const subOk = subclassChoices(c, d).some((s) => s.id === d.subclassId);
+  return {
+    ...d,
+    subclassId: subOk ? d.subclassId : null,
+    choices,
+    spells,
+    skills: ms ? d.skills.filter((s) => ms.from.includes(s)).slice(0, ms.choose) : [],
+    expertise: d.expertise.filter((s) => expertiseOptions(c, { ...d, skills: ms ? d.skills : [] }).includes(s)).slice(0, expertiseCount(c, d)),
+    invocations: d.invocations.slice(0, Math.max(0, invocationCount(c, d))),
+  };
+}
+
+// ---------- applying ----------
+
+/** Uses a feature gets back on a rest; the level table sets how many uses. */
+const USE_RECHARGE: Record<string, Feature['recharge']> = {
+  Rage: 'long', Ki: 'short', 'Monk’s Focus': 'short', 'Font of Magic': 'long', 'Channel Divinity': 'short',
+  'Action Surge': 'short', Indomitable: 'long', 'Second Wind': 'short', 'Wild Shape': 'short',
+};
+
+const baseName = (name: string) => name.replace(/\s*\((\d+|\d+ uses?|\d+\/rest)\)$/i, '').trim();
+
+/** Spell slots from all classes: one caster uses its own table; several use the multiclass caster level. */
+export function computeSlots(c: Character): { slots: number[]; pact: { level: number; max: number } | null } {
+  const srd = srdOf(c);
+  const casters = c.classes.map((k) => ({ k, cls: classOfEntry(c, k) })).filter((x) => x.cls && (FULL.includes(x.cls.id) || HALF.includes(x.cls.id)));
+  const warlock = c.classes.find((k) => classOfEntry(c, k)?.id === 'warlock');
+  let slots = Array(9).fill(0) as number[];
+  const active = casters.filter((x) => maxSpellLevel(x.cls!, x.k.level) > 0 || FULL.includes(x.cls!.id));
+  if (active.length === 1) slots = [...(levelRow(active[0].cls!, active[0].k.level)?.slots ?? slots)];
+  else if (active.length > 1) {
+    const casterLevel = active.reduce((n, x) => n + (FULL.includes(x.cls!.id) ? x.k.level : c.edition === '2024' ? Math.ceil(x.k.level / 2) : Math.floor(x.k.level / 2)), 0);
+    const table = srd.classes.find((x) => x.id === 'wizard')!;
+    slots = [...(levelRow(table, Math.min(20, casterLevel))?.slots ?? slots)];
+  }
+  let pact = null;
+  if (warlock) {
+    const row = levelRow(classOfEntry(c, warlock)!, warlock.level);
+    const i = row?.slots.findIndex((n) => n > 0) ?? -1;
+    if (row && i >= 0) pact = { level: i + 1, max: row.slots[i] };
+  }
+  return { slots, pact };
+}
+
+export function applyLevelUp(c: Character, d: LevelDraft): Character {
+  const srd = srdOf(c);
+  const cls = chosenClass(c, d)!;
+  const level = newClassLevel(c, d);
+  const before = structuredClone({ ...c, levelUndo: null });
+  const n: Character = structuredClone(c);
+  const gain = hpGain(c, d);
+  const sub = chosenSubclass(c, d);
+  const picking = subclassChoices(c, d).length > 0;
+  const subFeatures = newSubclassFeatures(c, d);
+  const spellGroups = levelSpellGroups(c, d);
+  const grantedSpells = subclassSpells(c, d);
+
+  // Class entry
+  let entry = n.classes.find((k) => classOfEntry(n, k)?.id === cls.id);
+  if (!entry) {
+    entry = { name: cls.name, classId: cls.id, level: 0, hitDie: cls.hitDie, hitDiceUsed: 0 };
+    n.classes.push(entry);
+  }
+  entry.level = level;
+  entry.classId = cls.id;
+  if (sub) { entry.subclass = sub.name; entry.subclassId = sub.id; }
+
+  // Scores and hit points
+  n.abilities = scoresAfter(c, d);
+  n.hp = { ...n.hp, max: n.hp.max + gain.total, current: n.hp.current + gain.total };
+
+  // Proficiencies
+  const sources: Record<string, string[]> = structuredClone(n.profSources ?? {});
+  const grant = (key: string, source: string) => { (sources[key] ??= []).includes(source) || sources[key].push(source); };
+  const mcSrc = `${cls.name} (multiclass)`;
+  for (const p of multiclassProfs(c, d)) {
+    const key = /armor|shield/i.test(p) ? 'armor' : /tools?|kit|supplies|instrument/i.test(p) ? 'tool' : 'weapon';
+    grant(`${key}:${p.replace(/^Tool:\s*/, '')}`, mcSrc);
+  }
+  for (const s of d.skills) { grant(`skill:${s}`, mcSrc); if (!n.skills[s]) n.skills[s] = 1; }
+  for (const s of d.expertise) { grant(`expertise:${s}`, `${cls.name} Expertise`); n.skills[s] = 2; }
+  for (const ch of levelChoices(c, d)) for (const o of (ch.options ?? []).filter((x) => d.choices[ch.id]?.includes(x.name))) {
+    for (const p of o.profs ?? []) grant(/armor/i.test(p) ? `armor:${p}` : `weapon:${p}`, `${ch.label}: ${o.name}`);
+  }
+  n.profSources = sources;
+  n.otherProfs = otherProfsText(sources);
+
+  // Features
+  const features = n.features;
+  const add = (name: string, source: string, description: string) => {
+    const base = baseName(name);
+    const same = features.find((f) => f.source === source && baseName(f.name) === base);
+    if (same) { same.name = name; same.description = description || same.description; return; }
+    features.push({ id: newId(), name, source, description, usesMax: 0, usesUsed: 0, recharge: 'long' });
+  };
+  for (const f of newClassFeatures(c, d)) add(f.name, cls.name, f.desc);
+  if (sub && picking) add(sub.name, cls.name, sub.desc || `Your ${cls.name.toLowerCase()} subclass.`);
+  for (const f of subFeatures) add(f.name, sub!.name, f.desc);
+  for (const ch of levelChoices(c, d)) {
+    const picked = d.choices[ch.id] ?? [];
+    if (ch.kind === 'text') for (const t of picked.filter((x) => x.trim())) add(`${ch.label}: ${t.trim()}`, cls.name, '');
+    for (const name of picked) {
+      const o = ch.options?.find((x) => x.name === name);
+      if (o) add(`${ch.label}: ${o.name}`, cls.name, o.desc);
+    }
+  }
+  for (const t of d.invocations.filter((x) => x.trim())) add(`Eldritch Invocation: ${t.trim()}`, cls.name, '');
+  if (asiDue(c, d) && d.asi.mode === 'feat') {
+    const feat = srd.levelFeats.find((f) => f.id === d.asi.featId);
+    if (feat) add(feat.name, `${cls.name} ${level} (${feat.type === 'epic-boon' ? 'epic boon' : 'feat'})`, feat.desc);
+  }
+  // Uses from the level table (Rage, Ki, Channel Divinity…).
+  for (const [name, uses] of Object.entries(levelRow(cls, level)?.uses ?? {})) {
+    if (uses <= 0) continue;
+    const f = features.find((x) => baseName(x.name) === name || x.name.startsWith(`${name}:`));
+    if (f) { f.usesMax = uses; f.recharge = USE_RECHARGE[name] ?? f.recharge; f.usesUsed = Math.min(f.usesUsed, uses); }
+  }
+  if (!n.unarmored && level === 1 && cls.id === 'barbarian') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
+  if (!n.unarmored && level === 1 && cls.id === 'monk') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['wis'], shieldAllowed: false };
+  if (!n.unarmored && subFeatures.some((f) => f.name === 'Draconic Resilience')) n.unarmored = { name: 'Draconic Resilience', base: 13, abilities: [], shieldAllowed: true };
+
+  // Spells
+  const addSpell = (id: string, prepared: boolean) => {
+    const s = srd.spells.find((x) => x.id === id);
+    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared });
+  };
+  for (const g of spellGroups) for (const id of d.spells[g.key] ?? []) addSpell(id, g.prepared);
+  for (const id of grantedSpells) addSpell(id, true);
+  if (cls.spellcasting && !n.spellcasting.ability) n.spellcasting.ability = cls.spellcasting.ability;
+  const anyCaster = n.classes.some((k) => { const x = classOfEntry(n, k); return !!x?.spellcasting; });
+  if (anyCaster) {
+    const { slots, pact } = computeSlots(n);
+    n.spellcasting.slots = slots.map((max, i) => ({ max, used: Math.min(n.spellcasting.slots[i]?.used ?? 0, max) }));
+    if (pact) n.spellcasting.pact = { ...pact, used: Math.min(n.spellcasting.pact.used, pact.max) };
+  }
+
+  n.levelUndo = { label: `${cls.name} ${level}`, before };
+  return n;
+}
+
+/** Put back the sheet from before the last level up. Inventory, coins, notes and current status stay as they are now. */
+export function undoLevelUp(c: Character): Character {
+  if (!c.levelUndo) return c;
+  const b = structuredClone(c.levelUndo.before);
+  return {
+    ...b,
+    name: c.name,
+    items: c.items,
+    attacks: c.attacks,
+    coins: c.coins,
+    notes: c.notes,
+    conditions: c.conditions,
+    exhaustion: c.exhaustion,
+    inspiration: c.inspiration,
+    deathSaves: c.deathSaves,
+    turn: c.turn,
+    hp: { ...b.hp, current: Math.min(c.hp.current, b.hp.max), temp: c.hp.temp },
+    levelUndo: null,
+    updatedAt: Date.now(),
+  };
+}
+
+// ---------- review ----------
+
+export interface Change { label: string; from?: string; to: string }
+
+const slotText = (slots: number[]) => slots.map((n, i) => (n ? `${['1st', '2nd', '3rd'][i] ?? `${i + 1}th`} ${n}` : '')).filter(Boolean).join(' · ') || '—';
+
+/** What the level up changes, for the review step. */
+export function levelChanges(c: Character, n: Character): Change[] {
+  const out: Change[] = [];
+  const cls = (x: Character) => x.classes.map((k) => `${k.name} ${k.level}`).join(' / ');
+  out.push({ label: 'Class', from: cls(c), to: cls(n) });
+  out.push({ label: 'Max HP', from: String(c.hp.max), to: String(n.hp.max) });
+  for (const a of ABILITIES) if (c.abilities[a.id] !== n.abilities[a.id]) out.push({ label: a.id.toUpperCase(), from: String(c.abilities[a.id]), to: String(n.abilities[a.id]) });
+  const pb = (x: Character) => Math.ceil(totalLevel(x) / 4) + 1;
+  if (pb(c) !== pb(n)) out.push({ label: 'Proficiency bonus', from: `+${pb(c)}`, to: `+${pb(n)}` });
+  const before = c.spellcasting.slots.map((s) => s.max);
+  const after = n.spellcasting.slots.map((s) => s.max);
+  if (before.join() !== after.join()) out.push({ label: 'Spell slots', from: slotText(before), to: slotText(after) });
+  const p0 = c.spellcasting.pact, p1 = n.spellcasting.pact;
+  if (p0.max !== p1.max || p0.level !== p1.level) out.push({ label: 'Pact slots', from: p0.max ? `${p0.max} × level ${p0.level}` : '—', to: `${p1.max} × level ${p1.level}` });
+  const newFeatures = n.features.filter((f) => !c.features.some((x) => x.id === f.id));
+  const changed = n.features.filter((f) => c.features.some((x) => x.id === f.id && (x.name !== f.name || x.usesMax !== f.usesMax)));
+  if (newFeatures.length) out.push({ label: 'New features', to: newFeatures.map((f) => f.name).join(', ') });
+  for (const f of changed) {
+    const old = c.features.find((x) => x.id === f.id)!;
+    out.push({ label: baseName(f.name), from: old.usesMax ? `${old.usesMax} uses` : old.name, to: f.usesMax ? `${f.usesMax} uses` : f.name });
+  }
+  const spells = n.spells.filter((s) => !c.spells.some((x) => x.id === s.id));
+  const cantrips = spells.filter((s) => s.level === 0);
+  const leveled = spells.filter((s) => s.level > 0);
+  if (cantrips.length) out.push({ label: 'Cantrips', to: cantrips.map((s) => `+ ${s.name}`).join(', ') });
+  if (leveled.length) out.push({ label: leveled.every((s) => !s.prepared) ? 'Spellbook' : 'Spells', to: leveled.map((s) => `+ ${s.name}`).join(', ') });
+  const profs = Object.keys(n.profSources ?? {}).filter((k) => !(c.profSources ?? {})[k]);
+  if (profs.length) out.push({ label: 'Proficiencies', to: profs.map((k) => { const [kind, v] = [k.split(':')[0], k.slice(k.indexOf(':') + 1)]; const name = SKILLS.find((s) => s.id === v)?.name ?? v; return kind === 'expertise' ? `${name} (expertise)` : name; }).join(', ') });
+  return out;
+}

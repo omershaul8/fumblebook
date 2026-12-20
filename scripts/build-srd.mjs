@@ -305,9 +305,85 @@ function build(ed) {
 
   const categories = Object.fromEntries([...usedCats, 'simple-weapons', 'martial-weapons'].map((i) => [i, catItems(i)]));
   const languages = L('Languages').map((l) => fix(l.name));
+  // ---------- Level up: level tables 1-20, subclasses, multiclassing, feats ----------
+  const subclassesRaw = L('Subclasses');
+  const ABIL_IDS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+  const placeholder = (name, cls) => {
+    const flavors = subclassesRaw.filter((x) => x.class.index === cls.index).map((x) => fix(x.subclass_flavor ?? '')).filter(Boolean);
+    return flavors.includes(name) || / feature$/i.test(name) || /^.* Subclass$/.test(name) || /^Ability Score Improvement$/.test(name) || /^Epic Boon$/.test(name);
+  };
+  const usesFrom = (cs) => {
+    if (!cs) return {};
+    const pick = (k) => (typeof cs[k] === 'number' ? cs[k] : undefined);
+    return Object.fromEntries(Object.entries({
+      Rage: pick('rage_count'), Ki: pick('ki_points'), 'Monk\u2019s Focus': pick('focus_points'), 'Font of Magic': pick('sorcery_points'),
+      'Channel Divinity': pick('channel_divinity_charges'), 'Action Surge': pick('action_surges'), Indomitable: pick('indomitable_uses'),
+      'Second Wind': pick('second_wind_uses'), 'Wild Shape': pick('wild_shape_uses'),
+    }).filter(([, v]) => v !== undefined));
+  };
+  for (const oc of outClasses) {
+    const raw = classes.find((x) => x.index === oc.id);
+    const subs = subclassesRaw.filter((x) => x.class.index === oc.id);
+    const subLevels = levels.filter((l) => l.subclass && l.class?.index === oc.id);
+    const subStart = ed === '2024' ? 3
+      : Math.min(...subLevels.map((l) => l.level), ...subs.flatMap((x) => (x.subclass_levels ? [] : [])), 20);
+    oc.subclassLevel = subStart;
+    oc.levels = Array.from({ length: 20 }, (_, i) => i + 1).map((lv) => {
+      const l = levels.find((x) => x.level === lv && x.class.index === oc.id && !x.subclass);
+      const fs = (l?.features ?? []).map((r) => features[r.index]).filter(Boolean);
+      const sc = l?.spellcasting;
+      return {
+        level: lv,
+        features: fs.filter((f) => !placeholder(fix(f.name), raw)).map(featureOut),
+        choices: lv === 1 ? [] : fs.flatMap(choicesFrom),
+        expertise: lv > 1 && fs.some((f) => /^expertise/i.test(f.name)) ? 2 : 0,
+        asi: fs.some((f) => /^Ability Score Improvement$/.test(f.name)),
+        epicBoon: fs.some((f) => /^Epic Boon$/.test(f.name)),
+        slots: sc ? Array.from({ length: 9 }, (_, k) => sc[`spell_slots_level_${k + 1}`] ?? 0) : [],
+        cantrips: sc?.cantrips_known ?? 0,
+        prepared: sc ? (sc.prepared_spells ?? sc.spells_known ?? null) : null,
+        uses: usesFrom(l?.class_specific),
+        masteries: l?.class_specific?.weapon_mastery ?? 0,
+        invocations: l?.class_specific?.invocations_known ?? l?.class_specific?.eldritch_invocations ?? 0,
+      };
+    });
+    oc.subclasses = subs.map((x) => {
+      const feats2 = ed === '2024'
+        ? (x.features ?? []).map((f) => ({ level: f.level, name: fix(f.name), desc: text(f.description ?? f.desc) }))
+        : subLevels.filter((l) => l.subclass.index === x.index).flatMap((l) => l.features.map((r) => features[r.index]).filter(Boolean).map((f) => ({ level: l.level, ...featureOut(f) })));
+      return {
+        id: x.index, name: fix(x.name), desc: text(x.summary ?? x.desc ?? x.description).split('\n')[0],
+        features: feats2,
+        spells: (x.spells ?? []).map((sp) => ({ level: Number((sp.prerequisites?.[0]?.index ?? '-1').split('-').pop()), id: sp.spell.index })),
+      };
+    });
+    const mc = raw.multi_classing ?? {};
+    oc.multiclass = {
+      all: (mc.prerequisites ?? []).map((p) => p.ability_score.index),
+      any: (mc.prerequisite_options?.from?.options ?? []).map((p) => p.ability_score.index),
+      profs: (mc.proficiencies ?? []).map((p) => fix(p.name)),
+      skillChoice: mc.proficiency_choices?.[0] ? { choose: mc.proficiency_choices[0].choose, from: (mc.proficiency_choices[0].from.options ?? []).map((o) => skillOf(o.item.index)).filter(Boolean) } : null,
+    };
+    if (oc.multiclass.skillChoice && !oc.multiclass.skillChoice.from.length) oc.multiclass.skillChoice.from = ALL_SKILLS;
+    void ABIL_IDS;
+  }
+  const levelFeats = feats.filter((f) => ed === '2014' || f.type === 'general' || f.type === 'epic-boon').filter((f) => f.index !== 'ability-score-improvement').map((f) => {
+    const opts = f.prerequisite_options?.from?.options ?? (Array.isArray(f.prerequisites) ? f.prerequisites : []);
+    const desc = text(f.desc ?? f.description);
+    const inc = /Increase your ([A-Za-z, ]+?) score by 1/.exec(desc);
+    const incAbilities = /one ability score of your choice/i.test(desc) ? ABIL_IDS
+      : inc ? ABIL_IDS.filter((a) => new RegExp({ str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' }[a]).test(inc[1])) : [];
+    return {
+      id: f.index, name: fix(f.name), type: f.type ?? 'general', desc,
+      minLevel: f.prerequisites?.minimum_level ?? 0,
+      scoreAny: opts.filter((o) => o.ability_score).map((o) => ({ ability: o.ability_score.index, min: o.minimum_score })),
+      increase: incAbilities, maxScore: /maximum of 30/.test(desc) ? 30 : 20,
+    };
+  });
+
   const originFeats = feats.filter((f) => f.type === 'origin' || ed === '2014').map((f) => ({ id: f.index, name: fix(f.name), type: f.type ?? 'general', desc: text(f.desc ?? f.description) }));
 
-  return { edition: ed, classes: outClasses, species, backgrounds, feats: originFeats, spells, weapons, armor, gear, categories, languages, weaponProperties, masteryRules };
+  return { edition: ed, classes: outClasses, species, backgrounds, feats: originFeats, levelFeats, spells, weapons, armor, gear, categories, languages, weaponProperties, masteryRules };
 }
 
 for (const ed of ['2014', '2024']) {
