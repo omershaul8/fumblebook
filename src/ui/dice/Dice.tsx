@@ -3,6 +3,7 @@ import {
   addToLog, ago, critText, d20Detail, d20From, diceDetail, rollDice, rollDie, rollEffects, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
 } from '../../lib/dice';
 import { newId } from '../../lib/character';
+import { compose, dieFaces, dot, tilt, randomRotation, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { signed } from '../../lib/rules';
 import type { Ability, Character } from '../../lib/types';
 import type { Edit } from '../types';
@@ -128,25 +129,64 @@ function useFlicker(final: number[], sides: number[], ms: number, deps: unknown[
   return shown;
 }
 
-/** 3D look: dice tumble across the screen and land, then the card shows. */
+/** 3D look: real dice (d4 to d20) tumble across the screen and land on the rolled face, then the card shows. */
 function Tumble({ dice, onDone }: { dice: { sides: number; value: number }[]; onDone: () => void }) {
   useEffect(() => {
     const reduce = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const t = window.setTimeout(onDone, reduce ? 0 : 1100);
+    const t = window.setTimeout(onDone, reduce ? 0 : 1700);
     return () => window.clearTimeout(t);
   }, [onDone]);
   const shown = dice.slice(0, 6);
-  const nums = useFlicker(shown.map((d) => d.value), shown.map((d) => d.sides), 850, []);
+  const r = shown.length > 4 ? 34 : shown.length > 2 ? 42 : shown.length > 1 ? 54 : 70;
   return (
     <div className="tumble" aria-hidden onClick={onDone}>
       {shown.map((d, i) => (
-        <span key={i} className="tumble-die" style={{ ['--i' as string]: i, ['--n' as string]: shown.length }}>
-          <Die sides={d.sides} value={nums[i]} size={shown.length > 2 ? 70 : 110} />
+        <span key={i} className="tumble-die" style={{ ['--i' as string]: i, ['--n' as string]: shown.length, ['--r' as string]: `${r}px` }}>
+          <Die3D sides={d.sides} value={d.value} radius={r} delay={i * 50} />
         </span>
       ))}
     </div>
   );
 }
+
+const LIGHT: Vec = [-0.35, -0.55, 0.76];
+const TILT = tilt(-18, 22);
+
+/** A solid die built from CSS faces; it spins through random turns and lands with `value` facing you. */
+export function Die3D({ sides, value, radius, delay = 0 }: { sides: number; value: number; radius: number; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const faces = dieFaces(sides);
+  const n = faces.length;
+  const target = sides === 100 ? Math.min(n - 1, Math.floor((value - 1) / 10)) : (Math.max(1, value) - 1) % n;
+  const rest = useMemo(() => compose(TILT, faces[target].rest), [faces, target]);
+  const gold = sides === 20 && value === 20;
+  const label = (i: number) => (i === target ? String(value) : sides === 100 ? `${i * 10}`.padStart(2, '0') : String(i + 1));
+  useEffect(() => {
+    const el = ref.current;
+    if (!el?.animate) return;
+    const frames = [randomRotation(), randomRotation(), randomRotation(), randomRotation()].map((m) => ({ transform: rotationCss(m) }));
+    const anim = el.animate([...frames, { transform: rotationCss(rest) }], { duration: 1250, delay, easing: 'cubic-bezier(.2,.65,.35,1)', fill: 'both' });
+    return () => anim.cancel();
+  }, [rest, delay]);
+  return (
+    <div className="die3d" style={{ width: radius * 2, height: radius * 2 }}>
+      <div ref={ref} className="die3d-body" style={{ transform: rotationCss(rest) }}>
+        {faces.map((f, i) => {
+          const lit = Math.max(0, dot(rotate(rest, f.normal), norm3(LIGHT)));
+          const [w, h] = [f.width * radius, f.height * radius];
+          return (
+            <div key={i} className={`die3d-face ${gold ? 'gold' : ''}`}
+              style={{ width: w, height: h, marginLeft: -w / 2, marginTop: -h / 2, transform: f.transform(radius), clipPath: f.clip, ['--lit' as string]: lit.toFixed(3) }}>
+              <span style={{ left: `${f.label.x}%`, top: `${f.label.y}%`, fontSize: Math.round(radius * (n >= 20 ? 0.36 : n >= 10 ? 0.42 : 0.6) * (label(i).length > 2 ? 0.75 : 1)) }}>{label(i)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const norm3 = (v: Vec): Vec => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
 
 // ---------- result card ----------
 
