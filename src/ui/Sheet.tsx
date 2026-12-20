@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Character } from '../lib/types';
 import { Header, HpPad, MiniBar } from './Header';
+import { DiceFab, DiceProvider } from './dice/Dice';
 import { LevelUp } from './levelup/LevelUp';
 import { Icon, type IconName } from './icons';
 import { AbilitiesTab } from './tabs/Abilities';
@@ -53,6 +54,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
   }
 
   return (
+    <DiceProvider c={c} edit={edit}>
     <div className="sheet">
       {heroGone && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
       <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} />
@@ -67,6 +69,8 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
         ))}
       </nav>
       {pad && <HpPad {...props} onClose={() => setPad(false)} />}
+      <DiceFab />
     </div>
+    </DiceProvider>
   );
 }

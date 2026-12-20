@@ -1,3 +1,4 @@
+import type { LogEntry } from './dice';
 export type Edition = '2014' | '2024';
 export type Ability = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha';
 export type Recharge = 'short' | 'long' | 'dawn';
@@ -203,4 +204,6 @@ export interface Character {
   profSources?: Record<string, string[]>;
   /** The sheet as it was before the last level up, so it can be undone. */
   levelUndo?: { label: string; before: Character } | null;
+  /** Last 50 dice rolls, newest first. */
+  rollLog?: LogEntry[];
 }

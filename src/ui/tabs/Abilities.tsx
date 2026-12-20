@@ -1,8 +1,9 @@
-import { ABILITIES, modifier, passive, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
+import { ABILITIES, checkBonus, modifier, passive, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
 import type { Ability, ProfLevel } from '../../lib/types';
 import { Area, Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
 import { Popover, usePopover } from '../Popover';
+import { RollButton, useDice } from '../dice/Dice';
 import type { Character } from '../../lib/types';
 
 const KINDS = [['armor', 'Armor'], ['weapon', 'Weapons'], ['tool', 'Tools'], ['language', 'Languages']] as const;
@@ -50,6 +51,7 @@ const PROF_NAME = ['Not proficient', 'Proficient', 'Expertise'];
 export function AbilitiesTab({ c, edit }: TabProps) {
   const locked = !!c.locked;
   const pop = usePopover<string>();
+  const { roll } = useDice();
   return (
     <>
       {locked ? (
@@ -99,8 +101,10 @@ export function AbilitiesTab({ c, edit }: TabProps) {
         <div className="abilities">
           {ABILITIES.map((a) => (
             <div key={a.id} className="ability" data-ab={a.id}>
-              <span className="ab-name">{a.id.toUpperCase()}</span>
-              <b className="ab-mod">{signed(modifier(c.abilities[a.id]))}</b>
+              <RollButton className="ab-roll" label={`${a.name} check`} onTap={() => roll({ kind: 'check', label: `${a.name} check`, bonus: checkBonus(c, a.id, 0), ability: a.id })}>
+                <span className="ab-name">{a.id.toUpperCase()}</span>
+                <b className="ab-mod">{signed(modifier(c.abilities[a.id]))}</b>
+              </RollButton>
               {locked
                 ? <span className="ab-score">{c.abilities[a.id]}</span>
                 : <NumInput value={c.abilities[a.id]} min={1} max={30} width={44} label={a.name} onChange={(v) => edit((d) => { d.abilities[a.id] = v; })} />}
@@ -116,16 +120,19 @@ export function AbilitiesTab({ c, edit }: TabProps) {
             return (
               <li key={a.id}>
                 {locked ? (
-                  <button type="button" className="prof-row" onClick={(e) => pop.open(`save:${a.id}`, e)} aria-expanded={pop.key === `save:${a.id}`}>
+                  <RollButton className="prof-row" onTap={() => roll({ kind: 'save', label: `${a.name} save`, bonus: saveBonus(c, a.id), ability: a.id })}
+                    onLong={(el) => pop.openAt(`save:${a.id}`, el)} expanded={pop.key === `save:${a.id}`}>
                     <span className="prof">{PROF_MARK[prof ? 1 : 0]}</span><b>{signed(saveBonus(c, a.id))}</b> {a.name}
-                  </button>
+                  </RollButton>
                 ) : (
                   <>
                     <button type="button" className="prof" title={prof ? 'Proficient' : 'Not proficient'}
                       onClick={() => edit((d) => { d.saveProfs = prof ? d.saveProfs.filter((x) => x !== a.id) : [...d.saveProfs, a.id as Ability]; })}>
                       {PROF_MARK[prof ? 1 : 0]}
                     </button>
-                    <b>{signed(saveBonus(c, a.id))}</b> {a.name}
+                    <RollButton className="prof-row" onTap={() => roll({ kind: 'save', label: `${a.name} save`, bonus: saveBonus(c, a.id), ability: a.id })}>
+                      <b>{signed(saveBonus(c, a.id))}</b> {a.name}
+                    </RollButton>
                   </>
                 )}
               </li>
@@ -142,13 +149,16 @@ export function AbilitiesTab({ c, edit }: TabProps) {
             return (
               <li key={s.id}>
                 {locked ? (
-                  <button type="button" className="prof-row" onClick={(e) => pop.open(`skill:${s.id}`, e)} aria-expanded={pop.key === `skill:${s.id}`}>
+                  <RollButton className="prof-row" onTap={() => roll({ kind: 'check', label: `${s.name} check`, bonus: skillBonus(c, s.id), ability: s.ability })}
+                    onLong={(el) => pop.openAt(`skill:${s.id}`, el)} expanded={pop.key === `skill:${s.id}`}>
                     <span className="prof">{PROF_MARK[p]}</span><b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
-                  </button>
+                  </RollButton>
                 ) : (
                   <>
                     <button type="button" className="prof" title={PROF_NAME[p]} onClick={() => edit((d) => { d.skills[s.id] = ((p + 1) % 3) as ProfLevel; })}>{PROF_MARK[p]}</button>
-                    <b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
+                    <RollButton className="prof-row" onTap={() => roll({ kind: 'check', label: `${s.name} check`, bonus: skillBonus(c, s.id), ability: s.ability })}>
+                      <b>{signed(skillBonus(c, s.id))}</b> {s.name} <small>({s.ability.toUpperCase()})</small>
+                    </RollButton>
                   </>
                 )}
               </li>

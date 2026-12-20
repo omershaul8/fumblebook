@@ -553,6 +553,7 @@ export function undoLevelUp(c: Character): Character {
     inspiration: c.inspiration,
     deathSaves: c.deathSaves,
     turn: c.turn,
+    rollLog: c.rollLog,
     hp: { ...b.hp, current: Math.min(c.hp.current, b.hp.max), temp: c.hp.temp },
     levelUndo: null,
     updatedAt: Date.now(),

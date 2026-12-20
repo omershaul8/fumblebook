@@ -5,6 +5,7 @@ import { SRD } from '../../lib/srd';
 import { AddSpellSheet } from '../spells/AddSpell';
 import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
+import { RollButton, useDice } from '../dice/Dice';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Ability, Spell } from '../../lib/types';
 import { Check, NumInput, Pips, Section } from '../fields';
@@ -24,6 +25,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
     if (conc && conc !== name) { setSwitchTo(name); return; }
     edit((d) => { d.spellcasting.concentration = name; });
   };
+  const { roll } = useDice();
   const dc = spellSaveDC(c);
   const atk = spellAttack(c);
   const sc = c.spellcasting;
@@ -56,7 +58,9 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
             </select>
           </label>
           <div className="stat"><span>Save DC</span><b>{dc ?? '–'}</b></div>
-          <div className="stat"><span>Attack</span><b>{atk === null ? '–' : signed(atk)}</b></div>
+          {atk === null
+            ? <div className="stat"><span>Attack</span><b>–</b></div>
+            : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
         </div>
       </Section>
 

@@ -3,6 +3,7 @@ import {
   acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
   type Part, proficiencyBonus, signed, speedBreakdown, totalLevel,
 } from '../lib/rules';
+import { RollButton, useDice } from './dice/Dice';
 import { canLevelUp, undoLevelUp } from '../lib/levelup';
 import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
 import { NumInput, Pips, TextInput } from './fields';
@@ -11,6 +12,7 @@ import type { TabProps } from './types';
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
 export function Header({ c, edit, replace, onBack, onHp, onLevelUp }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void }) {
   const [showConditions, setShowConditions] = useState(false);
+  const { roll } = useDice();
   const [lvMenu, setLvMenu] = useState<'menu' | 'confirm' | null>(null);
   const [explain, setExplain] = useState<'ac' | 'speed' | null>(null);
   const ac = acBreakdown(c);
@@ -56,7 +58,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp }: TabProps &
         {c.locked
           ? <button type="button" className={explain === 'ac' ? 'pill on' : 'pill'} onClick={() => toggle('ac')} aria-expanded={explain === 'ac'}><b>{ac.total}</b><small>AC</small></button>
           : <label className="pill"><NumInput value={c.ac} label="Armor class" onChange={(v) => edit((d) => { d.ac = v; })} /><small>AC</small></label>}
-        <div className="pill"><b>{signed(initiative(c))}</b><small>Init</small></div>
+        <RollButton className="pill" label="Roll initiative" onTap={() => roll({ kind: 'initiative', label: 'Initiative', bonus: initiative(c), ability: 'dex' })}><b>{signed(initiative(c))}</b><small>Init</small></RollButton>
         {c.locked
           ? <button type="button" className={explain === 'speed' ? 'pill on' : 'pill'} onClick={() => toggle('speed')} aria-expanded={explain === 'speed'}><b>{speed.total}</b><small>Speed</small></button>
           : <label className="pill"><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /><small>Speed</small></label>}

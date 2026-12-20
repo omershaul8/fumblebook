@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseSaveFile, toSaveFile } from '../lib/character';
+import { Die, useDiceLook } from './dice/Dice';
 import { storageAvailable } from '../lib/storage';
 import type { Character } from '../lib/types';
 
@@ -14,6 +15,7 @@ export function Settings(props: {
   const [exportText, setExportText] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [message, setMessage] = useState('');
+  const [look, setLook] = useDiceLook();
 
   const doImport = (text: string) => {
     try {
@@ -39,6 +41,20 @@ export function Settings(props: {
 
   return (
     <div className="page">
+      <section className="card">
+        <h3>Dice</h3>
+        <p className="hint">How rolls look when you tap a number on the sheet or roll in the dice drawer.</p>
+        <div className="look-opts" role="radiogroup" aria-label="Dice look">
+          {(['simple', '3d'] as const).map((l) => (
+            <button key={l} type="button" role="radio" aria-checked={look === l} className={look === l ? 'look-opt on' : 'look-opt'} onClick={() => setLook(l)}>
+              <Die sides={20} value={l === 'simple' ? 17 : ''} size={54} />
+              <b>{l === 'simple' ? 'Simple' : '3D dice'}</b>
+              <small>{l === 'simple' ? 'The number flips in place, about half a second' : 'Dice tumble across the screen, about 1 second'}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="card">
         <h3>Backup</h3>
         {!storageAvailable && <p className="warn">This page can't save to the browser here, so changes are lost when it closes. Export a backup to keep them.</p>}

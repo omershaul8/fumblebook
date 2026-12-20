@@ -1,0 +1,343 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  addToLog, ago, critText, d20Detail, d20From, diceDetail, rollDice, rollDie, rollEffects, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
+} from '../../lib/dice';
+import { newId } from '../../lib/character';
+import { signed } from '../../lib/rules';
+import type { Ability, Character } from '../../lib/types';
+import type { Edit } from '../types';
+
+// ---------- settings: simple or 3D dice ----------
+
+export type DiceLook = 'simple' | '3d';
+const LOOK_KEY = 'fumblebook.dice.v1';
+const readLook = (): DiceLook => { try { return localStorage.getItem(LOOK_KEY) === '3d' ? '3d' : 'simple'; } catch { return 'simple'; } };
+let lookNow: DiceLook = readLook();
+const lookListeners = new Set<(l: DiceLook) => void>();
+
+export function useDiceLook(): [DiceLook, (l: DiceLook) => void] {
+  const [look, setLook] = useState(lookNow);
+  useEffect(() => { lookListeners.add(setLook); return () => { lookListeners.delete(setLook); }; }, []);
+  const set = (l: DiceLook) => {
+    lookNow = l;
+    try { localStorage.setItem(LOOK_KEY, l); } catch { /* preview may block storage */ }
+    lookListeners.forEach((f) => f(l));
+  };
+  return [look, set];
+}
+
+// ---------- tap to roll, long-press for more ----------
+
+/** Tap calls onTap; holding about half a second calls onLong with the element (for a popover). */
+export function usePress(onTap: () => void, onLong?: (el: HTMLElement) => void) {
+  const timer = useRef<number | null>(null);
+  const longFired = useRef(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const clear = () => { if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null; } };
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      longFired.current = false;
+      if (!onLong) return;
+      const el = e.currentTarget;
+      start.current = { x: e.clientX, y: e.clientY };
+      clear();
+      timer.current = window.setTimeout(() => { longFired.current = true; timer.current = null; onLong(el); }, 450);
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 10) clear();
+    },
+    onPointerUp: clear,
+    onPointerLeave: clear,
+    onPointerCancel: clear,
+    onContextMenu: (e: React.MouseEvent<HTMLElement>) => { if (onLong) { e.preventDefault(); if (!longFired.current) { longFired.current = true; onLong(e.currentTarget); } } },
+    onClick: () => { if (longFired.current) { longFired.current = false; return; } onTap(); },
+  };
+}
+
+// ---------- context ----------
+
+export interface RollRequest {
+  kind: D20Kind | 'damage';
+  label: string;
+  /** d20 tests: the bonus. */
+  bonus?: number;
+  ability?: Ability;
+  /** Damage dice like "1d8+3" (attacks roll it after the to-hit). */
+  damage?: string;
+  damageType?: string;
+}
+
+interface DiceApi { roll: (r: RollRequest) => void; openDrawer: () => void }
+const DiceContext = createContext<DiceApi>({ roll: () => {}, openDrawer: () => {} });
+export const useDice = () => useContext(DiceContext);
+
+export function DiceProvider({ c, edit, children }: { c: Character; edit: Edit; children: React.ReactNode }) {
+  const [req, setReq] = useState<{ r: RollRequest; key: string } | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const api = useMemo<DiceApi>(() => ({
+    roll: (r) => { setDrawer(false); setReq({ r, key: newId() }); },
+    openDrawer: () => { setReq(null); setDrawer(true); },
+  }), []);
+  return (
+    <DiceContext.Provider value={api}>
+      {children}
+      {req && <RollCard key={req.key} c={c} edit={edit} req={req.r} onClose={() => setReq(null)} />}
+      {drawer && <DiceDrawer c={c} edit={edit} onClose={() => setDrawer(false)} />}
+    </DiceContext.Provider>
+  );
+}
+
+const log = (edit: Edit, e: Parameters<typeof addToLog>[1]) => edit((d) => { d.rollLog = addToLog(d.rollLog, e); });
+
+// ---------- pictures ----------
+
+const SHAPES: Record<number, string> = {
+  4: '50,6 95,90 5,90',
+  6: '12,12 88,12 88,88 12,88',
+  8: '50,4 94,50 50,96 6,50',
+  10: '50,4 92,40 74,92 26,92 8,40',
+  12: '50,4 94,36 78,92 22,92 6,36',
+  20: '50,4 93,28 93,72 50,96 7,72 7,28',
+};
+
+/** A die face with its number: a d20 hexagon, d6 square… */
+export function Die(props: { sides: number; value: number | string; tone?: 'teal' | 'gold' | 'dim' | 'rose'; size?: number; spin?: boolean }) {
+  const { sides, value, tone = 'teal', size = 76 } = props;
+  const pts = SHAPES[sides] ?? SHAPES[20];
+  return (
+    <span className={`die tone-${tone} ${props.spin ? 'spin' : ''}`} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 100 100" aria-hidden>
+        <polygon points={pts} className="die-face" />
+        {sides === 20 && <><polygon points="50,22 78,66 22,66" className="die-line" /><path d="M50,4 L50,22 M93,28 L78,66 M7,28 L22,66 M50,96 L78,66 M50,96 L22,66 M93,72 L78,66 M7,72 L22,66 M93,28 L50,22 M7,28 L50,22" className="die-line thin" /></>}
+      </svg>
+      <b style={{ fontSize: Math.round(size * (String(value).length > 2 ? 0.26 : 0.34)) }}>{value}</b>
+    </span>
+  );
+}
+
+/** Numbers that flicker while a die "rolls" (Simple look), then settle. */
+function useFlicker(final: number[], sides: number[], ms: number, deps: unknown[]): number[] {
+  const [shown, setShown] = useState(final);
+  useEffect(() => {
+    if (ms <= 0 || matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setShown(final); return; }
+    const id = window.setInterval(() => setShown(sides.map((s) => rollDie(s))), 60);
+    const stop = window.setTimeout(() => { window.clearInterval(id); setShown(final); }, ms);
+    return () => { window.clearInterval(id); window.clearTimeout(stop); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return shown;
+}
+
+/** 3D look: dice tumble across the screen and land, then the card shows. */
+function Tumble({ dice, onDone }: { dice: { sides: number; value: number }[]; onDone: () => void }) {
+  useEffect(() => {
+    const reduce = matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const t = window.setTimeout(onDone, reduce ? 0 : 1100);
+    return () => window.clearTimeout(t);
+  }, [onDone]);
+  const shown = dice.slice(0, 6);
+  const nums = useFlicker(shown.map((d) => d.value), shown.map((d) => d.sides), 850, []);
+  return (
+    <div className="tumble" aria-hidden onClick={onDone}>
+      {shown.map((d, i) => (
+        <span key={i} className="tumble-die" style={{ ['--i' as string]: i, ['--n' as string]: shown.length }}>
+          <Die sides={d.sides} value={nums[i]} size={shown.length > 2 ? 70 : 110} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// ---------- result card ----------
+
+const MODE_NAME: Record<RollMode, string> = { normal: 'Normal', adv: 'Advantage', dis: 'Disadvantage' };
+
+function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: RollRequest; onClose: () => void }) {
+  const [look] = useDiceLook();
+  const isD20 = req.kind !== 'damage';
+  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(c, req.kind as D20Kind, req.ability) : { mode: 'normal', penalty: 0, notes: [] }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [req]);
+  const [mode, setMode] = useState<RollMode>(effects.mode);
+  const dmgExpr = req.damage ?? '';
+  const isCrit = (d20: number[], m: RollMode) => req.kind === 'attack' && d20From(d20, 0, m).kept === 20;
+  const [round, setRound] = useState(() => {
+    const d20 = [rollDie(20), rollDie(20)];
+    return { n: 0, d20, dmg: dmgExpr ? rollDice(dmgExpr, { crit: isCrit(d20, effects.mode) }) : null };
+  });
+  const [ids] = useState(() => ({ test: newId(), dmg: newId() }));
+  const bonus = (req.bonus ?? 0) + effects.penalty;
+  const test = isD20 ? d20From(round.d20, bonus, mode) : null;
+  const crit = isCrit(round.d20, mode);
+  const [tumbling, setTumbling] = useState(look === '3d');
+  const pickMode = (m: RollMode) => {
+    setMode(m);
+    // A crit appearing or going away changes the damage dice.
+    if (dmgExpr && isCrit(round.d20, m) !== crit) setRound((r) => ({ ...r, dmg: rollDice(dmgExpr, { crit: isCrit(r.d20, m) }) }));
+  };
+
+  // Log the roll (same ids while you switch modes on this card). One edit, so the two entries don't overwrite each other.
+  useEffect(() => {
+    edit((d) => {
+      if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
+      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: round.dmg.total, detail: diceDetail(round.dmg) + (crit ? ' · crit' : ''), crit });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [round, mode]);
+
+  const again = () => {
+    const d20 = [rollDie(20), rollDie(20)];
+    setRound((r) => ({ n: r.n + 1, d20, dmg: dmgExpr ? rollDice(dmgExpr, { crit: isCrit(d20, mode) }) : null }));
+    if (look === '3d') setTumbling(true);
+  };
+  const rollDamageAgain = () => setRound((r) => ({ ...r, dmg: rollDice(dmgExpr, { crit }) }));
+  const flickerMs = look === 'simple' ? 450 : 0;
+  const d20Shown = useFlicker(round.d20, [20, 20], flickerMs, [round.n]);
+  const dmgDice = round.dmg?.dice ?? [];
+  const dmgShown = useFlicker(dmgDice.map((d) => d.value), dmgDice.map((d) => d.sides), flickerMs, [round.dmg]);
+  const done = useCallback(() => setTumbling(false), []);
+
+  if (tumbling) {
+    const dice = isD20 ? round.d20.slice(0, mode === 'normal' ? 1 : 2).map((v) => ({ sides: 20, value: v })) : dmgDice.map((d) => ({ sides: d.sides, value: d.value }));
+    if (dice.length) return <Tumble dice={dice} onDone={done} />;
+  }
+
+  const kept = test ? (mode === 'normal' ? 0 : round.d20.indexOf(test.kept)) : -1;
+  return (
+    <div className="roll-backdrop" onClick={onClose}>
+      <div className="roll-card" role="dialog" aria-label={`${req.label} roll`} onClick={(e) => e.stopPropagation()}>
+        <div className="grab" />
+        <div className="row">
+          <b className="roll-title grow">{req.label}</b>
+          {isD20 && <span className="muted small">{signed(req.bonus ?? 0)}{req.kind === 'attack' ? ' to hit' : ''}</span>}
+          {!isD20 && <span className="muted small">{crit ? critText(dmgExpr) : dmgExpr} {req.damageType}</span>}
+        </div>
+        {effects.notes.map((n) => <div key={n.text} className={n.effect === 'adv' ? 'roll-note good' : 'roll-note'}>{n.text}{n.effect === 'adv' || n.effect === 'dis' ? ' (set for you)' : ''}</div>)}
+
+        {test && (
+          <>
+            <div className="roll-dice">
+              {(mode === 'normal' ? [0] : [0, 1]).map((i) => (
+                <Die key={i} sides={20} value={d20Shown[i]} spin={flickerMs > 0}
+                  tone={mode !== 'normal' && i !== kept ? 'dim' : test.kept === 20 && i === kept ? 'gold' : test.kept === 1 && i === kept ? 'rose' : 'teal'} />
+              ))}
+            </div>
+            {mode !== 'normal' && <p className="muted small center-text">{MODE_NAME[mode]}: {round.d20.join(' and ')}, the {mode === 'adv' ? 'higher' : 'lower'} counts</p>}
+            {test.kept === 20 && <p className="crit-text">Natural 20{req.kind === 'attack' ? ' · critical hit' : ''}</p>}
+            {test.kept === 1 && <p className="fumble-text">Natural 1{req.kind === 'attack' ? ' · miss' : ''}</p>}
+            <div className="roll-sum"><span>{test.kept} {bonus < 0 ? '−' : '+'} {Math.abs(bonus)} =</span><b className={test.kept === 20 ? 'gold' : ''}>{test.total}</b></div>
+            <div className="seg" role="radiogroup" aria-label="Advantage">
+              {(['normal', 'adv', 'dis'] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} className={mode === m ? 'on' : ''} onClick={() => pickMode(m)}>{MODE_NAME[m]}</button>)}
+            </div>
+          </>
+        )}
+
+        {round.dmg && (
+          <div className={isD20 ? 'roll-dmg card' : 'roll-dmg'}>
+            {isD20 && <div className="row"><b className="grow">Damage · {crit ? critText(dmgExpr) : dmgExpr} {req.damageType}</b>{crit && <span className="tag gold">dice doubled</span>}</div>}
+            <div className="row wrap dmg-dice">
+              {dmgDice.map((d, i) => <Die key={i} sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 56} spin={flickerMs > 0} />)}
+              {round.dmg.flat !== 0 && <span className="muted">{round.dmg.flat < 0 ? '−' : '+'} {Math.abs(round.dmg.flat)}</span>}
+              <span className="muted">=</span><b className="dmg-total">{round.dmg.total}</b>
+            </div>
+          </div>
+        )}
+
+        <div className="row roll-btns">
+          <button type="button" className="grow" onClick={onClose}>Close</button>
+          {isD20 && <button type="button" className="primary grow2" onClick={again}>Roll again</button>}
+          {round.dmg && <button type="button" className={isD20 ? 'grow2' : 'primary grow2'} onClick={isD20 ? rollDamageAgain : again}>{isD20 ? 'Damage again' : 'Roll again'}</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------- the d20 drawer: any dice + roll log ----------
+
+const SIDES = [4, 6, 8, 10, 12, 20, 100];
+
+function DiceDrawer({ c, edit, onClose }: { c: Character; edit: Edit; onClose: () => void }) {
+  const [look] = useDiceLook();
+  const [sides, setSides] = useState(20);
+  const [count, setCount] = useState(1);
+  const [mod, setMod] = useState(0);
+  const [result, setResult] = useState<{ roll: DiceRoll; label: string; n: number } | null>(null);
+  const [tumbling, setTumbling] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const expr = `${count}d${sides}${mod ? (mod > 0 ? `+${mod}` : `${mod}`) : ''}`;
+  const roll = () => {
+    const r = rollDice(expr);
+    setResult({ roll: r, label: expr, n: (result?.n ?? 0) + 1 });
+    log(edit, { label: expr, total: r.total, detail: diceDetail(r) });
+    if (look === '3d') setTumbling(true);
+  };
+  const shown = useFlicker((result?.roll.dice ?? []).map((d) => d.value), (result?.roll.dice ?? []).map((d) => d.sides), look === 'simple' ? 450 : 0, [result?.n]);
+  const done = useCallback(() => setTumbling(false), []);
+  const entries = c.rollLog ?? [];
+  useEffect(() => { if (!confirmClear) return; const t = window.setTimeout(() => setConfirmClear(false), 4000); return () => window.clearTimeout(t); }, [confirmClear]);
+
+  return (
+    <div className="roll-backdrop" onClick={onClose}>
+      {tumbling && result && <Tumble dice={result.roll.dice} onDone={done} />}
+      <div className="roll-card drawer" role="dialog" aria-label="Dice" onClick={(e) => e.stopPropagation()}>
+        <div className="grab" />
+        <div className="row"><b className="roll-title grow">Dice</b><button type="button" className="ghost" aria-label="Close" onClick={onClose}>✕</button></div>
+        <div className="dice-grid">
+          {SIDES.map((s) => <button key={s} type="button" className={sides === s ? 'on' : ''} aria-pressed={sides === s} onClick={() => setSides(s)}>d{s}</button>)}
+        </div>
+        <div className="dice-line">
+          <span className="stepper-mini"><button type="button" aria-label="Fewer dice" onClick={() => setCount((n) => Math.max(1, n - 1))}>−</button><b>{count}</b><button type="button" aria-label="More dice" onClick={() => setCount((n) => Math.min(40, n + 1))}>+</button></span>
+          <b className="grow dice-expr">d{sides}</b>
+          <small className="muted">mod</small><span className="stepper-mini"><button type="button" aria-label="Lower modifier" onClick={() => setMod((m) => Math.max(-20, m - 1))}>−</button><b>{signed(mod)}</b><button type="button" aria-label="Higher modifier" onClick={() => setMod((m) => Math.min(20, m + 1))}>+</button></span>
+          <button type="button" className="primary" onClick={roll}>Roll {expr}</button>
+        </div>
+        {result && !tumbling && (
+          <div className="row wrap dmg-dice drawer-result">
+            {result.roll.dice.slice(0, 24).map((d, i) => <Die key={i} sides={d.sides} value={shown[i] ?? d.value} size={result.roll.dice.length > 8 ? 34 : 44} spin={look === 'simple'} />)}
+            {result.roll.dice.length > 24 && <span className="muted">…</span>}
+            {result.roll.flat !== 0 && <span className="muted">{result.roll.flat < 0 ? '−' : '+'} {Math.abs(result.roll.flat)}</span>}
+            <span className="muted">=</span><b className="dmg-total">{result.roll.total}</b>
+          </div>
+        )}
+        <div className="row log-head">
+          <b className="grow">Roll log</b>
+          <span className="muted small">{c.name} · last {entries.length}</span>
+          {entries.length > 0 && (confirmClear
+            ? <button type="button" className="danger small" onClick={() => { edit((d) => { d.rollLog = []; }); setConfirmClear(false); }}>Clear all?</button>
+            : <button type="button" className="ghost small" onClick={() => setConfirmClear(true)}>Clear</button>)}
+        </div>
+        {entries.length === 0 && <p className="hint">Rolls from the sheet and from here show up in this list.</p>}
+        <ul className="roll-log">
+          {entries.map((e) => (
+            <li key={e.id}>
+              <b className={e.crit ? 'gold' : e.fumble ? 'rose' : ''}>{e.total}</b>
+              <span className="grow">{e.label}<small>{e.detail}</small></span>
+              <small className="muted">{ago(e.at)}</small>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** The gold d20 button on the sheet that opens the drawer. */
+export function DiceFab() {
+  const { openDrawer } = useDice();
+  return (
+    <button type="button" className="dice-fab" onClick={openDrawer} aria-label="Dice and roll log">
+      <svg viewBox="0 0 100 100" width="32" height="32" aria-hidden><polygon points="50,4 93,28 93,72 50,96 7,72 7,28" /><polygon points="50,24 76,66 24,66" /></svg>
+    </button>
+  );
+}
+
+/** A button that rolls on tap and (optionally) shows more on a long press. */
+export function RollButton(props: { onTap: () => void; onLong?: (el: HTMLElement) => void; className?: string; label?: string; expanded?: boolean; children: React.ReactNode }) {
+  const press = usePress(props.onTap, props.onLong);
+  return (
+    <button type="button" className={`rollable ${props.className ?? ''}`} aria-label={props.label} aria-expanded={props.expanded} title={props.onLong ? 'Tap to roll · hold for details' : 'Tap to roll'} {...press}>
+      {props.children}
+    </button>
+  );
+}

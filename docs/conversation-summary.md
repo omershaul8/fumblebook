@@ -82,10 +82,18 @@ artifact build, Pages workflow, version = commit count).
   table, pact slots, `applyLevelUp` (stores `levelUndo` snapshot), `undoLevelUp` (keeps bag, coins, notes, attacks,
   status). ClassEntry has classId/subclass/subclassId. UI: gold "⬆ Level up" + ⋯ menu (Undo) in the sheet header,
   `src/ui/levelup/LevelUp.tsx` steps Class → Hit points → Features → Ability scores → Spells → Review.
+- v1.21: header "Concentrating: …" line removed (Spells tab banner is enough).
+- v1.22: dice roller (mockup in project files `dice/`). `src/lib/dice.ts`: parseDice/rollDice (crit doubles dice),
+  d20 tests with adv/dis (`d20From`), `rollEffects` (Poisoned/Frightened/Blinded/Prone/Restrained/Invisible,
+  2014 exhaustion disadvantage, 2024 exhaustion −2×level, auto-fail notes), roll log (`Character.rollLog`, last 50).
+  UI `src/ui/dice/Dice.tsx`: DiceProvider in the Sheet; tap ability tiles, saves, skills, initiative pill, attack to-hit
+  (rolls damage too) and damage, spell attack to roll; long-press saves/skills shows the proficiency source. Result card
+  with Normal/Adv/Dis re-pick (two d20s always rolled), crit/fumble colors. Gold d20 button opens the drawer (any dice +
+  modifier, roll log with Clear). Settings › Dice: Simple (flicker) or 3D (tumbling dice), stored in localStorage
+  `fumblebook.dice.v1`.
 
 ## Backlog / ideas raised
 
-- Dice roller (tap to roll attacks/saves/skills, advantage/disadvantage, roll log).
 - Custom content (Omer: "later"): own classes/subclasses, species, backgrounds, feats, spells, items beyond the SRD.
 - Level up gaps: 2024 weapon mastery count increases not asked; warlock invocations are free text; 2014 known casters
   can't swap a spell in the wizard; 2014 Land/Fiend subclass spell lists only as text.

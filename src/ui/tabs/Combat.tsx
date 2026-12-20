@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
+import { RollButton, useDice } from '../dice/Dice';
 import { ABILITIES, attackDamage, attackToHit, longRest, MASTERIES_2024, shortRest, signed } from '../../lib/rules';
 import type { Ability, Attack, Character, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
@@ -29,8 +30,7 @@ export function CombatTab({ c, edit, replace }: TabProps) {
           <div key={a.id} className="attack">
             <div className="attack-top">
               <TextInput className="grow" value={a.name} label="Attack name" onChange={(v) => edit((d) => { d.attacks[i].name = v; })} />
-              <b className="tohit" title="To hit">{signed(attackToHit(c, a.id))}</b>
-              <b className="dmg" title="Damage">{attackDamage(c, a.id)} {a.damageType}</b>
+              <AttackRolls c={c} a={a} />
               <button type="button" className="mini" aria-label="Remove attack" onClick={() => edit((d) => { d.attacks.splice(i, 1); })}>×</button>
             </div>
             <div className="row wrap small">
@@ -115,8 +115,7 @@ function WeaponAttack({ c, a, item, i, edit }: { c: Character; a: Attack; item: 
     <div className="attack weapon-attack">
       <div className="attack-top">
         <span className="grow atk-name">{a.name}</span>
-        <b className="tohit" title="To hit">{signed(attackToHit(c, a.id))}</b>
-        <b className="dmg" title="Damage">{attackDamage(c, a.id)} {a.damageType}</b>
+        <AttackRolls c={c} a={a} />
       </div>
       {w.versatile && <p className="small muted atk-line">Two-handed: {w.versatile}{flat} {a.damageType}</p>}
       <div className="row wrap atk-chips">
@@ -141,5 +140,18 @@ function WeaponAttack({ c, a, item, i, edit }: { c: Character; a: Attack; item: 
       </div>
       {rule && <div className="detail"><b>{rule}.</b> {ruleText(rule) || 'No rules text.'}</div>}
     </div>
+  );
+}
+
+/** To-hit and damage: tap to roll (the attack roll rolls damage too). */
+function AttackRolls({ c, a }: { c: Character; a: Attack }) {
+  const { roll } = useDice();
+  const toHit = attackToHit(c, a.id);
+  const dmg = attackDamage(c, a.id);
+  return (
+    <>
+      <RollButton className="tohit" label={`Roll ${a.name} attack`} onTap={() => roll({ kind: 'attack', label: a.name, bonus: toHit, ability: a.ability, damage: dmg, damageType: a.damageType })}>{signed(toHit)}</RollButton>
+      <RollButton className="dmg" label={`Roll ${a.name} damage`} onTap={() => roll({ kind: 'damage', label: `${a.name} damage`, damage: dmg, damageType: a.damageType })}>{dmg} {a.damageType}</RollButton>
+    </>
   );
 }

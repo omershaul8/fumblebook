@@ -49,6 +49,7 @@ export function usePopover<K extends string>() {
       const anchor = e.currentTarget;
       setState((s) => (s?.key === key ? null : { key, anchor }));
     },
+    openAt: (key: K, anchor: HTMLElement) => setState({ key, anchor }),
     close: () => setState(null),
   };
 }
