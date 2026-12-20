@@ -122,6 +122,11 @@ artifact build, Pages workflow, version = commit count).
   (dead can't rest; long rest needs ≥1 HP), spendHitDie (roll + CON, min 0, heals at once; Undo in the sheet; logged),
   diceChargeItems/regainItem (items regaining "1d6+1" get a Roll button), shortRestLines/longRestLines (preview of what
   comes back). longRest also heals followers to full. "Hit dice and rests" section removed from the Combat tab.
+- Scribe look (2026-12-20/21): Omer asked for a fantasy "scribes" redesign keeping the round HP; three image mockups +
+  Canva versions in project files `ui-redesign/scribe/`; Omer asked to see "Illuminated Manuscript" built. Added as a
+  switchable look (Settings › Look: Manuscript / Midnight, `src/ui/appLook.ts`, localStorage `fumblebook.look.v1`,
+  default Manuscript) in `src/manuscript.css` (parchment, Cinzel + Cormorant Garamond + UnifrakturMaguntia initials,
+  wax-seal HP ring, ribbon-bookmark tab bar). Theme colors in styles.css are now `--*-rgb` variables so looks can swap them.
 
 ## Backlog / ideas raised
 

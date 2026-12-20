@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseSaveFile, toSaveFile } from '../lib/character';
+import { APP_LOOKS, useAppLook } from './appLook';
 import { Die, useDiceLook } from './dice/Dice';
 import { storageAvailable } from '../lib/storage';
 import type { Character } from '../lib/types';
@@ -16,6 +17,7 @@ export function Settings(props: {
   const [importText, setImportText] = useState('');
   const [message, setMessage] = useState('');
   const [look, setLook] = useDiceLook();
+  const [appLook, setAppLook] = useAppLook();
 
   const doImport = (text: string) => {
     try {
@@ -41,6 +43,19 @@ export function Settings(props: {
 
   return (
     <div className="page">
+      <section className="card">
+        <h3>Look</h3>
+        <div className="look-opts" role="radiogroup" aria-label="App look">
+          {APP_LOOKS.map((l) => (
+            <button key={l.id} type="button" role="radio" aria-checked={appLook === l.id} className={appLook === l.id ? 'look-opt on' : 'look-opt'} onClick={() => setAppLook(l.id)}>
+              <span className={`look-swatch ${l.id}`} aria-hidden><i /><i /><i /></span>
+              <b>{l.name}</b>
+              <small>{l.blurb}</small>
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section className="card">
         <h3>Dice</h3>
         <p className="hint">How rolls look when you tap a number on the sheet or roll in the dice drawer.</p>
