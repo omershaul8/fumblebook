@@ -377,3 +377,5 @@
 }
 :root[data-look='pages'] .contents.slip button.on span::before { content: '☞ '; }
 @keyframes slip-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* The page body fills the leaf, so short pages are swipeable all the way down */
+:root[data-look='pages'] .sheet > .tab-body { flex: 1 0 auto; }

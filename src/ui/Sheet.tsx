@@ -75,7 +75,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
 
   return (
     <DiceProvider c={c} edit={edit}>
-    <div className="sheet">
+    <div className="sheet" {...(pages ? swipe : {})}>
       {heroGone && !pages && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
       {pages && <RunningHead chapter={TABS[idx].name} onBack={onBack} tabs={TABS} tab={tab} onPick={turnTo} />}
       {/* Turning Pages: the name, seal, HP and AC are written on the first page only; no top bar anywhere. */}
@@ -83,7 +83,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
       <div ref={heroEnd} className="hero-end" />
       {pages ? (
         <>
-          <div key={tab} className={`tab-body turned ${turn > 0 ? 'fwd' : 'back'}`} role="tabpanel" {...swipe}><View {...props} /></div>
+          <div key={tab} className={`tab-body turned ${turn > 0 ? 'fwd' : 'back'}`} role="tabpanel"><View {...props} /></div>
           <PageTurner tabs={TABS} tab={tab} onPick={turnTo} />
         </>
       ) : (<>

@@ -99,7 +99,7 @@ export function useSwipe(onTurn: (dir: 1 | -1) => void) {
   return {
     onTouchStart: (e: TouchEvent) => {
       const el = e.target as HTMLElement;
-      if (el.closest('input, textarea, select, [data-noswipe]')) { start.current = null; return; }
+      if (el.closest('input, textarea, select, [data-noswipe], .scrim, .overlay, .popover, .contents, .slip-dim')) { start.current = null; return; }
       const p = e.touches[0];
       start.current = { x: p.clientX, y: p.clientY, t: Date.now() };
     },
