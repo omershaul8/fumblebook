@@ -553,3 +553,10 @@
 :root[data-look='pages'] .att-left { color: var(--muted); }
 :root[data-look='pages'] .att-slots.over .att-left { color: var(--accent); }
 :root[data-look='pages'] .att-mark { font: italic 15px var(--text); color: var(--accent); margin-right: 8px; transform: rotate(-4deg); display: inline-block; border-bottom: 1px solid rgb(142 27 18 / .5); }
+
+/* v1.66: the d20 is a wax seal at the right end of the page foot bar (Omer chose A), never over the text */
+:root[data-look='pages'] .page-turner .dice-fab {
+  position: absolute; right: 16px; left: auto; bottom: calc(8px + env(safe-area-inset-bottom));
+  width: 46px; height: 46px; box-shadow: 0 2px 4px rgb(40 10 0 / .45), inset 0 0 0 2px rgb(255 220 200 / .25);
+}
+:root[data-look='pages'] .page-turner .dice-fab svg { width: 26px; height: 26px; }

@@ -179,6 +179,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.65: UI audit fixes (Omer): on rules-made characters the Spells page shows the spellcasting ability and slot counts
   as read-only (from the class table; pips still mark use), hides empty slot levels and the pact row, and a character
   without spellcasting gets one line instead of the slot table. Blank sheets keep the editable fields.
+- v1.66: Turning Pages: the d20 button is a smaller wax seal at the right end of the ☜ folio ☞ bar (PageTurner `extra`
+  slot), so it no longer covers saves, Bag tick boxes or feature text (Omer chose A from `ui-redesign/fantasy/dice-button/`).
+  Midnight keeps its floating button.
 
 ## Backlog / ideas raised
 

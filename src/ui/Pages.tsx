@@ -1,4 +1,4 @@
-import { useRef, useState, type TouchEvent } from 'react';
+import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { TextInput } from './fields';
 import { currentLook } from './appLook';
 
@@ -69,7 +69,7 @@ export function RunningHead({ chapter, onBack, tabs, tab, onPick }: {
 }
 
 /** Foot of the page: turn back, the page number (tap for contents), turn forward. */
-export function PageTurner({ tabs, tab, onPick }: { tabs: { id: string; name: string }[]; tab: string; onPick: (id: string, dir: 1 | -1) => void }) {
+export function PageTurner({ tabs, tab, onPick, extra }: { tabs: { id: string; name: string }[]; tab: string; onPick: (id: string, dir: 1 | -1) => void; extra?: ReactNode }) {
   const [contents, setContents] = useState(false);
   const i = tabs.findIndex((t) => t.id === tab);
   const prev = tabs[i - 1];
@@ -89,6 +89,7 @@ export function PageTurner({ tabs, tab, onPick }: { tabs: { id: string; name: st
       <button type="button" className="turn" disabled={!prev} onClick={() => prev && onPick(prev.id, -1)} aria-label={prev ? `Previous page: ${prev.name}` : 'First page'}>☜</button>
       <button type="button" className="folio" onClick={() => setContents((v) => !v)} aria-expanded={contents} aria-label={`Page ${i + 1}: ${tabs[i]?.name}. Tap for contents.`}>— {roman(i)} —</button>
       <button type="button" className="turn" disabled={!next} onClick={() => next && onPick(next.id, 1)} aria-label={next ? `Next page: ${next.name}` : 'Last page'}>☞</button>
+      {extra}
     </nav>
   );
 }

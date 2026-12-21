@@ -84,7 +84,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
       {pages ? (
         <>
           <div key={tab} className={`tab-body turned ${turn > 0 ? 'fwd' : 'back'}`} role="tabpanel"><View {...props} /></div>
-          <PageTurner tabs={TABS} tab={tab} onPick={turnTo} />
+          <PageTurner tabs={TABS} tab={tab} onPick={turnTo} extra={<DiceFab />} />
         </>
       ) : (<>
       <div className="tab-body" role="tabpanel"><View {...props} /></div>
@@ -100,7 +100,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
       {pad && <HpPad {...props} onClose={() => setPad(false)} />}
       {resting && <RestSheet c={c} replace={onChange} onClose={() => setResting(false)} />}
       {portrait && <PortraitSheet c={c} edit={edit} onClose={() => setPortrait(false)} />}
-      <DiceFab />
+      {!pages && <DiceFab />}
     </div>
     </DiceProvider>
   );
