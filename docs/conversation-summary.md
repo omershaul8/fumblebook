@@ -136,6 +136,8 @@ artifact build, Pages workflow, version = commit count).
   page foot (sheet is a full-height flex column); digits from EB Garamond subset (IM Fell's 1 looks like I);
   alignment pass (coins in one row, attack columns, red tick boxes, file button); header buttons wrap; tapping the
   page name top right opens a Contents slip (Omer chose A from mockups in `ui-redesign/fantasy/quick-nav/`).
+- v1.45: check boxes are hand-drawn ink boxes with a red quill tick; This turn has no boxes, used actions are
+  crossed out (Omer chose A + C from mockups in `ui-redesign/fantasy/checkboxes/`).
 
 ## Backlog / ideas raised
 

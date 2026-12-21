@@ -328,7 +328,21 @@
 :root[data-look='pages'] .attack-top .tohit { min-width: 44px; text-align: center; flex: none; }
 :root[data-look='pages'] .attack-top .dmg { width: 128px; text-align: right; flex: none; }
 /* Ink-coloured tick boxes instead of the phone's blue ones */
-:root[data-look='pages'] input[type='checkbox'], :root[data-look='pages'] input[type='radio'] { accent-color: var(--accent); width: 18px; height: 18px; vertical-align: middle; margin: 0 6px 0 0; }
+:root[data-look='pages'] input[type='radio'] { accent-color: var(--accent); width: 18px; height: 18px; vertical-align: middle; margin: 0 6px 0 0; }
+/* Check boxes: a hand-drawn box that gets a red quill tick (Omer chose A) */
+:root[data-look='pages'] input[type='checkbox'] {
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; cursor: pointer; vertical-align: middle;
+  width: 22px; height: 22px; margin: 0 8px 0 0; background: transparent;
+  border: 1.6px solid rgb(var(--line-rgb) / .7); border-radius: 3px 5px 2px 6px; filter: url(#ink-rough);
+}
+:root[data-look='pages'] input[type='checkbox']:checked::after {
+  content: '✓'; position: absolute; left: 1px; top: -12px; font: 700 30px/1 'IM Fell English', serif; color: var(--accent); transform: rotate(-8deg);
+}
+:root[data-look='pages'] input[type='checkbox']:disabled { opacity: .4; }
+/* This turn: no boxes; a used action is crossed out (Omer chose C for this one) */
+:root[data-look='pages'] .turn-econ input[type='checkbox'] { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+:root[data-look='pages'] .turn-econ label { font-size: 19px; cursor: pointer; }
+:root[data-look='pages'] .turn-econ label:has(input:checked) { text-decoration: line-through 2px var(--accent); color: rgb(var(--line-rgb) / .5); }
 :root[data-look='pages'] label:has(> input[type='checkbox']) { display: inline-flex; align-items: center; }
 /* Exhaustion − / + read the same (no grey bubble on one of them) */
 :root[data-look='pages'] .chip.exh button, :root[data-look='pages'] .chip.exh button:is(:hover, :focus, :active, :disabled) { background: transparent; box-shadow: none; border: 0; color: var(--accent); }
