@@ -66,9 +66,9 @@ export function PageTurner({ tabs, tab, onPick }: { tabs: { id: string; name: st
           ))}
         </div>
       )}
-      <button type="button" className="turn" disabled={!prev} onClick={() => prev && onPick(prev.id, -1)} aria-label={prev ? `Previous page: ${prev.name}` : 'First page'}>☜</button>
+      <button type="button" className="turn" disabled={!prev} onClick={() => prev && onPick(prev.id, -1)} aria-label={prev ? `Previous page: ${prev.name}` : 'First page'}>{prev && <><span className="arr">‹</span><span className="pg">{prev.name}</span></>}</button>
       <button type="button" className="folio" onClick={() => setContents((v) => !v)} aria-expanded={contents} aria-label={`Page ${i + 1}: ${tabs[i]?.name}. Tap for contents.`}>— {roman(i)} —</button>
-      <button type="button" className="turn" disabled={!next} onClick={() => next && onPick(next.id, 1)} aria-label={next ? `Next page: ${next.name}` : 'Last page'}>☞</button>
+      <button type="button" className="turn" disabled={!next} onClick={() => next && onPick(next.id, 1)} aria-label={next ? `Next page: ${next.name}` : 'Last page'}>{next && <><span className="pg">{next.name}</span><span className="arr">›</span></>}</button>
     </nav>
   );
 }
