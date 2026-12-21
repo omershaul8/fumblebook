@@ -81,7 +81,7 @@ export function CharacterList(props: {
         <li key={c.id} className={`tome tone-${avatarTone(c.id)}${isLatest ? ' latest' : ''}`} style={{ ['--tilt' as string]: `${[-3, 4, -2, 3, -4, 2][i % 6]}deg` }}>
           <button type="button" className="tome-open" onClick={() => onOpen(c.id)} aria-label={`Open ${c.name || 'Unnamed'}`}>
             <span className="tome-crest">{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
-            <span className="tome-name">{c.name || 'Unnamed'}</span>
+            <span className="tome-name" style={{ fontSize: tomeNameSize(c.name || 'Unnamed') }}>{c.name || 'Unnamed'}</span>
             <span className="tome-sub">{[c.species, classSummary(c)].filter(Boolean).join(' · ')}</span>
             <span className="tome-corner tl" aria-hidden /><span className="tome-corner bl" aria-hidden /><span className="tome-corner tr" aria-hidden /><span className="tome-corner br" aria-hidden />
             {isLatest && <span className="tome-ribbon" aria-hidden />}
@@ -114,8 +114,8 @@ export function CharacterList(props: {
           {sorted.map(tome)}
           <li className="tome blank-tome" style={{ ['--tilt' as string]: '3deg' }}>
             <button type="button" className="tome-open" onClick={props.onCreate}>
-              <span className="tome-blank-text">{props.draftName ? <>continue<br />{props.draftName}</> : <>a blank<br />tome</>}</span>
-              <span className="tome-begin">✒ {props.draftName ? 'Continue' : 'Begin anew'}</span>
+              <span className="tome-blank-text">{props.draftName ? <>an unfinished<br />hero{props.draftName !== 'Unnamed' && <><br /><i>{props.draftName}</i></>}</> : <>a new<br />hero</>}</span>
+              <span className="tome-begin">✒ {props.draftName ? 'Keep writing' : 'Begin anew'}</span>
             </button>
           </li>
         </ul>
@@ -143,4 +143,10 @@ export function CharacterList(props: {
       {blank}
     </div>
   );
+}
+
+/** Shrink a tome title so its longest word fits on one line. */
+function tomeNameSize(name: string): string {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
+  return longest > 12 ? '14px' : longest > 10 ? '16px' : longest > 8 ? '17.5px' : '19px';
 }

@@ -147,6 +147,8 @@ artifact build, Pages workflow, version = commit count).
   ⋯ menu (Duplicate/Delete), blank tome = create. Midnight list unchanged.
 - v1.50: tomes on the table have no HP seal; they look like real books (worn leather grain per class colour,
   gold-tooled frame, brass corners, visible page block, silk ribbon on last played, blank tome = cream quire).
+- v1.51: tome titles shrink so a long name never breaks mid-word; the blank tome reads "a new hero / Begin anew" or
+  "an unfinished hero / Keep writing" for a creator draft. Realism options A/B/C in `ui-redesign/fantasy/table/real/`.
 
 ## Backlog / ideas raised
 
