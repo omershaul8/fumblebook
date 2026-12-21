@@ -72,7 +72,7 @@ export function CombatTab({ c, edit }: TabProps) {
       </Section>
 
       <Section title="This turn" actions={<button type="button" className="ghost" onClick={() => edit((d) => { d.turn = { action: false, bonus: false, reaction: false, movement: false }; })}>New turn</button>}>
-        <div className="row wrap">
+        <div className="row wrap turn-econ">
           <Check label="Action" checked={c.turn.action} onChange={(v) => edit((d) => { d.turn.action = v; })} />
           <Check label="Bonus action" checked={c.turn.bonus} onChange={(v) => edit((d) => { d.turn.bonus = v; })} />
           <Check label="Reaction" checked={c.turn.reaction} onChange={(v) => edit((d) => { d.turn.reaction = v; })} />

@@ -54,7 +54,7 @@ export function AlliesTab({ c, edit }: TabProps) {
       )}
       <section className="card">
         <div className="card-head">
-          <h2>Allies</h2>
+          <h3>Allies</h3>
           <button type="button" className="chip add" onClick={() => setAdding(true)}>+ Follower</button>
         </div>
         {list.length === 0 && <p className="hint">Familiars, mounts, companions, summons and hirelings live here. Tap + Follower to add one from a spell, any SRD creature, or make your own.</p>}

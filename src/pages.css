@@ -28,9 +28,9 @@
   --line-rgb: 43 26 12; --hi-rgb: 255 250 235;
   --line: rgb(43 26 12 / .22);
   --line-strong: rgb(43 26 12 / .4);
-  --round: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  --text: 'IM Fell English', Garamond, Georgia, serif;
-  --num: 'IM Fell DW Pica', 'IM Fell English', Georgia, serif;
+  --round: 'EB Garamond', 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  --text: 'EB Garamond', 'IM Fell English', Garamond, Georgia, serif;
+  --num: 'EB Garamond', 'IM Fell DW Pica', 'IM Fell English', Georgia, serif;
   --initial: UnifrakturMaguntia, 'Old English Text MT', serif;
   --parchment:
     radial-gradient(circle at 86% 92%, rgb(120 70 20 / .14), transparent 16%),
@@ -318,3 +318,27 @@
 :root[data-look='pages'] .running-head + .minibar { margin: 0 0 10px; position: sticky; top: 0; }
 :root[data-look='pages'] .running-head + .minibar .back { display: none; }
 :root[data-look='pages'] .name-view { overflow-wrap: anywhere; }
+
+/* ---- Alignment pass (v1.41) ---- */
+/* Coins: all five on one line */
+:root[data-look='pages'] .coins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+:root[data-look='pages'] .coins .coin-tile { min-width: 0; padding-left: 2px; padding-right: 2px; }
+/* Attacks: to-hit and damage sit in fixed columns so they line up weapon to weapon */
+:root[data-look='pages'] .attack-top > :first-child { flex: 1; min-width: 0; }
+:root[data-look='pages'] .attack-top .tohit { min-width: 44px; text-align: center; flex: none; }
+:root[data-look='pages'] .attack-top .dmg { width: 128px; text-align: right; flex: none; }
+/* Ink-coloured tick boxes instead of the phone's blue ones */
+:root[data-look='pages'] input[type='checkbox'], :root[data-look='pages'] input[type='radio'] { accent-color: var(--accent); width: 18px; height: 18px; vertical-align: middle; margin: 0 6px 0 0; }
+:root[data-look='pages'] label:has(> input[type='checkbox']) { display: inline-flex; align-items: center; }
+/* Exhaustion − / + read the same (no grey bubble on one of them) */
+:root[data-look='pages'] .chip.exh button, :root[data-look='pages'] .chip.exh button:is(:hover, :focus, :active, :disabled) { background: transparent; box-shadow: none; border: 0; color: var(--accent); }
+/* Spellcasting: ability picker lines up with the DC / attack tiles */
+:root[data-look='pages'] .row.wrap:has(> .stat) { align-items: flex-end; }
+/* File picker in Settings › Restore written like the other buttons */
+:root[data-look='pages'] input[type='file'] { font: italic 16px var(--text); color: var(--muted); max-width: 100%; }
+:root[data-look='pages'] input[type='file']::file-selector-button {
+  font: 400 16px var(--round); color: var(--accent); background: transparent; border: 1.5px solid var(--accent);
+  border-radius: 12px; padding: 5px 14px; margin-right: 10px; cursor: pointer;
+}
+/* This turn: two neat columns of tick boxes */
+:root[data-look='pages'] .turn-econ { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
