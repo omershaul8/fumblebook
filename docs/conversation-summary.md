@@ -145,6 +145,8 @@ artifact build, Pages workflow, version = commit count).
   `ui-redesign/fantasy/table/`, with his own photo as background: `src/assets/table.jpg`, 780 px, embedded by
   build-artifact). Tome colour from `avatarTone`, portrait or initial in the crest, HP seal, ribbon on last played,
   ⋯ menu (Duplicate/Delete), blank tome = create. Midnight list unchanged.
+- v1.50: tomes on the table have no HP seal; they look like real books (worn leather grain per class colour,
+  gold-tooled frame, brass corners, visible page block, silk ribbon on last played, blank tome = cream quire).
 
 ## Backlog / ideas raised
 

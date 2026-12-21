@@ -83,7 +83,7 @@ export function CharacterList(props: {
             <span className="tome-crest">{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
             <span className="tome-name">{c.name || 'Unnamed'}</span>
             <span className="tome-sub">{[c.species, classSummary(c)].filter(Boolean).join(' · ')}</span>
-            <span className={hpFraction(c) <= 0.25 ? 'tome-seal low' : 'tome-seal'} aria-label={`HP ${c.hp.current} of ${c.hp.max}`}>{c.hp.current}</span>
+            <span className="tome-corner tl" aria-hidden /><span className="tome-corner bl" aria-hidden /><span className="tome-corner tr" aria-hidden /><span className="tome-corner br" aria-hidden />
             {isLatest && <span className="tome-ribbon" aria-hidden />}
           </button>
           <button type="button" className="tome-more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}>⋯</button>
