@@ -166,6 +166,8 @@ artifact build, Pages workflow, version = commit count).
   looked like a D) on the splash and the tomes-page header; red P kept.
 - v1.59: tome crest/portrait sits inside the pressed inner frame; bigger gold name (24 px, shrinks for long words) and
   subtitle; "Or start from a blank sheet" is a parchment button with a quill.
+- v1.60: class line keeps each class with its level (non-breaking space), so "Warlock 1" never splits across lines
+  (sheet header and tomes).
 
 ## Backlog / ideas raised
 

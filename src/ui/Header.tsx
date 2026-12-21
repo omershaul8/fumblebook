@@ -33,7 +33,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           <button type="button" className="back" onClick={onBack}>‹ Characters</button>
           <NameField value={c.name} onChange={(v) => edit((d) => { d.name = v; })} />
           <div className="sub">
-            {[c.species, classSummary(c)].filter(Boolean).join(' · ')}
+            {[c.species, classSummary(c).replace(/ (\d)/g, '\u00a0$1')].filter(Boolean).join(' · ')}
             <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>
           </div>
           <div className="lv-btns">

@@ -83,7 +83,7 @@ export function CharacterList(props: {
           <button type="button" className="tome-open" onClick={() => onOpen(c.id)} aria-label={`Open ${c.name || 'Unnamed'}`}>
             <span className="tome-crest">{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
             <span className="tome-name" style={{ fontSize: tomeNameSize(c.name || 'Unnamed') }}>{c.name || 'Unnamed'}</span>
-            <span className="tome-sub">{[c.species, classSummary(c)].filter(Boolean).join(' · ')}</span>
+            <span className="tome-sub">{[c.species, classSummary(c).replace(/ (\d)/g, '\u00a0$1')].filter(Boolean).join(' · ')}</span>
             {isLatest && <span className="tome-ribbon" aria-hidden />}
           </button>
           <button type="button" className="tome-more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}>⋯</button>
