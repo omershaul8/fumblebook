@@ -33,16 +33,18 @@ export function Wizard(props: {
   return (
     <div className="page wizard">
       <div className="wiz-head">
-        <div className="row">
-          <button type="button" className="ghost" onClick={onCancel} title="Your choices are kept">‹ Characters</button>
+        <div className="row wiz-top">
+          <button type="button" className="ghost wiz-back" onClick={onCancel} title="Your choices are kept">‹ Characters</button>
           <h2 className="grow">New character <span className={`badge ed${d.edition}`}>{d.edition}</span></h2>
-          {confirmDiscard ? (
-            <span className="row small">Discard?
-              <button type="button" className="danger" onClick={props.onDiscard}>Discard</button>
-              <button type="button" className="ghost" onClick={() => setConfirmDiscard(false)}>Keep</button>
-            </span>
-          ) : <button type="button" className="ghost small" onClick={() => setConfirmDiscard(true)}>Discard</button>}
+          {!confirmDiscard && <button type="button" className="ghost small" onClick={() => setConfirmDiscard(true)}>Discard</button>}
         </div>
+        {confirmDiscard && (
+          <div className="row small wiz-discard">
+            <span className="grow">Discard this character?</span>
+            <button type="button" className="danger" onClick={props.onDiscard}>Discard</button>
+            <button type="button" className="ghost" onClick={() => setConfirmDiscard(false)}>Keep</button>
+          </div>
+        )}
         <ol className="stepper">
           {list.map((s, i) => {
             const done = stepIssues(d, s).length === 0;

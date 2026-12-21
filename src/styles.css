@@ -689,3 +689,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-line)
 * { -webkit-tap-highlight-color: transparent; }
 :is(button, summary, label, select, a, [role='button'], [role='tab'], [role='menuitem']):not(:disabled) { transition: transform .09s ease-out, opacity .09s ease-out; }
 :is(button, summary, a, [role='button'], [role='tab'], [role='menuitem']):not(:disabled):active { transform: scale(.94); opacity: .8; }
+.wiz-top { flex-wrap: nowrap; gap: 8px; }
+.wiz-top .wiz-back { white-space: nowrap; flex: none; }
+.wiz-top h2 { min-width: 0; white-space: nowrap; font-size: clamp(15px, 4.6vw, 19px); }
+.wiz-discard { align-items: center; gap: 8px; margin-top: 6px; }

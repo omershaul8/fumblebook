@@ -524,3 +524,6 @@
 }
 :root[data-look='pages'] .tome-crest { border: 0; box-shadow: inset 0 3px 5px rgb(0 0 0 / .6), inset 0 -1px 0 rgb(255 230 200 / .15), 0 0 0 4px rgb(0 0 0 / .18), 0 1px 0 4px rgb(255 230 200 / .08); background: rgb(0 0 0 / .18); }
 :root[data-look='pages'] .tome-crest .avatar.photo { filter: sepia(.25) contrast(.95); opacity: .92; }
+:root[data-look='pages'] .wiz-top h2 { font-size: clamp(15px, 4.6vw, 18px); text-align: center; }
+:root[data-look='pages'] .wiz-top .wiz-back { padding-left: 4px; padding-right: 4px; }
+:root[data-look='pages'] .wiz-discard > span { font: italic 16px var(--text); color: var(--ink); }

@@ -153,6 +153,8 @@ artifact build, Pages workflow, version = commit count).
   (`src/assets/leather.jpg`, made by `ui-redesign/fantasy/table/real/leather.py`, soft-light over the tone colour via
   `--leather-tex`), spine hinge groove, worn padded edges, pressed frame and crest, gold-foil title, page edges at the side;
   brass corners removed.
+- v1.53: creator header no longer overlaps: back button and title stay on one line, and Discard's confirm
+  ("Discard this character? Discard / Keep") opens on its own row under it.
 
 ## Backlog / ideas raised
 
