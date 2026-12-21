@@ -336,7 +336,7 @@
   border: 1.6px solid rgb(var(--line-rgb) / .7); border-radius: 3px 5px 2px 6px; filter: url(#ink-rough);
 }
 :root[data-look='pages'] input[type='checkbox']:checked::after {
-  content: '✓'; position: absolute; left: 1px; top: -12px; font: 700 30px/1 'IM Fell English', serif; color: var(--accent); transform: rotate(-8deg);
+  content: '✓'; position: absolute; left: 50%; top: 50%; font: 700 21px/1 'IM Fell English', serif; color: var(--accent); transform: translate(-46%, -54%) rotate(-8deg);
 }
 :root[data-look='pages'] input[type='checkbox']:disabled { opacity: .4; }
 /* This turn: no boxes; a used action is crossed out (Omer chose C for this one) */

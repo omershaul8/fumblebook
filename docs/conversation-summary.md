@@ -170,6 +170,7 @@ artifact build, Pages workflow, version = commit count).
   (sheet header and tomes).
 - v1.61: pinch and double-tap zoom turned off (Omer): viewport `maximum-scale=1, user-scalable=no` plus
   `touch-action: pan-x pan-y` on html/body.
+- v1.62: the red quill tick sits inside its ink box (centred, 21 px) instead of spilling out the top.
 
 ## Backlog / ideas raised
 
