@@ -89,7 +89,7 @@ export function ItemCard(props: {
         <div className="row wrap item-controls">
           <label className="small">Quantity <NumInput value={item.qty} min={0} width={48} label="Quantity" onChange={(v) => onChange((it) => { it.qty = v; })} /></label>
           <Check label="Equipped" checked={item.equipped} onChange={props.onEquip} />
-          <Check label="Attuned" checked={item.attuned} onChange={(v) => { if (!v || !props.attunedFull) onChange((it) => { it.attuned = v; }); }} />
+          {(item.requiresAttunement || item.attuned) && <Check label="Attuned" checked={item.attuned} onChange={(v) => { if (!v || !props.attunedFull) onChange((it) => { it.attuned = v; }); }} />}
         </div>
         {armor && c.locked && <p className="hint">Equipping this changes your AC.</p>}
         <label className="area"><span>Notes</span>
