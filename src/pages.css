@@ -560,3 +560,5 @@
   width: 46px; height: 46px; box-shadow: 0 2px 4px rgb(40 10 0 / .45), inset 0 0 0 2px rgb(255 220 200 / .25);
 }
 :root[data-look='pages'] .page-turner .dice-fab svg { width: 26px; height: 26px; }
+/* v1.67: keep the ☜ folio ☞ group clear of the seal: centre it in the space left of the seal */
+:root[data-look='pages'] .page-turner:has(.dice-fab) { padding-right: 80px; padding-left: 8px; gap: 16px; }

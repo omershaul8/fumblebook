@@ -182,6 +182,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.66: Turning Pages: the d20 button is a smaller wax seal at the right end of the ☜ folio ☞ bar (PageTurner `extra`
   slot), so it no longer covers saves, Bag tick boxes or feature text (Omer chose A from `ui-redesign/fantasy/dice-button/`).
   Midnight keeps its floating button.
+- v1.67: the ☜ folio ☞ group is centred in the space left of the seal (padding-right 80 px, gap 16 px), so the right
+  hand no longer crowds the d20.
 
 ## Backlog / ideas raised
 
