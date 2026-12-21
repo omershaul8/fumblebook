@@ -168,6 +168,8 @@ artifact build, Pages workflow, version = commit count).
   subtitle; "Or start from a blank sheet" is a parchment button with a quill.
 - v1.60: class line keeps each class with its level (non-breaking space), so "Warlock 1" never splits across lines
   (sheet header and tomes).
+- v1.61: pinch and double-tap zoom turned off (Omer): viewport `maximum-scale=1, user-scalable=no` plus
+  `touch-action: pan-x pan-y` on html/body.
 
 ## Backlog / ideas raised
 

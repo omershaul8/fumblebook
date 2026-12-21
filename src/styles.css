@@ -709,3 +709,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-line)
 @keyframes splash-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes splash-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .splash, .splash * { animation: none !important; } }
+
+/* No pinch / double-tap zoom (v1.61, Omer): browsers that ignore user-scalable=no still honour touch-action. */
+html, body { touch-action: pan-x pan-y; }
