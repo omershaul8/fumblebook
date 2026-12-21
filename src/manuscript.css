@@ -185,3 +185,10 @@
 :root[data-look='manuscript'] .lv-btn { background: var(--gold-leaf); border-color: var(--gold); color: #2b1a08; }
 :root[data-look='manuscript'] .rest-btn { color: var(--cha); border-color: rgb(var(--cha-rgb) / .5); background: rgb(var(--cha-rgb) / .08); }
 :root[data-look='manuscript'] .rest-btn:hover:not(:disabled) { background: rgb(var(--cha-rgb) / .16); }
+
+/* Creator / level-up pick headings: readable size, count badge stays on one line */
+:root[data-look='manuscript'] .pick-head > b { font: 700 16px/1.25 var(--text); }
+:root[data-look='manuscript'] .count { font: 600 13px/1.5 var(--text); border-radius: 4px; padding: 0 8px; border-color: rgb(var(--gold-rgb) / .5); }
+:root[data-look='manuscript'] .count.done { border-color: var(--good); color: var(--good); }
+:root[data-look='manuscript'] .count, :root[data-look='manuscript'] .wiz-foot { font-variant-numeric: lining-nums; }
+:root[data-look='manuscript'] .wiz-foot button.primary { white-space: nowrap; font-size: 14px; letter-spacing: .04em; padding-left: 14px; padding-right: 14px; }
