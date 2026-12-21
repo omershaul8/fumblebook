@@ -2,12 +2,15 @@ import { newId } from '../../lib/character';
 import type { Recharge } from '../../lib/types';
 import { NumInput, Pips, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
+import { CharacterSection } from './Abilities';
 
 const RECHARGE: Record<Recharge, string> = { short: 'Short rest', long: 'Long rest', dawn: 'Dawn' };
 
 export function FeaturesTab({ c, edit }: TabProps) {
-  if (c.locked) return <LockedFeatures c={c} edit={edit} />;
+  if (c.locked) return <><CharacterSection c={c} edit={edit} /><LockedFeatures c={c} edit={edit} /></>;
   return (
+    <>
+    <CharacterSection c={c} edit={edit} />
     <Section title="Features and traits" actions={<button type="button" className="add" onClick={() => edit((d) => { d.features.push({ id: newId(), name: 'New feature', source: '', description: '', usesMax: 0, usesUsed: 0, recharge: 'long' }); })}>+ Feature</button>}>
       {c.features.length === 0 && <p className="hint">Add class, species and background features and feats. Give limited ones a number of uses.</p>}
       {c.features.map((f, i) => (
@@ -32,6 +35,7 @@ export function FeaturesTab({ c, edit }: TabProps) {
         </div>
       ))}
     </Section>
+    </>
   );
 }
 

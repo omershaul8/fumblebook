@@ -379,3 +379,6 @@
 @keyframes slip-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 /* The page body fills the leaf, so short pages are swipeable all the way down */
 :root[data-look='pages'] .sheet > .tab-body { flex: 1 0 auto; }
+/* Level up and Rest fit on one line on a normal phone */
+:root[data-look='pages'] .lv-btns { gap: 6px; }
+:root[data-look='pages'] :is(.lv-btn, .rest-btn) { padding: 5px 10px; }

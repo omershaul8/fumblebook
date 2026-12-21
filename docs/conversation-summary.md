@@ -137,7 +137,9 @@ artifact build, Pages workflow, version = commit count).
   alignment pass (coins in one row, attack columns, red tick boxes, file button); header buttons wrap; tapping the
   page name top right opens a Contents slip (Omer chose A from mockups in `ui-redesign/fantasy/quick-nav/`).
 - v1.45: check boxes are hand-drawn ink boxes with a red quill tick; This turn has no boxes, used actions are
-  crossed out (Omer chose A + C from mockups in `ui-redesign/fantasy/checkboxes/`).
+  crossed out (Omer chose A + C from mockups in `ui-redesign/fantasy/checkboxes/`). v1.46: swipe anywhere on the page.
+- v1.47: the Character section (rules, species, background, class) moved from Abilities to the top of Features
+  (`CharacterSection` in `tabs/Abilities.tsx`, used by `tabs/Features.tsx`), in both looks.
 
 ## Backlog / ideas raised
 

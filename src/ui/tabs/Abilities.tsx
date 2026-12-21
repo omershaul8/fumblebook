@@ -54,48 +54,6 @@ export function AbilitiesTab({ c, edit }: TabProps) {
   const { roll } = useDice();
   return (
     <>
-      {locked ? (
-        <Section title="Character">
-          <dl className="facts">
-            <dt>Rules</dt><dd>D&amp;D 5e {c.edition}</dd>
-            <dt>{c.edition === '2014' ? 'Race' : 'Species'}</dt><dd>{c.species}</dd>
-            <dt>Background</dt><dd>{c.background}</dd>
-            <dt>Class</dt><dd>{c.classes.map((k) => `${k.name} ${k.level} (d${k.hitDie})`).join(' / ')}</dd>
-          </dl>
-          <p className="hint">Set by the creator and Level up (the gold button at the top).</p>
-        </Section>
-      ) : (
-      <Section title="Character">
-        <div className="grid2">
-          <label className="field"><span>Rules</span>
-            <select value={c.edition} onChange={(e) => edit((d) => { d.edition = e.target.value as '2014' | '2024'; })}>
-              <option value="2024">D&amp;D 5e 2024</option>
-              <option value="2014">D&amp;D 5e 2014</option>
-            </select>
-          </label>
-          <label className="field"><span>Species</span><TextInput value={c.species} onChange={(v) => edit((d) => { d.species = v; })} label="Species" /></label>
-          <label className="field"><span>Background</span><TextInput value={c.background} onChange={(v) => edit((d) => { d.background = v; })} label="Background" /></label>
-        </div>
-        <table className="list">
-          <thead><tr><th>Class</th><th>Level</th><th>Hit die</th><th /></tr></thead>
-          <tbody>
-            {c.classes.map((k, i) => (
-              <tr key={i}>
-                <td><TextInput value={k.name} onChange={(v) => edit((d) => { d.classes[i].name = v; })} label="Class" /></td>
-                <td><NumInput value={k.level} min={1} max={20} width={44} label="Level" onChange={(v) => edit((d) => { d.classes[i].level = v; })} /></td>
-                <td>
-                  <select value={k.hitDie} aria-label="Hit die" onChange={(e) => edit((d) => { d.classes[i].hitDie = Number(e.target.value); })}>
-                    {[6, 8, 10, 12].map((h) => <option key={h} value={h}>d{h}</option>)}
-                  </select>
-                </td>
-                <td>{c.classes.length > 1 && <button type="button" className="mini" aria-label="Remove class" onClick={() => edit((d) => { d.classes.splice(i, 1); })}>×</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <button type="button" className="add" onClick={() => edit((d) => { d.classes.push({ name: '', level: 1, hitDie: 8, hitDiceUsed: 0 }); })}>+ Multiclass</button>
-      </Section>
-      )}
 
       <Section title="Ability scores">
         <div className="abilities">
@@ -182,4 +140,50 @@ export function AbilitiesTab({ c, edit }: TabProps) {
       )}
     </>
   );
+}
+
+/** Rules, species, background and class. Lives on the Features page. */
+export function CharacterSection({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
+    return c.locked ? (
+        <Section title="Character">
+          <dl className="facts">
+            <dt>Rules</dt><dd>D&amp;D 5e {c.edition}</dd>
+            <dt>{c.edition === '2014' ? 'Race' : 'Species'}</dt><dd>{c.species}</dd>
+            <dt>Background</dt><dd>{c.background}</dd>
+            <dt>Class</dt><dd>{c.classes.map((k) => `${k.name} ${k.level} (d${k.hitDie})`).join(' / ')}</dd>
+          </dl>
+          <p className="hint">Set by the creator and by Level up.</p>
+        </Section>
+      ) : (
+      <Section title="Character">
+        <div className="grid2">
+          <label className="field"><span>Rules</span>
+            <select value={c.edition} onChange={(e) => edit((d) => { d.edition = e.target.value as '2014' | '2024'; })}>
+              <option value="2024">D&amp;D 5e 2024</option>
+              <option value="2014">D&amp;D 5e 2014</option>
+            </select>
+          </label>
+          <label className="field"><span>Species</span><TextInput value={c.species} onChange={(v) => edit((d) => { d.species = v; })} label="Species" /></label>
+          <label className="field"><span>Background</span><TextInput value={c.background} onChange={(v) => edit((d) => { d.background = v; })} label="Background" /></label>
+        </div>
+        <table className="list">
+          <thead><tr><th>Class</th><th>Level</th><th>Hit die</th><th /></tr></thead>
+          <tbody>
+            {c.classes.map((k, i) => (
+              <tr key={i}>
+                <td><TextInput value={k.name} onChange={(v) => edit((d) => { d.classes[i].name = v; })} label="Class" /></td>
+                <td><NumInput value={k.level} min={1} max={20} width={44} label="Level" onChange={(v) => edit((d) => { d.classes[i].level = v; })} /></td>
+                <td>
+                  <select value={k.hitDie} aria-label="Hit die" onChange={(e) => edit((d) => { d.classes[i].hitDie = Number(e.target.value); })}>
+                    {[6, 8, 10, 12].map((h) => <option key={h} value={h}>d{h}</option>)}
+                  </select>
+                </td>
+                <td>{c.classes.length > 1 && <button type="button" className="mini" aria-label="Remove class" onClick={() => edit((d) => { d.classes.splice(i, 1); })}>×</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <button type="button" className="add" onClick={() => edit((d) => { d.classes.push({ name: '', level: 1, hitDie: 8, hitDiceUsed: 0 }); })}>+ Multiclass</button>
+      </Section>
+      );
 }
