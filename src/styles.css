@@ -700,8 +700,8 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-line)
 .splash::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 30% at 50% 30%, rgb(255 245 220 / .35), transparent 70%), linear-gradient(transparent 70%, rgb(0 0 0 / .45)); }
 .splash > * { position: absolute; z-index: 1; left: 0; right: 0; text-align: center; }
 .splash-title { top: 24%; animation: splash-rise 1.2s ease-out; }
-.splash-name { font: 400 clamp(40px, 13vw, 60px)/1 'IM Fell English', Georgia, serif; color: #fff6e2; text-shadow: 0 0 18px rgb(255 214 140 / .9), 0 2px 3px rgb(80 40 10 / .6); }
-.splash-name b { font: 400 1.42em/.8 UnifrakturMaguntia, serif; color: #b3261a; text-shadow: 0 0 14px rgb(255 200 140 / .8), 0 2px 2px rgb(60 10 0 / .5); }
+.splash-name { font: 600 clamp(42px, 14vw, 62px)/1 'Grenze Gotisch', 'IM Fell English', Georgia, serif; color: #fff6e2; text-shadow: 0 0 18px rgb(255 214 140 / .9), 0 2px 3px rgb(80 40 10 / .6); }
+.splash-name b { font: inherit; color: #b3261a; text-shadow: 0 0 14px rgb(255 200 140 / .8), 0 2px 2px rgb(60 10 0 / .5); }
 .splash-rule { width: 150px; height: 1px; margin: 10px auto 0; background: linear-gradient(90deg, transparent, #f6d98a, transparent); }
 .splash-sub { margin-top: 8px; font: italic 18px 'IM Fell English', Georgia, serif; color: #fff3d8; text-shadow: 0 1px 6px rgb(90 50 20 / .9); }
 .splash-tap { bottom: calc(42px + env(safe-area-inset-bottom)); font: italic 17px 'IM Fell English', Georgia, serif; letter-spacing: .06em; color: #ffe9b8; text-shadow: 0 1px 6px #000; animation: splash-pulse 1.6s ease-in-out infinite; }

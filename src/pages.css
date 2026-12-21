@@ -527,3 +527,7 @@
 :root[data-look='pages'] .wiz-top h2 { font-size: clamp(15px, 4.6vw, 18px); text-align: center; }
 :root[data-look='pages'] .wiz-top .wiz-back { padding-left: 4px; padding-right: 4px; }
 :root[data-look='pages'] .wiz-discard > span { font: italic 16px var(--text); color: var(--ink); }
+/* App title in Grenze Gotisch (v1.58, Omer's pick from ui-redesign/fantasy/splash/title-fonts.png) */
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { font: 600 40px/1.1 'Grenze Gotisch', var(--text); }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1::first-letter { font: inherit; color: #c0301f; }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1 small { font: italic 14px var(--text); }
