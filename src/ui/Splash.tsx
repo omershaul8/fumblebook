@@ -14,7 +14,7 @@ export function Splash() {
   return (
     <div className={`splash${phase === 'fade' ? ' fade' : ''}`} style={{ backgroundImage: `url(${splashJpg})` }} onClick={() => setPhase('fade')} role="presentation">
       <div className="splash-title">
-        <div className="splash-name"><b>F</b>umblebook</div>
+        <div className="splash-name"><b>P</b>alimpsest</div>
         <div className="splash-rule" />
         <div className="splash-sub">a tome of heroes</div>
       </div>

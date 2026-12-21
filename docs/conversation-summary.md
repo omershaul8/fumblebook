@@ -160,6 +160,8 @@ artifact build, Pages workflow, version = commit count).
   heroes", pulsing "tap to open the tome", version.
 - v1.55: splash appears at once (no fade-in), so the character list no longer flashes before it.
 - v1.56: new table photo from Omer (clear middle, dice and papers round the edges) for `src/assets/table.jpg`.
+- v1.57: app renamed to **Palimpsest** (Omer): page title, header, splash, artifact title text, backup file name
+  `palimpsest-backup-…json`. Repo, storage keys and the backup format's `app: 'fumblebook'` stay unchanged so old data loads.
 
 ## Backlog / ideas raised
 

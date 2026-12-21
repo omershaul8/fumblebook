@@ -93,7 +93,7 @@ export function App() {
       {shown !== 'sheet' && shown !== 'create' && (
         <header className="topbar">
           {shown === 'settings' && <button type="button" className="back" onClick={() => go('characters')}>‹ Characters</button>}
-          <h1>{shown === 'settings' ? 'Settings' : 'Fumblebook'} <small>v{APP_VERSION}</small></h1>
+          <h1>{shown === 'settings' ? 'Settings' : 'Palimpsest'} <small>v{APP_VERSION}</small></h1>
           {shown !== 'settings' && <button type="button" className="icon-btn" onClick={() => go('settings')} aria-label="Settings"><Icon name="gear" /></button>}
         </header>
       )}
