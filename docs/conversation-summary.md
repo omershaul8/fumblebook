@@ -139,7 +139,12 @@ artifact build, Pages workflow, version = commit count).
 - v1.45: check boxes are hand-drawn ink boxes with a red quill tick; This turn has no boxes, used actions are
   crossed out (Omer chose A + C from mockups in `ui-redesign/fantasy/checkboxes/`). v1.46: swipe anywhere on the page.
 - v1.47: the Character section (rules, species, background, class) moved from Abilities to the top of Features
-  (`CharacterSection` in `tabs/Abilities.tsx`, used by `tabs/Features.tsx`), in both looks.
+  (`CharacterSection` in `tabs/Abilities.tsx`, used by `tabs/Features.tsx`), in both looks. v1.48: no browser tap
+  highlight; presses sink + ink blot.
+- v1.49: Turning Pages character list = tomes on a wooden table (Omer chose tabletop option A from mockups in
+  `ui-redesign/fantasy/table/`, with his own photo as background: `src/assets/table.jpg`, 780 px, embedded by
+  build-artifact). Tome colour from `avatarTone`, portrait or initial in the crest, HP seal, ribbon on last played,
+  ⋯ menu (Duplicate/Delete), blank tome = create. Midnight list unchanged.
 
 ## Backlog / ideas raised
 

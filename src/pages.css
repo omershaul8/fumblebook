@@ -394,3 +394,61 @@
 :root[data-look='pages'] :is(button.chapter, .page-turner button, .contents button, .prof-row, .item-name, .chip, .add, button.link, .lv-btn, .rest-btn):not(:disabled):active {
   background-image: radial-gradient(closest-side, rgb(var(--accent-rgb) / .22), rgb(var(--accent-rgb) / .08) 60%, transparent) !important;
 }
+
+/* ---- Character list: tomes lying on a wooden table (Omer's photo + option A) ---- */
+:root[data-look='pages'] .app:has(.tomes-page) { background: none; box-shadow: none; }
+:root[data-look='pages'] .table-bg { position: fixed; inset: 0; z-index: -1; background-size: cover; background-position: center top; }
+:root[data-look='pages'] .table-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / .05), rgb(0 0 0 / .45)); }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar { background: none; border: 0; box-shadow: none; justify-content: center; position: relative; }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { color: #f3dfb0; text-shadow: 0 2px 8px rgb(0 0 0 / .85); }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1 small { color: #e6cf9a; }
+:root[data-look='pages'] .app:has(.tomes-page) .topbar .icon-btn { position: absolute; right: 14px; color: #f3dfb0; background: rgb(30 15 5 / .45); border-radius: 50%; }
+:root[data-look='pages'] .tomes-page { padding: 4px 18px 30px; }
+:root[data-look='pages'] .table-hint { text-align: center; font: italic 15px var(--text); color: #f3dfb0; text-shadow: 0 1px 4px #000; margin: 0 0 14px; }
+:root[data-look='pages'] .tomes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 26px 18px; }
+:root[data-look='pages'] .tome { position: relative; transform: rotate(var(--tilt, 0deg)); }
+:root[data-look='pages'] .tome-open, :root[data-look='pages'] .tome-open:is(:hover, :focus, :active) {
+  position: relative; width: 100%; aspect-ratio: 3 / 4; display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 4px; padding: 18px 12px 14px 18px; border: 0; border-radius: 4px 10px 10px 4px; text-align: center; color: #f1d48a;
+  background: var(--leather, linear-gradient(135deg, #2f5a3c, #16301f));
+  box-shadow: 6px 9px 14px rgb(0 0 0 / .6), inset 10px 0 10px -4px rgb(0 0 0 / .45), inset 0 0 0 6px rgb(0 0 0 / .08);
+  background-image: none;
+}
+:root[data-look='pages'] .tome-open { background: var(--leather) !important; }
+:root[data-look='pages'] .tome-open::before { content: ''; position: absolute; inset: 8px 8px 8px 14px; border: 1.5px solid rgb(217 176 79 / .75); border-radius: 3px; pointer-events: none; }
+:root[data-look='pages'] .tome-open::after { content: ''; position: absolute; right: -6px; top: 6px; bottom: 6px; width: 6px; background: repeating-linear-gradient(#efe2c2 0 2px, #d4c19a 2px 3px); border-radius: 0 3px 3px 0; }
+:root[data-look='pages'] .tome.tone-str { --leather: linear-gradient(135deg, #7a2a1e, #3e1208); }
+:root[data-look='pages'] .tome.tone-dex { --leather: linear-gradient(135deg, #2f5a3c, #16301f); }
+:root[data-look='pages'] .tome.tone-con { --leather: linear-gradient(135deg, #7a5420, #3e2a0c); }
+:root[data-look='pages'] .tome.tone-int { --leather: linear-gradient(135deg, #2e4c75, #152640); }
+:root[data-look='pages'] .tome.tone-wis { --leather: linear-gradient(135deg, #24605a, #0f2f2b); }
+:root[data-look='pages'] .tome.tone-cha { --leather: linear-gradient(135deg, #5d4a86, #2a1f4a); }
+:root[data-look='pages'] .tome-crest {
+  width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none; margin-bottom: 4px;
+  border: 3px solid #b08a3a; background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .15), rgb(0 0 0 / .35));
+  font: 34px var(--initial); color: #f3d9a0;
+}
+:root[data-look='pages'] .tome-crest .avatar.photo { width: 100%; height: 100%; border-radius: 50%; border: 0; }
+:root[data-look='pages'] .tome-name { font: 19px/1.05 var(--text); color: #f1d48a; overflow-wrap: anywhere; }
+:root[data-look='pages'] .tome-sub { font: italic 13px/1.15 var(--text); color: #e3c991; }
+:root[data-look='pages'] .tome-seal {
+  margin-top: auto; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font: 16px var(--num); color: #ffe3d0;
+  background: radial-gradient(circle at 38% 32%, #e0503c, #a3261a 50%, #5a0f08); box-shadow: 0 2px 4px rgb(0 0 0 / .55);
+}
+:root[data-look='pages'] .tome-seal.low { animation: none; box-shadow: 0 0 0 2px #ffb4a0, 0 2px 4px rgb(0 0 0 / .55); }
+:root[data-look='pages'] .tome-ribbon { position: absolute; bottom: -24px; right: 34px; width: 16px; height: 36px; background: #c9a24a; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+:root[data-look='pages'] .tome-more, :root[data-look='pages'] .tome-more:is(:hover, :focus, :active) {
+  position: absolute; top: 10px; right: 12px; z-index: 2; background: transparent; border: 0; box-shadow: none; color: #f1d48a; font-size: 20px; padding: 0 6px;
+}
+:root[data-look='pages'] .tome-actions { position: absolute; left: -4px; right: -4px; top: 100%; z-index: 4; margin-top: 6px; background: var(--parchment); border-radius: 6px; padding: 6px; box-shadow: 0 8px 18px rgb(0 0 0 / .55); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+:root[data-look='pages'] .blank-tome .tome-open { --leather: linear-gradient(135deg, #f3e8cc, #d8c49a); color: #6e5236; justify-content: center; }
+:root[data-look='pages'] .blank-tome .tome-open::before { border-color: rgb(142 27 18 / .4); }
+:root[data-look='pages'] .tome-blank-text { font: italic 20px/1.15 var(--text); color: #6e5236; }
+:root[data-look='pages'] .tome-begin { font: 15px var(--round); color: var(--accent); margin-top: 12px; }
+:root[data-look='pages'] .tomes-page .blank { margin-top: 26px; }
+:root[data-look='pages'] .tomes-page .blank summary { color: #f3dfb0; text-shadow: 0 1px 4px #000; text-align: center; }
+:root[data-look='pages'] .tomes-page .blank[open] .row { background: var(--parchment); border-radius: 6px; padding: 8px; }
+:root[data-look='pages'] .tome:has(.tome-actions) { z-index: 5; }
+:root[data-look='pages'] .tome-actions button { font: 16px var(--round); color: var(--accent); background: transparent; border: 1.5px solid var(--accent); border-radius: 12px; padding: 4px 12px; }
+:root[data-look='pages'] .tome-actions .grow { flex-basis: 100%; text-align: center; font: italic 15px var(--text); color: var(--ink); }
+:root[data-look='pages'] .tome-actions button.danger { background: var(--accent); color: #fff3df; }

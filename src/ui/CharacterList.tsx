@@ -5,6 +5,8 @@ import { avatarTone, hpFraction } from '../lib/hpPad';
 import { classSummary } from '../lib/rules';
 import { Icon } from './icons';
 import type { Character, Edition } from '../lib/types';
+import { currentLook } from './appLook';
+import tableJpg from '../assets/table.jpg';
 
 export function CharacterList(props: {
   characters: Character[];
@@ -58,6 +60,70 @@ export function CharacterList(props: {
   };
 
   const [latest, ...rest] = sorted;
+  const blank = (
+      <details className="blank">
+        <summary>Or start from a blank sheet</summary>
+        <div className="row">
+          <select value={edition} aria-label="Rules for the blank sheet" onChange={(e) => setEdition(e.target.value as Edition)}>
+            <option value="2024">5e 2024 rules</option>
+            <option value="2014">5e 2014 rules</option>
+          </select>
+          <button type="button" onClick={() => props.onBlank(newCharacter(edition))}>Blank sheet</button>
+        </div>
+      </details>
+  );
+
+  // Turning Pages: the heroes are tomes lying on a wooden table.
+  if (currentLook() === 'pages') {
+    const tome = (c: Character, i: number) => {
+      const isLatest = c === latest;
+      return (
+        <li key={c.id} className={`tome tone-${avatarTone(c.id)}${isLatest ? ' latest' : ''}`} style={{ ['--tilt' as string]: `${[-3, 4, -2, 3, -4, 2][i % 6]}deg` }}>
+          <button type="button" className="tome-open" onClick={() => onOpen(c.id)} aria-label={`Open ${c.name || 'Unnamed'}`}>
+            <span className="tome-crest">{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
+            <span className="tome-name">{c.name || 'Unnamed'}</span>
+            <span className="tome-sub">{[c.species, classSummary(c)].filter(Boolean).join(' · ')}</span>
+            <span className={hpFraction(c) <= 0.25 ? 'tome-seal low' : 'tome-seal'} aria-label={`HP ${c.hp.current} of ${c.hp.max}`}>{c.hp.current}</span>
+            {isLatest && <span className="tome-ribbon" aria-hidden />}
+          </button>
+          <button type="button" className="tome-more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}>⋯</button>
+          {menu === c.id && (
+            <div className="char-actions tome-actions">
+              {confirmDelete === c.id ? (
+                <>
+                  <span className="grow">Delete {c.name || 'this character'}?</span>
+                  <button type="button" className="danger" onClick={() => { onSave(characters.filter((x) => x.id !== c.id)); setConfirmDelete(null); setMenu(null); }}>Delete</button>
+                  <button type="button" className="ghost" onClick={() => setConfirmDelete(null)}>Cancel</button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="ghost" onClick={() => { onSave([...characters, { ...structuredClone(c), id: newId(), name: `${c.name} (copy)`, updatedAt: Date.now() }]); setMenu(null); }}>Duplicate</button>
+                  <button type="button" className="ghost" onClick={() => setConfirmDelete(c.id)}>Delete</button>
+                </>
+              )}
+            </div>
+          )}
+        </li>
+      );
+    };
+    return (
+      <div className="page tomes-page">
+        <div className="table-bg" style={{ backgroundImage: `url(${tableJpg})` }} aria-hidden />
+        <p className="table-hint">{latest ? <>Last opened: {latest.name || 'Unnamed'} · tap a tome to open it</> : 'No heroes yet. Begin a new tome.'}</p>
+        <ul className="tomes">
+          {sorted.map(tome)}
+          <li className="tome blank-tome" style={{ ['--tilt' as string]: '3deg' }}>
+            <button type="button" className="tome-open" onClick={props.onCreate}>
+              <span className="tome-blank-text">{props.draftName ? <>continue<br />{props.draftName}</> : <>a blank<br />tome</>}</span>
+              <span className="tome-begin">✒ {props.draftName ? 'Continue' : 'Begin anew'}</span>
+            </button>
+          </li>
+        </ul>
+        {blank}
+      </div>
+    );
+  }
+
   return (
     <div className="page">
       {sorted.length === 0 && <p className="empty">No characters yet. Create one to get started.</p>}
@@ -74,16 +140,7 @@ export function CharacterList(props: {
         </>
       )}
       <button type="button" className="primary big-cta" onClick={props.onCreate}>{props.draftName ? `Continue creating ${props.draftName}` : '+ Create a character'}</button>
-      <details className="blank">
-        <summary>Or start from a blank sheet</summary>
-        <div className="row">
-          <select value={edition} aria-label="Rules for the blank sheet" onChange={(e) => setEdition(e.target.value as Edition)}>
-            <option value="2024">5e 2024 rules</option>
-            <option value="2014">5e 2014 rules</option>
-          </select>
-          <button type="button" onClick={() => props.onBlank(newCharacter(edition))}>Blank sheet</button>
-        </div>
-      </details>
+      {blank}
     </div>
   );
 }
