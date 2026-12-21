@@ -297,3 +297,11 @@
 :root[data-look='pages'] :is(.coin-tile, .coin-in).ep :is(span, small) { color: #2f5d86; }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).gp :is(span, small) { color: var(--gold); }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).pp :is(span, small) { color: #6a3d8a; }
+
+/* With a portrait the seal is just the photo in a plain circle (the thin red HP line stays around it) */
+:root[data-look='pages'] .ring.photo::before,
+:root[data-look='pages'] .ring.photo > span::before { display: none; }
+:root[data-look='pages'] .ring.photo > .portrait-img {
+  width: 104px; height: 104px; border-radius: 50%; background: none; box-shadow: none; text-shadow: none;
+}
+:root[data-look='pages'] .ring.photo.temp > .portrait-img { box-shadow: 0 0 0 3px rgb(35 64 106 / .5); }
