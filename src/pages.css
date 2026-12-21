@@ -129,26 +129,21 @@
 }
 :root[data-look='pages'] .running-head .back { font: 400 15px var(--round); color: var(--accent); }
 :root[data-look='pages'] .hero .back { display: none; }
-:root[data-look='pages'] .sheet { padding-bottom: 0; }
+:root[data-look='pages'] .sheet { padding-bottom: 0; display: flex; flex-direction: column; min-height: calc(100vh - 20px); min-height: calc(100dvh - 20px); }
+/* Short pages: the page number stays at the foot of the page, not under the last line */
 :root[data-look='pages'] .page-turner {
-  position: sticky; bottom: 0; z-index: 7; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  margin: 14px 0 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); min-height: 52px; border-radius: 0 0 10px 4px;
-  background: var(--parchment); background-attachment: local;
-  border-top: 3px double rgb(var(--accent-rgb) / .55); box-shadow: 0 -6px 12px -6px rgb(70 35 8 / .35);
+  position: sticky; bottom: 0; z-index: 7; display: flex; justify-content: center; align-items: center; gap: 22px;
+  margin-top: auto; padding: 22px 0 calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(rgb(var(--bg-rgb) / 0), rgb(var(--bg-rgb)) 50%);
+  border-radius: 0 0 10px 4px;
 }
 :root[data-look='pages'] .page-turner :is(.turn, .folio),
 :root[data-look='pages'] .page-turner :is(.turn, .folio):is(:hover, :focus, :focus-visible, :active, :disabled) {
   background: transparent; box-shadow: none; outline: none; border: 0; -webkit-tap-highlight-color: transparent;
 }
-:root[data-look='pages'] .page-turner .turn {
-  display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 8px; min-width: 0;
-  font: italic 17px var(--text); color: var(--accent);
-}
-:root[data-look='pages'] .page-turner .turn:first-of-type { justify-self: start; }
-:root[data-look='pages'] .page-turner .turn:last-of-type { justify-self: end; }
-:root[data-look='pages'] .page-turner .turn .arr { font: 400 30px/1 var(--text); margin-top: -4px; }
-:root[data-look='pages'] .page-turner .turn .pg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:root[data-look='pages'] .page-turner .folio { font: italic 21px var(--num); color: var(--ink); padding: 4px 12px; min-height: 40px; }
+:root[data-look='pages'] .page-turner .turn { font-size: 30px; line-height: 1; padding: 4px 12px; min-height: 40px; color: rgb(var(--line-rgb) / .75); }
+:root[data-look='pages'] .page-turner .turn:disabled { opacity: .25; }
+:root[data-look='pages'] .page-turner .folio { font: italic 21px var(--num); color: rgb(var(--line-rgb) / .8); padding: 4px 12px; min-height: 40px; }
 :root[data-look='pages'] .contents {
   position: absolute; bottom: calc(100% - 6px); left: 50%; transform: translateX(-50%); width: min(280px, 86vw);
   background: var(--parchment); border: 1px solid rgb(var(--line-rgb) / .4); border-radius: 6px; padding: 10px 14px;
