@@ -684,3 +684,8 @@ button.stat { font: inherit; color: inherit; }
 .rest-warn { background: rgb(var(--bad-rgb) / .1); border: 1px solid rgb(var(--bad-rgb) / .45); color: var(--bad-ink); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
 button.link { background: none; border: 0; padding: 0; color: var(--accent-line); text-decoration: underline; font: inherit; }
 .gold-btn { background: var(--gold) !important; border-color: var(--gold) !important; color: #2a2000 !important; }
+
+/* No browser tap highlight (the blue square on Android); presses get our own feedback instead */
+* { -webkit-tap-highlight-color: transparent; }
+:is(button, summary, label, select, a, [role='button'], [role='tab'], [role='menuitem']):not(:disabled) { transition: transform .09s ease-out, opacity .09s ease-out; }
+:is(button, summary, a, [role='button'], [role='tab'], [role='menuitem']):not(:disabled):active { transform: scale(.94); opacity: .8; }

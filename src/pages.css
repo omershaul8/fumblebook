@@ -382,3 +382,15 @@
 /* Level up and Rest fit on one line on a normal phone */
 :root[data-look='pages'] .lv-btns { gap: 6px; }
 :root[data-look='pages'] :is(.lv-btn, .rest-btn) { padding: 5px 10px; }
+
+/* Press feedback: the tapped thing sinks a little and an ink blot spreads under it */
+:root[data-look='pages'] :is(input, select, textarea):focus { outline: none; }
+:root[data-look='pages'] :is(input, textarea):focus { box-shadow: 0 2px 0 -0.5px var(--accent); }
+:root[data-look='pages'] button:focus-visible { outline: 1.5px dashed rgb(var(--accent-rgb) / .7); outline-offset: 2px; }
+:root[data-look='pages'] :is(button, summary, [role='button'], [role='menuitem']):not(:disabled):active {
+  transform: scale(.94); opacity: 1; color: var(--accent);
+  text-shadow: 0 0 .5px var(--accent);
+}
+:root[data-look='pages'] :is(button.chapter, .page-turner button, .contents button, .prof-row, .item-name, .chip, .add, button.link, .lv-btn, .rest-btn):not(:disabled):active {
+  background-image: radial-gradient(closest-side, rgb(var(--accent-rgb) / .22), rgb(var(--accent-rgb) / .08) 60%, transparent) !important;
+}
