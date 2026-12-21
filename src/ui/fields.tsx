@@ -32,13 +32,14 @@ export function NumInput(props: {
   );
 }
 
-export function TextInput(props: { value: string; onChange: (s: string) => void; label?: string; placeholder?: string; className?: string }) {
+export function TextInput(props: { value: string; onChange: (s: string) => void; label?: string; placeholder?: string; className?: string; autoFocus?: boolean }) {
   return (
     <input
       className={`text ${props.className ?? ''}`}
       aria-label={props.label}
       placeholder={props.placeholder ?? props.label}
       value={props.value}
+      autoFocus={props.autoFocus}
       onChange={(e) => props.onChange(e.target.value)}
     />
   );

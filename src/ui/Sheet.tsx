@@ -14,6 +14,8 @@ import { InventoryTab } from './tabs/Inventory';
 import { NotesTab } from './tabs/Notes';
 import { SpellsTab } from './tabs/Spells';
 import type { Edit, TabProps } from './types';
+import { currentLook } from './appLook';
+import { PageTurner, RunningHead, useSwipe } from './Pages';
 
 const TABS: { id: string; name: string; icon: IconName; View: (p: TabProps) => JSX.Element }[] = [
   { id: 'abilities', name: 'Abilities', icon: 'shield', View: AbilitiesTab },
@@ -55,6 +57,18 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
     if (heroGone) heroEnd.current?.scrollIntoView({ block: 'start' });
   };
 
+  // Turning Pages look: no tab bar; you turn the page (swipe, arrows, or the contents under the page number).
+  const pages = currentLook() === 'pages';
+  const [turn, setTurn] = useState<1 | -1>(1);
+  const turnTo = (id: string, dir: 1 | -1) => {
+    if (id === tab) return;
+    setTurn(dir);
+    setTab(id);
+    window.scrollTo?.({ top: 0 });
+  };
+  const idx = TABS.findIndex((t) => t.id === tab);
+  const swipe = useSwipe((dir) => { const t = TABS[idx + dir]; if (t) turnTo(t.id, dir); });
+
   if (leveling) {
     return <LevelUp c={c} onCancel={() => setLeveling(false)} onDone={(next) => { onChange(next); setLeveling(false); window.scrollTo?.(0, 0); }} />;
   }
@@ -63,8 +77,15 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
     <DiceProvider c={c} edit={edit}>
     <div className="sheet">
       {heroGone && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
+      {pages && <RunningHead chapter={TABS[idx].name} onBack={onBack} />}
       <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} onPortrait={() => setPortrait(true)} onRest={() => setResting(true)} />
       <div ref={heroEnd} className="hero-end" />
+      {pages ? (
+        <>
+          <div key={tab} className={`tab-body turned ${turn > 0 ? 'fwd' : 'back'}`} role="tabpanel" {...swipe}><View {...props} /></div>
+          <PageTurner tabs={TABS} tab={tab} onPick={turnTo} />
+        </>
+      ) : (<>
       <div className="tab-body" role="tabpanel"><View {...props} /></div>
       <nav className="tabbar" role="tablist">
         {TABS.map((t) => (
@@ -74,6 +95,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
           </button>
         ))}
       </nav>
+      </>)}
       {pad && <HpPad {...props} onClose={() => setPad(false)} />}
       {resting && <RestSheet c={c} replace={onChange} onClose={() => setResting(false)} />}
       {portrait && <PortraitSheet c={c} edit={edit} onClose={() => setPortrait(false)} />}

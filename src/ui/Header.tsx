@@ -6,7 +6,8 @@ import {
 import { RollButton, useDice } from './dice/Dice';
 import { canLevelUp, undoLevelUp } from '../lib/levelup';
 import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
-import { NumInput, Pips, TextInput } from './fields';
+import { NumInput, Pips } from './fields';
+import { NameField } from './Pages';
 import { Icon } from './icons';
 import { PortraitImg } from './Portrait';
 import { healthStage } from '../lib/portrait';
@@ -30,7 +31,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
       <div className="hero-top">
         <div className="hero-id">
           <button type="button" className="back" onClick={onBack}>‹ Characters</button>
-          <TextInput className="name" value={c.name} onChange={(v) => edit((d) => { d.name = v; })} label="Name" />
+          <NameField value={c.name} onChange={(v) => edit((d) => { d.name = v; })} />
           <div className="sub">
             {[c.species, classSummary(c)].filter(Boolean).join(' · ')}
             <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>

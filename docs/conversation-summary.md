@@ -122,11 +122,14 @@ artifact build, Pages workflow, version = commit count).
   (dead can't rest; long rest needs ≥1 HP), spendHitDie (roll + CON, min 0, heals at once; Undo in the sheet; logged),
   diceChargeItems/regainItem (items regaining "1d6+1" get a Roll button), shortRestLines/longRestLines (preview of what
   comes back). longRest also heals followers to full. "Hit dice and rests" section removed from the Combat tab.
-- Scribe look (2026-12-20/21): Omer asked for a fantasy "scribes" redesign keeping the round HP; three image mockups +
-  Canva versions in project files `ui-redesign/scribe/`; Omer asked to see "Illuminated Manuscript" built. Added as a
-  switchable look (Settings › Look: Manuscript / Midnight, `src/ui/appLook.ts`, localStorage `fumblebook.look.v1`,
-  default Manuscript) in `src/manuscript.css` (parchment, Cinzel + Cormorant Garamond + UnifrakturMaguntia initials,
-  wax-seal HP ring, ribbon-bookmark tab bar). Theme colors in styles.css are now `--*-rgb` variables so looks can swap them.
+- v1.32–1.33: Manuscript look (replaced in v1.34) and a creator pick-heading fix.
+- v1.34: "Turning Pages" look (Omer chose layout 6 + variant A "Scribe's Hand" from mockups in project files
+  `ui-redesign/fantasy/`). Settings › Look switches Turning Pages / Midnight (`src/ui/appLook.ts`, localStorage
+  `fumblebook.look.v1`, default pages; old 'manuscript' value migrates). `src/pages.css`: parchment leaf on dark
+  leather, IM Fell fonts, red-ink rubrics, hand-drawn boxes (SVG filter `#ink-rough` from `InkFilters`), wax-seal HP,
+  stats as circled numbers, dotted-leader skills. `src/ui/Pages.tsx`: NameField (illuminated initial, tap to edit),
+  RunningHead, PageTurner (☜ folio ☞ + Contents menu), useSwipe (swipe to turn). In pages look the Sheet shows the
+  page turner instead of the bottom tab bar; Midnight unchanged.
 
 ## Backlog / ideas raised
 

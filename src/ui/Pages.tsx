@@ -1,0 +1,96 @@
+import { useRef, useState, type TouchEvent } from 'react';
+import { TextInput } from './fields';
+import { currentLook } from './appLook';
+
+/**
+ * Pieces used by the Turning Pages look: hand-drawn ink filters, the illuminated name,
+ * the running head and the page turner at the foot of each page.
+ */
+
+/** SVG filters that make CSS borders look hand-drawn (used from pages.css as url(#ink-rough)). */
+export function InkFilters() {
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden focusable="false">
+      <filter id="ink-rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="3" /><feDisplacementMap in="SourceGraphic" scale="3" /></filter>
+      <filter id="ink-rough2"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="9" /><feDisplacementMap in="SourceGraphic" scale="2.2" /></filter>
+    </svg>
+  );
+}
+
+/** The character's name. In Turning Pages it is written with an illuminated first letter; tap to edit. */
+export function NameField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  if (currentLook() !== 'pages' || editing || !value.trim()) {
+    return (
+      <span onBlur={() => setEditing(false)} className="name-wrap">
+        <TextInput className="name" value={value} onChange={onChange} label="Name" autoFocus={editing} />
+      </span>
+    );
+  }
+  const name = value.trim();
+  return (
+    <button type="button" className="name-view" onClick={() => setEditing(true)} aria-label={`Name: ${name}. Tap to edit.`}>
+      <span className="initial" aria-hidden>{name[0]}</span>{name.slice(1)}
+    </button>
+  );
+}
+
+const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+export const roman = (n: number) => ROMAN[n] ?? String(n + 1);
+
+/** Running head at the top of the page: back to the shelf on the left, the chapter on the right. */
+export function RunningHead({ chapter, onBack }: { chapter: string; onBack: () => void }) {
+  return (
+    <div className="running-head">
+      <button type="button" className="back" onClick={onBack}>‹ the shelf</button>
+      <span>{chapter}</span>
+    </div>
+  );
+}
+
+/** Foot of the page: turn back, the page number (tap for contents), turn forward. */
+export function PageTurner({ tabs, tab, onPick }: { tabs: { id: string; name: string }[]; tab: string; onPick: (id: string, dir: 1 | -1) => void }) {
+  const [contents, setContents] = useState(false);
+  const i = tabs.findIndex((t) => t.id === tab);
+  const prev = tabs[i - 1];
+  const next = tabs[i + 1];
+  return (
+    <nav className="page-turner" aria-label="Pages">
+      {contents && (
+        <div className="contents" role="menu">
+          <b>Contents</b>
+          {tabs.map((t, k) => (
+            <button key={t.id} type="button" role="menuitem" className={t.id === tab ? 'on' : ''} onClick={() => { setContents(false); onPick(t.id, k < i ? -1 : 1); }}>
+              <span>{t.name}</span><i /><em>{roman(k)}</em>
+            </button>
+          ))}
+        </div>
+      )}
+      <button type="button" className="turn" disabled={!prev} onClick={() => prev && onPick(prev.id, -1)} aria-label={prev ? `Previous page: ${prev.name}` : 'First page'}>☜</button>
+      <button type="button" className="folio" onClick={() => setContents((v) => !v)} aria-expanded={contents} aria-label={`Page ${i + 1}: ${tabs[i]?.name}. Tap for contents.`}>— {roman(i)} —</button>
+      <button type="button" className="turn" disabled={!next} onClick={() => next && onPick(next.id, 1)} aria-label={next ? `Next page: ${next.name}` : 'Last page'}>☞</button>
+    </nav>
+  );
+}
+
+/** Horizontal swipe on the page body turns the page. Ignores mostly-vertical drags and drags that start on inputs. */
+export function useSwipe(onTurn: (dir: 1 | -1) => void) {
+  const start = useRef<{ x: number; y: number; t: number } | null>(null);
+  return {
+    onTouchStart: (e: TouchEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.closest('input, textarea, select, [data-noswipe]')) { start.current = null; return; }
+      const p = e.touches[0];
+      start.current = { x: p.clientX, y: p.clientY, t: Date.now() };
+    },
+    onTouchEnd: (e: TouchEvent) => {
+      const s = start.current;
+      start.current = null;
+      if (!s) return;
+      const p = e.changedTouches[0];
+      const dx = p.clientX - s.x;
+      const dy = p.clientY - s.y;
+      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8 && Date.now() - s.t < 700) onTurn(dx < 0 ? 1 : -1);
+    },
+  };
+}
