@@ -202,7 +202,6 @@
 :root[data-look='pages'] .pill b::before { border-color: var(--accent); border-radius: 50%; }
 :root[data-look='pages'] .pill input { width: 44px; border-bottom: 1.5px dotted var(--accent); }
 :root[data-look='pages'] button.pill.on { background: transparent; }
-:root[data-look='pages'] button.pill.on small { text-decoration: underline wavy rgb(var(--accent-rgb) / .6); }
 
 /* Status: underlined words */
 :root[data-look='pages'] .status { gap: 4px 14px; margin-top: 8px; align-items: baseline; }
@@ -210,7 +209,7 @@
 :root[data-look='pages'] .chip:hover:not(:disabled) { background: transparent; color: var(--ink); }
 :root[data-look='pages'] .chip.on,
 :root[data-look='pages'] .chip.gold.on,
-:root[data-look='pages'] .chip.cond { color: var(--ink); background: transparent; font-style: normal; text-decoration: underline wavy rgb(var(--accent-rgb) / .7); text-underline-offset: 4px; }
+:root[data-look='pages'] .chip.cond { color: var(--accent); background: transparent; font-style: normal; }
 :root[data-look='pages'] .chip.exh button { color: var(--accent); }
 :root[data-look='pages'] .chip.exh.on { color: var(--con); background: transparent; }
 :root[data-look='pages'] .lv-btn,
@@ -305,3 +304,6 @@
   width: 104px; height: 104px; border-radius: 50%; background: none; box-shadow: none; text-shadow: none;
 }
 :root[data-look='pages'] .ring.photo.temp > .portrait-img { box-shadow: 0 0 0 3px rgb(35 64 106 / .5); }
+
+/* No wavy (spell-check looking) or dotted underlines: the inked circles already say "tap me" */
+:root[data-look='pages'] :is(button.pill, button.stat) b { text-decoration: none; }
