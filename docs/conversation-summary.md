@@ -159,6 +159,7 @@ artifact build, Pages workflow, version = commit count).
   `ui-redesign/fantasy/splash/`): `src/ui/Splash.tsx` in App, both looks, fades after ~2.2 s or on tap; title, "a tome of
   heroes", pulsing "tap to open the tome", version.
 - v1.55: splash appears at once (no fade-in), so the character list no longer flashes before it.
+- v1.56: new table photo from Omer (clear middle, dice and papers round the edges) for `src/assets/table.jpg`.
 
 ## Backlog / ideas raised
 
