@@ -187,6 +187,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.68: every page is exactly one screen tall unless its content is longer (Omer): `--app-h` is set from
   visualViewport/innerHeight in main.tsx and used for the leaf and sheet min-height (100vh on phones counted the hidden
   address bar, so short pages ran past the screen).
+- v1.69: Turning Pages: every page is the same size (Omer): the leaf (`.app` holding the sheet) and `.sheet` are exactly
+  one screen tall and longer pages scroll inside the leaf (`.sheet` is the scroll box; turning a page scrolls it to the top).
 
 ## Backlog / ideas raised
 

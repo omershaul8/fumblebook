@@ -60,11 +60,14 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
   // Turning Pages look: no tab bar; you turn the page (swipe, arrows, or the contents under the page number).
   const pages = currentLook() === 'pages';
   const [turn, setTurn] = useState<1 | -1>(1);
+  /** In the pages look the sheet is one screen tall and its writing scrolls inside it. */
+  const leaf = useRef<HTMLDivElement>(null);
   const turnTo = (id: string, dir: 1 | -1) => {
     if (id === tab) return;
     setTurn(dir);
     setTab(id);
     window.scrollTo?.({ top: 0 });
+    leaf.current?.scrollTo?.({ top: 0 });
   };
   const idx = TABS.findIndex((t) => t.id === tab);
   const swipe = useSwipe((dir) => { const t = TABS[idx + dir]; if (t) turnTo(t.id, dir); });
@@ -75,7 +78,7 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
 
   return (
     <DiceProvider c={c} edit={edit}>
-    <div className="sheet" {...(pages ? swipe : {})}>
+    <div className="sheet" ref={leaf} {...(pages ? swipe : {})}>
       {heroGone && !pages && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
       {pages && <RunningHead chapter={TABS[idx].name} onBack={onBack} tabs={TABS} tab={tab} onPick={turnTo} />}
       {/* Turning Pages: the name, seal, HP and AC are written on the first page only; no top bar anywhere. */}

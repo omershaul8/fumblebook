@@ -562,3 +562,7 @@
 :root[data-look='pages'] .page-turner .dice-fab svg { width: 26px; height: 26px; }
 /* v1.67: keep the ☜ folio ☞ group clear of the seal: centre it in the space left of the seal */
 :root[data-look='pages'] .page-turner:has(.dice-fab) { padding-right: 80px; padding-left: 8px; gap: 16px; }
+
+/* v1.69: every page is the same size, one screen tall; longer pages scroll inside the leaf (Omer) */
+:root[data-look='pages'] .app:has(> .sheet) { height: calc(var(--app-h, 100dvh) - 20px); min-height: 0; overflow: hidden; }
+:root[data-look='pages'] .sheet { height: calc(var(--app-h, 100dvh) - 20px); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
