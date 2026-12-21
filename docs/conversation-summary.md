@@ -176,6 +176,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.64: attunement on the Bag page (Omer chose C "written in ink" from `ui-redesign/fantasy/attunement/`): top line
   "Bound to N of 3 relics" + 3 ink boxes (✦ when used) + "— one bond left" (red "too many bonds!" over 3); attuned items
   get a red handwritten "attuned" next to the equip box. Midnight gets the same in its own colours.
+- v1.65: UI audit fixes (Omer): on rules-made characters the Spells page shows the spellcasting ability and slot counts
+  as read-only (from the class table; pips still mark use), hides empty slot levels and the pact row, and a character
+  without spellcasting gets one line instead of the slot table. Blank sheets keep the editable fields.
 
 ## Backlog / ideas raised
 

@@ -29,6 +29,9 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const dc = spellSaveDC(c);
   const atk = spellAttack(c);
   const sc = c.spellcasting;
+  const locked = !!c.locked;
+  const hasSlots = sc.slots.some((x) => x.max > 0) || sc.pact.max > 0;
+  const hasCasting = !!sc.ability || hasSlots;
   const levels = [...new Set(c.spells.map((s) => s.level))].sort((a, b) => a - b);
   return (
     <>
@@ -49,41 +52,64 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           )}
         </div>
       )}
+      {locked && !hasCasting && (
+        <Section title="Spellcasting">
+          <p className="hint">{c.name || 'This character'} has no spellcasting from class or feats. Spells from items or other sources can still be added below.</p>
+        </Section>
+      )}
+      {(!locked || hasCasting) && (
       <Section title="Spellcasting">
         <div className="row wrap">
-          <label className="field"><span>Ability</span>
-            <select value={sc.ability} onChange={(e) => edit((d) => { d.spellcasting.ability = e.target.value as Ability | ''; })}>
-              <option value="">None</option>
-              {ABILITIES.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-            </select>
-          </label>
+          {locked ? (
+            <div className="field"><span>Ability</span><b className="locked-val">{ABILITIES.find((a) => a.id === sc.ability)?.name ?? '–'}</b></div>
+          ) : (
+            <label className="field"><span>Ability</span>
+              <select value={sc.ability} onChange={(e) => edit((d) => { d.spellcasting.ability = e.target.value as Ability | ''; })}>
+                <option value="">None</option>
+                {ABILITIES.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </label>
+          )}
           <div className="stat"><span>Save DC</span><b>{dc ?? '–'}</b></div>
           {atk === null
             ? <div className="stat"><span>Attack</span><b>–</b></div>
             : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
         </div>
       </Section>
+      )}
 
+      {(!locked || hasSlots) && (
       <Section title="Spell slots">
-        <p className="hint">Set how many slots you have; tap a pip to mark it used.</p>
+        <p className="hint">{locked ? 'Set by your class and level. Tap a pip to mark a slot used.' : 'Set how many slots you have; tap a pip to mark it used.'}</p>
         <ul className="plain slots">
-          {sc.slots.map((s, i) => (
+          {sc.slots.map((s, i) => (locked && s.max === 0) ? null : (
             <li key={i} className="row">
               <span className="lvl">{LEVEL_NAME[i + 1]}</span>
-              <NumInput value={s.max} min={0} max={9} width={36} label={`${LEVEL_NAME[i + 1]} level slots`} onChange={(v) => edit((d) => { d.spellcasting.slots[i] = { max: v, used: Math.min(d.spellcasting.slots[i].used, v) }; })} />
+              {locked
+                ? <b className="slot-max" aria-label={`${LEVEL_NAME[i + 1]} level slots`}>{s.max}</b>
+                : <NumInput value={s.max} min={0} max={9} width={36} label={`${LEVEL_NAME[i + 1]} level slots`} onChange={(v) => edit((d) => { d.spellcasting.slots[i] = { max: v, used: Math.min(d.spellcasting.slots[i].used, v) }; })} />}
               <Pips count={s.max} filled={s.used} label={`${LEVEL_NAME[i + 1]} slot`} onChange={(v) => edit((d) => { d.spellcasting.slots[i].used = v; })} />
             </li>
           ))}
+          {(!locked || sc.pact.max > 0) && (
           <li className="row">
             <span className="lvl">Pact</span>
-            <NumInput value={sc.pact.max} min={0} max={4} width={36} label="Pact slots" onChange={(v) => edit((d) => { d.spellcasting.pact.max = v; d.spellcasting.pact.used = Math.min(d.spellcasting.pact.used, v); })} />
-            <small>level</small>
-            <NumInput value={sc.pact.level} min={1} max={5} width={36} label="Pact slot level" onChange={(v) => edit((d) => { d.spellcasting.pact.level = v; })} />
+            {locked ? (
+              <><b className="slot-max" aria-label="Pact slots">{sc.pact.max}</b><small>level</small><b className="slot-max" aria-label="Pact slot level">{sc.pact.level}</b></>
+            ) : (
+              <>
+                <NumInput value={sc.pact.max} min={0} max={4} width={36} label="Pact slots" onChange={(v) => edit((d) => { d.spellcasting.pact.max = v; d.spellcasting.pact.used = Math.min(d.spellcasting.pact.used, v); })} />
+                <small>level</small>
+                <NumInput value={sc.pact.level} min={1} max={5} width={36} label="Pact slot level" onChange={(v) => edit((d) => { d.spellcasting.pact.level = v; })} />
+              </>
+            )}
             <Pips count={sc.pact.max} filled={sc.pact.used} label="Pact slot" onChange={(v) => edit((d) => { d.spellcasting.pact.used = v; })} />
           </li>
+          )}
         </ul>
-        <p className="hint">Pact slots (Warlock) come back on a short rest.</p>
+        {(!locked || sc.pact.max > 0) && <p className="hint">Pact slots (Warlock) come back on a short rest.</p>}
       </Section>
+      )}
 
       <Section title="Spells" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Spell</button>}>
         {c.spells.length === 0 && <p className="hint">No spells yet.</p>}

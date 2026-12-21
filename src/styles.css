@@ -720,3 +720,7 @@ html, body { touch-action: pan-x pan-y; }
 .att-boxes i { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: 4px; font-style: normal; font-size: 11px; color: var(--gold, #facc15); }
 .att-slots.over .att-left { color: var(--rose, #f43f5e); }
 .att-mark { font-size: 12px; color: var(--gold, #facc15); margin-right: 6px; }
+
+/* v1.65: read-only spellcasting values on rules-made characters */
+.field .locked-val { display: block; padding: 6px 2px; font-size: 1.05rem; }
+.slots .slot-max { display: inline-block; min-width: 36px; text-align: center; }
