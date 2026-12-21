@@ -164,6 +164,8 @@ artifact build, Pages workflow, version = commit count).
   `palimpsest-backup-…json`. Repo, storage keys and the backup format's `app: 'fumblebook'` stay unchanged so old data loads.
 - v1.58: app title in Grenze Gotisch (Omer chose option 5 from `ui-redesign/fantasy/splash/title-fonts.png`; the blackletter P
   looked like a D) on the splash and the tomes-page header; red P kept.
+- v1.59: tome crest/portrait sits inside the pressed inner frame; bigger gold name (24 px, shrinks for long words) and
+  subtitle; "Or start from a blank sheet" is a parchment button with a quill.
 
 ## Backlog / ideas raised
 

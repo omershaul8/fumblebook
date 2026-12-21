@@ -148,5 +148,5 @@ export function CharacterList(props: {
 /** Shrink a tome title so its longest word fits on one line. */
 function tomeNameSize(name: string): string {
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
-  return longest > 12 ? '14px' : longest > 10 ? '16px' : longest > 8 ? '17.5px' : '19px';
+  return longest > 13 ? '17px' : longest > 11 ? '19px' : longest > 9 ? '21px' : '24px';
 }

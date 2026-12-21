@@ -531,3 +531,18 @@
 :root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { font: 600 40px/1.1 'Grenze Gotisch', var(--text); }
 :root[data-look='pages'] .app:has(.tomes-page) .topbar h1::first-letter { font: inherit; color: #c0301f; }
 :root[data-look='pages'] .app:has(.tomes-page) .topbar h1 small { font: italic 14px var(--text); }
+/* v1.59: portrait inside the pressed frame, bigger gold lettering, clearer blank-sheet option */
+:root[data-look='pages'] .tome:not(.blank-tome) .tome-open { padding: 30px 18px 22px 30px; gap: 6px; }
+:root[data-look='pages'] .tome:not(.blank-tome) .tome-crest { width: 58px; height: 58px; margin-bottom: 2px; }
+:root[data-look='pages'] .tome-name { line-height: 1.05; }
+:root[data-look='pages'] .tome-sub { font-size: 15.5px; }
+:root[data-look='pages'] .tome-more, :root[data-look='pages'] .tome-more:is(:hover, :focus, :active) { top: 16px; right: 18px; }
+:root[data-look='pages'] .tomes-page .blank { margin-top: 30px; text-align: center; }
+:root[data-look='pages'] .tomes-page .blank summary {
+  display: inline-block; list-style: none; padding: 9px 20px; text-shadow: none; text-align: center;
+  font: italic 18px var(--text); color: #5a3a1c; background: linear-gradient(#f3e6c6, #dcc79a);
+  border-radius: 3px; box-shadow: 0 4px 10px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(142 27 18 / .35), inset 0 0 0 4px transparent, inset 0 0 0 5px rgb(142 27 18 / .25);
+}
+:root[data-look='pages'] .tomes-page .blank summary::-webkit-details-marker { display: none; }
+:root[data-look='pages'] .tomes-page .blank summary::before { content: '✒ '; color: var(--accent); font-style: normal; }
+:root[data-look='pages'] .tomes-page .blank[open] summary { margin-bottom: 8px; }
