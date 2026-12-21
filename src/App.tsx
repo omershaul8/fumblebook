@@ -9,6 +9,7 @@ import { Settings } from './ui/Settings';
 import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 import { InkFilters } from './ui/Pages';
+import { Splash } from './ui/Splash';
 
 type Route = 'characters' | 'sheet' | 'settings' | 'create';
 const ROUTES: Route[] = ['characters', 'sheet', 'settings', 'create'];
@@ -88,6 +89,7 @@ export function App() {
   return (
     <div className="app">
       <InkFilters />
+      <Splash />
       {shown !== 'sheet' && shown !== 'create' && (
         <header className="topbar">
           {shown === 'settings' && <button type="button" className="back" onClick={() => go('characters')}>‹ Characters</button>}

@@ -1,0 +1,25 @@
+import { useEffect, useState } from 'react';
+import splashJpg from '../assets/splash.jpg';
+import { APP_VERSION } from '../version';
+
+/** Opening splash (Omer chose mockup A in ui-redesign/fantasy/splash/): title in the sky of the arch.
+ * Fades out by itself after a moment, or at once on tap. */
+export function Splash() {
+  const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show');
+  useEffect(() => {
+    if (phase === 'show') { const t = setTimeout(() => setPhase('fade'), 2200); return () => clearTimeout(t); }
+    if (phase === 'fade') { const t = setTimeout(() => setPhase('gone'), 600); return () => clearTimeout(t); }
+  }, [phase]);
+  if (phase === 'gone') return null;
+  return (
+    <div className={`splash${phase === 'fade' ? ' fade' : ''}`} style={{ backgroundImage: `url(${splashJpg})` }} onClick={() => setPhase('fade')} role="presentation">
+      <div className="splash-title">
+        <div className="splash-name"><b>F</b>umblebook</div>
+        <div className="splash-rule" />
+        <div className="splash-sub">a tome of heroes</div>
+      </div>
+      <div className="splash-tap">✦ tap to open the tome ✦</div>
+      <div className="splash-ver">v{APP_VERSION}</div>
+    </div>
+  );
+}

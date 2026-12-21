@@ -155,6 +155,9 @@ artifact build, Pages workflow, version = commit count).
   brass corners removed.
 - v1.53: creator header no longer overlaps: back button and title stay on one line, and Discard's confirm
   ("Discard this character? Discard / Keep") opens on its own row under it.
+- v1.54: opening splash (Omer's own image `src/assets/splash.jpg`, 780 px; he chose mockup A "title in the sky" from
+  `ui-redesign/fantasy/splash/`): `src/ui/Splash.tsx` in App, both looks, fades after ~2.2 s or on tap; title, "a tome of
+  heroes", pulsing "tap to open the tome", version.
 
 ## Backlog / ideas raised
 
