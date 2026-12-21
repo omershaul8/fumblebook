@@ -7,6 +7,7 @@ import { Icon } from './icons';
 import type { Character, Edition } from '../lib/types';
 import { currentLook } from './appLook';
 import tableJpg from '../assets/table.jpg';
+import leatherJpg from '../assets/leather.jpg';
 
 export function CharacterList(props: {
   characters: Character[];
@@ -83,7 +84,6 @@ export function CharacterList(props: {
             <span className="tome-crest">{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
             <span className="tome-name" style={{ fontSize: tomeNameSize(c.name || 'Unnamed') }}>{c.name || 'Unnamed'}</span>
             <span className="tome-sub">{[c.species, classSummary(c)].filter(Boolean).join(' · ')}</span>
-            <span className="tome-corner tl" aria-hidden /><span className="tome-corner bl" aria-hidden /><span className="tome-corner tr" aria-hidden /><span className="tome-corner br" aria-hidden />
             {isLatest && <span className="tome-ribbon" aria-hidden />}
           </button>
           <button type="button" className="tome-more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}>⋯</button>
@@ -107,7 +107,7 @@ export function CharacterList(props: {
       );
     };
     return (
-      <div className="page tomes-page">
+      <div className="page tomes-page" style={{ ['--leather-tex' as string]: `url(${leatherJpg})` }}>
         <div className="table-bg" style={{ backgroundImage: `url(${tableJpg})` }} aria-hidden />
         <p className="table-hint">{latest ? <>Last opened: {latest.name || 'Unnamed'} · tap a tome to open it</> : 'No heroes yet. Begin a new tome.'}</p>
         <ul className="tomes">

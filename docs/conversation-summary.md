@@ -149,6 +149,10 @@ artifact build, Pages workflow, version = commit count).
   gold-tooled frame, brass corners, visible page block, silk ribbon on last played, blank tome = cream quire).
 - v1.51: tome titles shrink so a long name never breaks mid-word; the blank tome reads "a new hero / Begin anew" or
   "an unfinished hero / Keep writing" for a creator draft. Realism options A/B/C in `ui-redesign/fantasy/table/real/`.
+- v1.52: tomes in Omer's chosen realism option A (worn leather, blind-tooled): pebbled leather grain
+  (`src/assets/leather.jpg`, made by `ui-redesign/fantasy/table/real/leather.py`, soft-light over the tone colour via
+  `--leather-tex`), spine hinge groove, worn padded edges, pressed frame and crest, gold-foil title, page edges at the side;
+  brass corners removed.
 
 ## Backlog / ideas raised
 
