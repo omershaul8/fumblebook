@@ -307,3 +307,8 @@
 
 /* No wavy (spell-check looking) or dotted underlines: the inked circles already say "tap me" */
 :root[data-look='pages'] :is(button.pill, button.stat) b { text-decoration: none; }
+
+/* Later pages: the slim name/HP line sits under the running head instead of the full header */
+:root[data-look='pages'] .running-head + .minibar { margin: 0 0 10px; position: sticky; top: 0; }
+:root[data-look='pages'] .running-head + .minibar .back { display: none; }
+:root[data-look='pages'] .name-view { overflow-wrap: anywhere; }

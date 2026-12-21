@@ -76,9 +76,10 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
   return (
     <DiceProvider c={c} edit={edit}>
     <div className="sheet">
-      {heroGone && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
+      {heroGone && !(pages && idx > 0) && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
       {pages && <RunningHead chapter={TABS[idx].name} onBack={onBack} />}
-      <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} onPortrait={() => setPortrait(true)} onRest={() => setResting(true)} />
+      {/* Turning Pages: the name, seal and stats are written on the first page only; later pages keep a slim HP line. */}
+      {pages && idx > 0 ? <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} /> : <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} onPortrait={() => setPortrait(true)} onRest={() => setResting(true)} />}
       <div ref={heroEnd} className="hero-end" />
       {pages ? (
         <>
