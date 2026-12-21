@@ -53,7 +53,12 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         <ExchangeSheet purse={c.coins} onClose={() => setMoney(null)} onDone={(coins) => { edit((d) => { d.coins = coins; }); setMoney(null); }} />
       )}
       <Section title="Items" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Item</button>}>
-        <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Attuned {attuned} / {MAX_ATTUNED} · Tap an item for its card.</p>
+        <div className={`att-slots${attuned > MAX_ATTUNED ? ' over' : ''}`} aria-label={`Attuned to ${attuned} of ${MAX_ATTUNED} items`}>
+          <span>Bound to <b>{attuned}</b> of <b>{MAX_ATTUNED}</b> relics</span>
+          <span className="att-boxes" aria-hidden>{Array.from({ length: Math.max(MAX_ATTUNED, attuned) }, (_, k) => <i key={k} className={k < attuned ? 'on' : ''}>{k < attuned ? '✦' : ''}</i>)}</span>
+          <span className="att-left">— {bondsLeft(MAX_ATTUNED - attuned)}</span>
+        </div>
+        <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
         {c.items.map((it, i) => (
           <div key={it.id} className="row item">
@@ -63,6 +68,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
             {it.charges && <span className="tag">{it.charges.max - it.charges.used}/{it.charges.max} ch</span>}
             {it.rarity && it.rarity !== 'mundane' && <span className={`tag rarity-${it.rarity.replace(' ', '-')}`}>{it.rarity}</span>}
             {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
+            {it.attuned && <span className="att-mark">attuned</span>}
             <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, i, v))} />
           </div>
         ))}
@@ -103,4 +109,10 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       )}
     </>
   );
+}
+
+/** "one bond left" and so on, for the attunement line. */
+function bondsLeft(n: number): string {
+  if (n < 0) return 'too many bonds!';
+  return `${['no', 'one', 'two', 'three'][n] ?? n} bond${n === 1 ? '' : 's'} left`;
 }

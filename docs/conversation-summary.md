@@ -173,6 +173,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.62: the red quill tick sits inside its ink box (centred, 21 px) instead of spilling out the top.
 - v1.63: item card shows the Attuned tick box only for items that require attunement (or are already marked attuned,
   so it can be cleared).
+- v1.64: attunement on the Bag page (Omer chose C "written in ink" from `ui-redesign/fantasy/attunement/`): top line
+  "Bound to N of 3 relics" + 3 ink boxes (✦ when used) + "— one bond left" (red "too many bonds!" over 3); attuned items
+  get a red handwritten "attuned" next to the equip box. Midnight gets the same in its own colours.
 
 ## Backlog / ideas raised
 
