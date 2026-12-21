@@ -345,3 +345,21 @@
 /* Level up / Rest / ⋯ stay inside the left column (they wrap rather than slide under the seal) */
 :root[data-look='pages'] .lv-btns { flex-wrap: wrap; gap: 8px; max-width: 100%; }
 :root[data-look='pages'] .lv-more, :root[data-look='pages'] .lv-more:is(:hover, :focus, :active) { background: transparent; border: 0; box-shadow: none; color: var(--accent); font-size: 22px; padding: 2px 6px; }
+
+/* Quick navigation: tap the page name (top right) for a contents slip */
+:root[data-look='pages'] .running-head { position: relative; }
+:root[data-look='pages'] .running-head .chapter, :root[data-look='pages'] .running-head .chapter:is(:hover, :focus, :active) {
+  font: 400 15px var(--round); color: var(--accent); background: transparent; border: 0; box-shadow: none; padding: 4px 0 4px 10px;
+  -webkit-tap-highlight-color: transparent; position: relative; z-index: 31;
+}
+:root[data-look='pages'] .running-head .chapter small { font-size: 11px; }
+:root[data-look='pages'] .slip-dim { position: fixed; inset: 0; z-index: 30; background: rgb(30 15 5 / .3); }
+:root[data-look='pages'] .contents.slip {
+  position: absolute; top: calc(100% + 8px); right: -4px; bottom: auto; left: auto; transform: none; z-index: 32;
+  width: min(240px, 80vw); border-radius: 3px 3px 8px 8px; animation: slip-down .18s ease-out;
+}
+:root[data-look='pages'] .contents.slip::before {
+  content: ''; position: absolute; top: -8px; right: 26px; border: 8px solid transparent; border-top: 0; border-bottom-color: #ead8ae;
+}
+:root[data-look='pages'] .contents.slip button.on span::before { content: '☞ '; }
+@keyframes slip-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }

@@ -130,6 +130,12 @@ artifact build, Pages workflow, version = commit count).
   stats as circled numbers, dotted-leader skills. `src/ui/Pages.tsx`: NameField (illuminated initial, tap to edit),
   RunningHead, PageTurner (☜ folio ☞ + Contents menu), useSwipe (swipe to turn). In pages look the Sheet shows the
   page turner instead of the bottom tab bar; Midnight unchanged.
+- v1.35–1.44 (Turning Pages fixes from Omer's phone review): no transform on `.app` (it trapped fixed drawers);
+  portrait in the seal is a plain circle; no wavy/dotted underlines; full header (name, HP seal, AC, stats, Level up,
+  Rest) on page i only and no top/mini bar on any page; bottom bar = ☜ folio ☞ fading into the page, pinned to the
+  page foot (sheet is a full-height flex column); digits from EB Garamond subset (IM Fell's 1 looks like I);
+  alignment pass (coins in one row, attack columns, red tick boxes, file button); header buttons wrap; tapping the
+  page name top right opens a Contents slip (Omer chose A from mockups in `ui-redesign/fantasy/quick-nav/`).
 
 ## Backlog / ideas raised
 

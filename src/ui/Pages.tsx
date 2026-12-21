@@ -39,11 +39,31 @@ const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
 export const roman = (n: number) => ROMAN[n] ?? String(n + 1);
 
 /** Running head at the top of the page: back to the shelf on the left, the chapter on the right. */
-export function RunningHead({ chapter, onBack }: { chapter: string; onBack: () => void }) {
+export function RunningHead({ chapter, onBack, tabs, tab, onPick }: {
+  chapter: string; onBack: () => void;
+  tabs?: { id: string; name: string }[]; tab?: string; onPick?: (id: string, dir: 1 | -1) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const i = tabs ? tabs.findIndex((t) => t.id === tab) : -1;
   return (
     <div className="running-head">
       <button type="button" className="back" onClick={onBack}>‹ the shelf</button>
-      <span>{chapter}</span>
+      {tabs && onPick ? (
+        <button type="button" className="chapter" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{chapter} <small aria-hidden>▾</small></button>
+      ) : <span>{chapter}</span>}
+      {open && tabs && onPick && (
+        <>
+          <div className="slip-dim" onClick={() => setOpen(false)} />
+          <div className="contents slip" role="menu">
+            <b>Contents</b>
+            {tabs.map((t, k) => (
+              <button key={t.id} type="button" role="menuitem" className={t.id === tab ? 'on' : ''} onClick={() => { setOpen(false); onPick(t.id, k < i ? -1 : 1); }}>
+                <span>{t.name}</span><i /><em>{roman(k)}</em>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
