@@ -34,7 +34,7 @@ body {
     var(--bg);
   background-attachment: fixed;
 }
-.app { max-width: 760px; margin: 0 auto; min-height: 100vh; }
+.app { max-width: 760px; margin: 0 auto; min-height: 100vh; min-height: var(--app-h, 100dvh); }
 h1 { font: 700 27px var(--round); margin: 0; letter-spacing: .01em; }
 h1 small { font: 500 11px Inter, system-ui, sans-serif; color: var(--muted); vertical-align: super; margin-left: 2px; }
 h3 { margin: 0; font: 600 18px var(--round); color: var(--ink); }

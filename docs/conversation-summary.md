@@ -184,6 +184,9 @@ artifact build, Pages workflow, version = commit count).
   Midnight keeps its floating button.
 - v1.67: the ☜ folio ☞ group is centred in the space left of the seal (padding-right 80 px, gap 16 px), so the right
   hand no longer crowds the d20.
+- v1.68: every page is exactly one screen tall unless its content is longer (Omer): `--app-h` is set from
+  visualViewport/innerHeight in main.tsx and used for the leaf and sheet min-height (100vh on phones counted the hidden
+  address bar, so short pages ran past the screen).
 
 ## Backlog / ideas raised
 
