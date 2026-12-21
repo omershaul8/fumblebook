@@ -52,7 +52,7 @@
 :root[data-look='pages'] .app {
   position: relative; min-height: calc(100vh - 20px); margin: 10px auto; width: calc(100% - 28px); max-width: 760px;
   background: var(--parchment); background-attachment: local; border-radius: 4px 10px 10px 4px;
-  transform: translateX(-4px);
+  left: -4px; /* not a transform: that would trap fixed drawers and cards inside the page */
   box-shadow: inset 22px 0 22px -14px rgb(70 35 8 / .5), inset 0 0 40px rgb(110 60 15 / .3),
     3px 0 0 #dcc595, 5px 0 0 #b8955a, 7px 0 0 #dcc595, 9px 0 0 #a8834a, 0 10px 26px rgb(0 0 0 / .6);
 }
