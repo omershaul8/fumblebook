@@ -334,7 +334,9 @@
 :root[data-look='pages'] input[type='checkbox'] {
   appearance: none; -webkit-appearance: none; position: relative; flex: none; cursor: pointer; vertical-align: middle;
   width: 22px; height: 22px; margin: 0 8px 0 0; background: transparent;
-  border: 1.6px solid rgb(var(--line-rgb) / .7); border-radius: 3px 5px 2px 6px; filter: url(#ink-rough);
+  /* v1.97: the hand-drawn box is a fixed drawing, not a live SVG filter: the filter was redrawn on every tap and made
+     ticks feel slow on phones */
+  border: 0; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M2.2 2.6 C7 1.6 14 2.3 19.6 1.9 C20.3 7 19.8 13.5 20.2 19.8 C14 20.4 8 19.7 2.1 20.2 C1.6 14 2.4 8 2.2 2.6 Z' fill='none' stroke='%232b1a0c' stroke-opacity='.72' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 :root[data-look='pages'] input[type='checkbox']:checked::after {
   content: '✓'; position: absolute; left: 50%; top: 50%; font: 700 21px/1 'IM Fell English', serif; color: var(--accent); transform: translate(-46%, -54%) rotate(-8deg);

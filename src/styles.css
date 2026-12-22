@@ -712,6 +712,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent-line)
 
 /* No pinch / double-tap zoom (v1.61, Omer): browsers that ignore user-scalable=no still honour touch-action. */
 html, body { touch-action: pan-x pan-y; }
+/* v1.97: touch-action is not inherited past a scroll box (the sheet, cards), so taps inside them waited ~300 ms to see
+   whether a double-tap zoom was coming. Every element now says "no zoom", and taps answer at once. */
+*, *::before, *::after { touch-action: pan-x pan-y; }
 
 /* Attunement line and marks on the Bag page (v1.64) */
 .att-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 8px; color: var(--muted); }

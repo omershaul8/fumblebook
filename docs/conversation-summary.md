@@ -287,6 +287,9 @@ artifact build, Pages workflow, version = commit count).
   Twinned (2024) needs a spell whose higher slot targets an additional creature; Transmuted (2024) needs acid, cold, fire,
   lightning, poison or thunder damage. Eldritch Blast beams by level (`spellBeams`); the Cast line says "2 beams: Roll again
   for each" and the roll label shows the beam count.
+- v1.97: taps on tick boxes, chips and buttons answer at once (Omer: selections felt delayed): `touch-action: pan-x pan-y` on
+  every element (it isn't inherited past scroll boxes like `.sheet`, so phones waited for a possible double-tap zoom), and
+  Turning Pages check boxes use a fixed hand-drawn SVG background instead of the live `#ink-rough` filter.
 
 ## Backlog / ideas raised
 
