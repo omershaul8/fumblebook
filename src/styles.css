@@ -783,3 +783,13 @@ html, body { touch-action: pan-x pan-y; }
 @media (prefers-reduced-motion: reduce) {
   .ring-wrap, .ring-wrap *, .portrait-img, .portrait-img * { animation: none !important; transition: none !important; }
 }
+
+/* Compact HP pad (v1.77): two rows of six keys and a light scrim, so the portrait seal stays in view. */
+.scrim.hp-scrim { background: rgb(var(--scrim-rgb) / .28); }
+.hp-pad { padding-top: 8px; }
+.hp-pad .pad-amt { font-size: 38px; line-height: 1.1; padding: 2px 0; }
+.hp-pad .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.hp-pad .key { font-size: 20px; padding: 8px 0; }
+.hp-pad .key.temp { font-size: 14px; }
+.hp-pad .pad-go button { padding: 10px; }
+.hp-pad .pad-fine { margin-top: 8px; padding-top: 6px; }

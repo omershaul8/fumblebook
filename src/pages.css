@@ -577,3 +577,5 @@
 :root[data-look='pages'] .def-add-btn { font-style: italic; font-size: 14px; }
 /* v1.75: the conditions "Done" is a small inked button, not another word in the list */
 :root[data-look='pages'] .chip.add.cond-done { font: 400 15px var(--round); font-style: normal; color: var(--accent); border: 1.5px solid rgb(var(--accent-rgb) / .6); border-radius: 12px 9px 11px 10px; padding: 2px 12px; }
+:root[data-look='pages'] .hp-pad .pad-amt { font-size: 40px; line-height: 1.1; padding: 2px 0; }
+:root[data-look='pages'] .hp-pad .key { font-size: 22px; }

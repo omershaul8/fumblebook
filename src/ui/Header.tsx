@@ -179,6 +179,8 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   const ready = amount !== '' && n > 0;
   const sheet = useRef<HTMLDivElement>(null);
   const apply = (next: typeof c) => { replace(next); setAmount(''); };
+  /** Apply and close, so the portrait's reaction is in view. */
+  const applyClose = (next: typeof c) => { apply(next); onClose(); };
 
   useEffect(() => {
     sheet.current?.focus();
@@ -194,8 +196,8 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   }, [onClose]);
 
   return (
-    <div className="scrim" onClick={onClose}>
-      <div className="pad" role="dialog" aria-label="Change hit points" tabIndex={-1} ref={sheet} onClick={(e) => e.stopPropagation()}>
+    <div className="scrim hp-scrim" onClick={onClose}>
+      <div className="pad hp-pad" role="dialog" aria-label="Change hit points" tabIndex={-1} ref={sheet} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         <p className="pad-now">
           {c.hp.current} / {c.hp.max} HP · Temp {c.hp.temp}
@@ -203,7 +205,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
         <div className={amount ? 'pad-amt' : 'pad-amt empty'} aria-live="polite">{amount || '0'}</div>
         <div className="keys">
           {KEYS.map(({ key, label }) => key === 'temp'
-            ? <button key={key} type="button" className="key temp" disabled={!ready} onClick={() => apply(gainTempHp(c, n))} title="Gain this many temporary HP">{label}</button>
+            ? <button key={key} type="button" className="key temp" disabled={!ready} onClick={() => applyClose(gainTempHp(c, n))} title="Gain this many temporary HP">{label}</button>
             : <button key={key} type="button" className="key" onClick={() => setAmount((a) => pressKey(a, key))} aria-label={key === 'back' ? 'Delete digit' : label}>{label}</button>)}
         </div>
         {check ? (
@@ -223,11 +225,12 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
           <div className="pad-go">
             <button type="button" className="hurt" disabled={!ready} onClick={() => {
               const next = applyDamage(c, n);
-              apply(next);
               const spell = c.spellcasting.concentration;
-              if (spell) setCheck({ dc: concentrationDC(c.edition, n), spell, damage: n, ended: !next.spellcasting.concentration });
+              // A concentration save still needs answering here; otherwise close at once.
+              if (spell) { apply(next); setCheck({ dc: concentrationDC(c.edition, n), spell, damage: n, ended: !next.spellcasting.concentration }); }
+              else applyClose(next);
             }}>Damage</button>
-            <button type="button" className="heal" disabled={!ready} onClick={() => apply(applyHealing(c, n))}>Heal</button>
+            <button type="button" className="heal" disabled={!ready} onClick={() => applyClose(applyHealing(c, n))}>Heal</button>
           </div>
         )}
         

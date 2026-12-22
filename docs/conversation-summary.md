@@ -210,6 +210,8 @@ artifact build, Pages workflow, version = commit count).
   Poisoned, Charmed and Stunned move the picture (`portraitMotion`; these replace the corner icon, `iconCondition`) and
   concentrating shows a turning gold ring. Works the same on uploaded photos. Living portrait (breathing) and animated
   GIF uploads were discussed but not built.
+- v1.77: HP pad is compact (two rows of six keys, smaller amount, lighter scrim) so the portrait seal stays visible, and
+  it closes itself after Damage, Heal or Temp (stays open only for a concentration save).
 
 ## Backlog / ideas raised
 
