@@ -196,6 +196,8 @@ artifact build, Pages workflow, version = commit count).
   "Resistances and immunities", no amount), Petrified condition, and hand entries (the old comma text fields; creator
   repeats skipped). Combat › Defenses: Resistant/Immune/Vulnerable chip rows, numbered source footnotes, tap a chip for
   its source (Remove for hand entries), "+ Add one by hand". AC notes field only on blank sheets.
+- v1.71: tapping a This turn word on Android no longer shifts the page up (the focused hidden checkbox scrolled the
+  leaf): the leaf uses `overflow: clip` and the hidden checkbox sits inside its label.
 
 ## Backlog / ideas raised
 
