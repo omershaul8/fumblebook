@@ -51,7 +51,7 @@ export function defenseList(c: Character): DefenseEntry[] {
 
   for (const f of feats) {
     const n = f.name.trim();
-    const typed = /^Damage Resistance: (\w+)/.exec(n);
+    const typed = /^(?:Damage Resistance|Elemental Affinity): (\w+)/.exec(n);
     if (typed) add('resist', typed[1], from(f));
     else if (n === 'Damage Resistance') {
       // 2014 dragonborn: the type comes from the chosen ancestry ("Fire damage ...").

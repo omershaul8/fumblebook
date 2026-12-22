@@ -6,8 +6,11 @@ import { invocationList, invocationText } from './invocations';
 import type { Ability, Edition } from './types';
 
 export interface Named { name: string; desc: string }
-export interface OptionNamed extends Named { profs?: string[]; cantrips?: number }
-export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text'; count: number; options?: OptionNamed[] }
+/** `cantripsFrom`: the extra cantrips come from this class's list. `skill`: the skill the option gives. */
+export interface OptionNamed extends Named { profs?: string[]; cantrips?: number; cantripsFrom?: string; skill?: string }
+export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language'; count: number; options?: OptionNamed[];
+  /** Level up only asks for this since v1.102, so older sheets may still have to choose. */
+  late?: boolean }
 export interface Pick { label: string; from: string[]; count: number }
 export interface EquipOption { label: string; items: { id: string; name: string; qty: number }[]; gold: number; picks: Pick[] }
 export interface EquipGroup { desc: string; options: EquipOption[] }
@@ -51,7 +54,11 @@ export interface SrdClassLevel {
   invocations: number;
 }
 
-export interface SrdSubclass { id: string; name: string; desc: string; features: (Named & { level: number })[]; spells: { level: number; id: string }[] }
+export interface SrdSubclass { id: string; name: string; desc: string; features: (Named & { level: number })[];
+  /** Always-prepared spells; `land` ones only while that land is chosen (2024 Circle of the Land). */
+  spells: { level: number; id: string; land?: string }[];
+  /** Options picked with a feature after level 1. */
+  choices: (ClassChoice & { level: number })[] }
 export interface SrdLevelFeat {
   id: string; name: string; type: string; desc: string; minLevel: number;
   /** Need at least one of these scores. */
@@ -93,7 +100,9 @@ export interface SrdSpell {
 }
 export interface SrdWeapon { id: string; name: string; category: 'Simple' | 'Martial'; ranged: boolean; damage: string; damageType: string; versatile: string; properties: string[]; range: string; weight: number; mastery: string }
 export interface SrdArmor { id: string; name: string; category: 'Light' | 'Medium' | 'Heavy' | 'Shield'; base: number; dex: boolean; maxDex: number | null; weight: number; strMin: number; stealthDis: boolean }
-export interface SrdGear { id: string; name: string; weight: number; category: string; cost: string; desc: string; contents: { id: string; qty: number }[] }
+export interface SrdGear { id: string; name: string; weight: number; category: string; cost: string; desc: string; contents: { id: string; qty: number }[];
+  /** Wrong values from earlier versions, to correct on sheets that still have them. */
+  was?: { weight?: number; cost?: string } }
 
 export interface Srd {
   edition: Edition;

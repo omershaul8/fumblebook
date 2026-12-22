@@ -47,7 +47,10 @@ export function shortRestLines(c: Character): RestLine[] {
   const out: RestLine[] = [];
   const pact = c.spellcasting.pact;
   if (pact.max > 0 && pact.used > 0) out.push({ label: 'Pact slots', detail: `${pact.max - pact.used} → ${pact.max}` });
-  for (const f of c.features) if (f.recharge === 'short' && f.usesUsed > 0) out.push({ label: f.name, detail: `${f.usesMax - f.usesUsed} → ${f.usesMax} uses` });
+  for (const f of c.features) {
+    const back = f.recharge === 'short' ? f.usesUsed : Math.min(f.usesUsed, f.shortRegain ?? 0);
+    if (back > 0) out.push({ label: f.name, detail: `${f.usesMax - f.usesUsed} → ${f.usesMax - f.usesUsed + back} uses` });
+  }
   const back = shortRestPoints(c);
   if (back) { const p = sorceryPoints(c)!; out.push({ label: 'Sorcery points', detail: `${p.left} → ${p.left + back} (Sorcerous Restoration)` }); }
   for (const i of c.items) if (i.charges && i.charges.used > 0 && SHORT_TIMES.includes(i.charges.when)) out.push({ label: i.name, detail: i.charges.regain === 'all' ? 'all charges' : `+${i.charges.regain} charges (roll)` });

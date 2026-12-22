@@ -298,6 +298,18 @@ artifact build, Pages workflow, version = commit count).
   2024 "Monk's Focus" uses are set (apostrophe mismatch). `repairLevels` (on load, backup import, undo) fixes sheets
   levelled before; missing spells must be added by hand.
 - v1.101: the 2024 wizard's creator step asks for 6 spellbook spells, then 4 prepared from them (was only 4 prepared).
+- v1.102: rules data corrections (Omer: "fix them and verify"), checked against the SRD 5.2.1 Markdown.
+  `scripts/srd-fixes.mjs` runs after the build in build-srd: 2024 subclass spell lists, druid cantrips, wizard prepared
+  counts, 9 spells' components, Protection from Evil and Good concentration, tables of Confusion/Control Weather/Prismatic
+  Spray, weapon/gear stats (old wrong values kept in `gear.was`), thrown ranges ("5 ft (thrown 20/60 ft)"), rogue without
+  longswords, Size choice for 2024 human/tiefling. Subclasses have `choices` (with level); choice kinds `skill` and
+  `language`; `late: true` = Level up didn't ask before. Level up asks for the 2024 paladin/ranger Fighting Style (Blessed and
+  Druidic Warrior cantrips), Deft Explorer, Blessed Strikes, Elemental Fury, Primal Knowledge, Elemental Affinity, Hunter
+  options, Champion's second style, Lore skills, Mystic Arcanum spells (cast with the feature's use), Bard Magical
+  Secrets/Discoveries from other lists. `src/lib/featureUses.ts` is the one place for uses of limited features (max,
+  recharge, `shortRegain`, `unlimited`, `pool` = number field for Lay on Hands); applied by creator, Level up and on load.
+  Circle land chips on the Spells page (`setLand`). `repairLevels` corrects older sheets on load; the Features page shows
+  "Choices to make" (`src/ui/MissedChoices.tsx`) for missed picks. 2024 rogues pick a third language.
 
 ## Backlog / ideas raised
 

@@ -151,6 +151,12 @@ export interface Feature {
   usesMax: number; // 0 = not limited
   usesUsed: number;
   recharge: Recharge;
+  /** Uses regained on a short rest when only a long rest gives all of them back (2024 Rage, Channel Divinity…). */
+  shortRegain?: number;
+  /** No limit any more (2014 Rage at level 20). */
+  unlimited?: boolean;
+  /** A pool of points spent in any amount (Lay on Hands): shown as a number instead of pips. */
+  pool?: boolean;
 }
 
 export interface Slot {

@@ -198,10 +198,19 @@ export const spellSave = (s: Spell): string => (s.description ?? '').match(/\b(S
 /** Whether the spell makes a spell attack. */
 export const isSpellAttack = (s: Spell): boolean => /spell attack/i.test(s.description ?? '');
 
+/** Mystic Arcanum: the feature that casts this spell without a slot (2014 has one per spell level). */
+const arcanumIndex = (c: Character, s: Spell): number => (s.source !== 'Mystic Arcanum' ? -1
+  : c.features.findIndex((f) => f.name === 'Mystic Arcanum' || f.name === `Mystic Arcanum (${s.level}th level)`));
+export function arcanumLeft(c: Character, s: Spell): number {
+  const f = c.features[arcanumIndex(c, s)];
+  return f ? Math.max(0, f.usesMax - f.usesUsed) : 0;
+}
+
 /** Slot choices to cast a spell: levels at or above the spell's with a slot left, and the pact slot. */
 export function castSlots(c: Character, s: Spell): { key: string; level: number; label: string }[] {
   if (s.level === 0) return [];
   const out: { key: string; level: number; label: string }[] = [];
+  if (arcanumLeft(c, s) > 0) out.push({ key: 'arcanum', level: s.level, label: 'Arcanum' });
   for (let l = s.level; l <= 9; l++) if (slotsLeft(c, l) > 0) out.push({ key: String(l), level: l, label: ORD[l] });
   const p = c.spellcasting.pact;
   if (p.max > p.used && p.level >= s.level) out.push({ key: 'pact', level: p.level, label: `Pact ${ORD[p.level]}` });
@@ -215,7 +224,11 @@ export function castSpell(c: Character, s: Spell, slotKey: string | null, metas:
   let next: Character = c;
   let level = s.level;
   if (s.level > 0 && slotKey !== 'ritual') {
-    if (slotKey === 'pact') {
+    if (slotKey === 'arcanum') {
+      if (arcanumLeft(c, s) <= 0) return null;
+      const at = arcanumIndex(c, s);
+      next = { ...next, features: c.features.map((f, i) => (i === at ? { ...f, usesUsed: f.usesUsed + 1 } : f)) };
+    } else if (slotKey === 'pact') {
       if (sc.pact.used >= sc.pact.max) return null;
       level = sc.pact.level;
       next = { ...next, spellcasting: { ...sc, pact: { ...sc.pact, used: sc.pact.used + 1 } } };

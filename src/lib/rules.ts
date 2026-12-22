@@ -159,7 +159,7 @@ export function shortRest(c: Character): Character {
   return {
     ...c,
     spellcasting: { ...c.spellcasting, pact: { ...c.spellcasting.pact, used: 0 } },
-    features: c.features.map((f) => (f.recharge === 'short' ? { ...f, usesUsed: 0 } : f)),
+    features: c.features.map((f) => (f.recharge === 'short' ? { ...f, usesUsed: 0 } : f.shortRegain ? { ...f, usesUsed: Math.max(0, f.usesUsed - f.shortRegain) } : f)),
     items: regainCharges(c.items, ['short rest', 'short or long rest']),
     turn: { action: false, bonus: false, reaction: false, movement: false },
   };

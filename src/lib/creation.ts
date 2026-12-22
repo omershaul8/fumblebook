@@ -1,6 +1,7 @@
 // Step-by-step character creation: the draft the wizard edits, what each step offers given earlier choices,
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
 import { newCharacter, newId } from './character';
+import { setFeatureLimits } from './featureUses';
 import { srdItem } from './items';
 import { srdSpell } from './spells';
 import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS, weaponKey } from './rules';
@@ -187,7 +188,8 @@ export function proficiencyGroups(d: Draft): PickGroup[] {
   for (const [i, bits] of [sp, sub].entries()) {
     if (bits?.toolChoice) groups.push({ key: `species-tools-${i}`, label: bits.toolChoice.desc, count: bits.toolChoice.choose, options: bits.toolChoice.from, kind: 'tool' });
   }
-  const langCount = (d.edition === '2024' ? 2 : 0) + (sp?.languageChoice ?? 0) + (sub?.languageChoice ?? 0) + (backgroundOf(d)?.languageChoice ?? 0);
+  // 2024 rogues learn one more language with Thieves' Cant.
+  const langCount = (d.edition === '2024' ? (cls?.id === 'rogue' ? 3 : 2) : 0) + (sp?.languageChoice ?? 0) + (sub?.languageChoice ?? 0) + (backgroundOf(d)?.languageChoice ?? 0);
   if (langCount > 0) {
     const known = knownLanguages(d);
     groups.push({ key: 'languages', label: 'Languages', count: langCount, // Class languages (Druidic, Thieves' Cant) come from the class, not from this choice.
@@ -448,23 +450,6 @@ export function otherProfsText(sources: Record<string, string[]>): string {
   ].filter(Boolean).join('\n');
 }
 
-const FEATURE_USES: Record<string, { uses: (d: Draft, scores: Record<Ability, number>) => number; recharge: Feature['recharge'] }> = {
-  Rage: { uses: () => 2, recharge: 'long' },
-  'Second Wind': { uses: (d) => (d.edition === '2024' ? 2 : 1), recharge: 'short' },
-  'Bardic Inspiration': { uses: (_d, s) => Math.max(1, modifier(s.cha)), recharge: 'long' },
-  'Divine Sense': { uses: (_d, s) => 1 + Math.max(0, modifier(s.cha)), recharge: 'long' },
-  'Arcane Recovery': { uses: () => 1, recharge: 'long' },
-  'Innate Sorcery': { uses: () => 2, recharge: 'long' },
-  'Relentless Endurance': { uses: () => 1, recharge: 'long' },
-  'Breath Weapon': { uses: (d) => (d.edition === '2024' ? 2 : 1), recharge: 'short' },
-};
-const usesFor = (d: Draft, name: string, scores: Record<Ability, number>) => {
-  const key = Object.keys(FEATURE_USES).find((k) => name === k || name.startsWith(`${k}:`) || name.startsWith(`${k} (`));
-  if (!key) return { usesMax: 0, recharge: 'long' as const };
-  const u = FEATURE_USES[key];
-  return { usesMax: u.uses(d, scores), recharge: d.edition === '2024' && key === 'Breath Weapon' ? 'long' as const : u.recharge };
-};
-
 const TIEFLING_2024: Record<string, string> = { 'fiendish-legacy-abyssal': 'Poison', 'fiendish-legacy-chthonic': 'Necrotic', 'fiendish-legacy-infernal': 'Fire' };
 
 function resistances(d: Draft): string[] {
@@ -652,7 +637,7 @@ export function buildCharacter(d: Draft): Character {
   // Features
   const features: Feature[] = [];
   const addFeature = (name: string, source: string, description: string) => {
-    features.push({ id: newId(), name, source, description, usesUsed: 0, ...usesFor(d, name, scores) });
+    features.push({ id: newId(), name, source, description, usesUsed: 0, usesMax: 0, recharge: 'long' });
   };
   for (const f of cls.features) addFeature(f.name, cls.name, f.desc);
   if (cls.subclass) {
@@ -681,5 +666,5 @@ export function buildCharacter(d: Draft): Character {
   }
   c.features = features;
   c.ac = acBreakdown(c).total;
-  return c;
+  return setFeatureLimits(c);
 }

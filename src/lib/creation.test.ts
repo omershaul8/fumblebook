@@ -138,7 +138,7 @@ describe('building the sheet', () => {
   it('2024 human fighter soldier', () => {
     let d = draft('2024', {
       classId: 'fighter', classChoices: { 'fighting-style': ['Defense'] }, backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con',
-      speciesId: 'human', speciesFeat: 'alert', base: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
+      speciesId: 'human', traitChoices: { size: ['Size: Small'] }, speciesFeat: 'alert', base: { str: 15, dex: 13, con: 14, int: 8, wis: 12, cha: 10 },
     });
     d = autofill(d);
     for (const s of steps(d)) expect([s, stepIssues(d, s)]).toEqual([s, []]);
@@ -152,7 +152,7 @@ describe('building the sheet', () => {
     expect(c.saveProfs).toEqual(['str', 'con']);
     expect(c.skills.athletics).toBe(1);
     expect(c.attacks.find((a) => a.name === 'Greatsword')).toMatchObject({ ability: 'str', proficient: true, damage: '2d6' });
-    expect(c.features.find((f) => f.name === 'Second Wind')).toMatchObject({ usesMax: 2, recharge: 'short' });
+    expect(c.features.find((f) => f.name === 'Second Wind')).toMatchObject({ usesMax: 2, recharge: 'long', shortRegain: 1 });
     expect(c.features.some((f) => f.name === 'Fighting Style: Defense')).toBe(true);
     expect(c.coins.gp).toBeGreaterThan(0);
     expect(c.profSources?.['save:str']).toEqual(['Fighter (class)']);

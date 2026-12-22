@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { newId } from '../../lib/character';
 import type { Recharge } from '../../lib/types';
 import { NumInput, Pips, Section, TextInput } from '../fields';
+import { MissedChoices } from '../MissedChoices';
 import type { TabProps } from '../types';
 import { CharacterSection } from './Abilities';
 
 const RECHARGE: Record<Recharge, string> = { short: 'Short rest', long: 'Long rest', dawn: 'Dawn' };
 
-export function FeaturesTab({ c, edit }: TabProps) {
-  if (c.locked) return <><CharacterSection c={c} edit={edit} /><LockedFeatures c={c} edit={edit} /></>;
+export function FeaturesTab({ c, edit, replace }: TabProps) {
+  if (c.locked) return <><CharacterSection c={c} edit={edit} /><MissedChoices c={c} replace={replace} /><LockedFeatures c={c} edit={edit} /></>;
   return (
     <>
     <CharacterSection c={c} edit={edit} />
@@ -69,10 +70,13 @@ function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
                 {f.description
                   ? <button type="button" className="feat-name" aria-expanded={shown} onClick={() => toggle(f.id)}><b>{f.name}</b><span className="feat-caret" aria-hidden>{shown ? '▾' : '▸'}</span></button>
                   : <b className="feat-name">{f.name}</b>}
+                {f.unlimited && <div className="row small"><span className="muted">Unlimited uses</span></div>}
                 {f.usesMax > 0 && (
                   <div className="row small">
-                    <Pips count={f.usesMax} filled={f.usesUsed} label="Use" onChange={(v) => edit((d) => { d.features[i].usesUsed = v; })} />
-                    <span className="muted">{f.usesMax - f.usesUsed} left · {RECHARGE[f.recharge]}</span>
+                    {f.pool
+                      ? <NumInput value={f.usesMax - f.usesUsed} min={0} max={f.usesMax} width={44} label={`${f.name}: points left`} onChange={(v) => edit((d) => { d.features[i].usesUsed = f.usesMax - v; })} />
+                      : <Pips count={f.usesMax} filled={f.usesUsed} label="Use" onChange={(v) => edit((d) => { d.features[i].usesUsed = v; })} />}
+                    <span className="muted">{f.pool ? `of ${f.usesMax} left` : `${f.usesMax - f.usesUsed} left`} · {f.shortRegain ? `Long rest, +${f.shortRegain} on a short rest` : RECHARGE[f.recharge]}</span>
                   </div>
                 )}
                 {shown && <p className="rule-text">{f.description}</p>}

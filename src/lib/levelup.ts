@@ -3,14 +3,15 @@
 // spells, and applying it all. The sheet before the level up is kept so the last level up can be undone.
 // Pure logic, no React.
 import { newId } from './character';
+import { baseName, setFeatureLimits } from './featureUses';
 import { otherProfsText } from './creation';
 import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, type Invocation, type InvocationContext } from './invocations';
-import { syncItemAttack } from './items';
+import { parseCost, srdItem, syncItemAttack } from './items';
 import { costText, knownMetamagic, metamagicGain, metamagicList } from './metamagic';
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
 import { srdSpell } from './spells';
 import { SRD, type ClassChoice, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
-import type { Ability, Character, ClassEntry, Feature } from './types';
+import type { Ability, Character, ClassEntry } from './types';
 
 export type LevelStep = 'class' | 'hp' | 'features' | 'asi' | 'spells' | 'review';
 export const LEVEL_STEP_NAME: Record<LevelStep, string> = {
@@ -193,12 +194,16 @@ export function levelChoices(c: Character, d: LevelDraft): ClassChoice[] {
   const meta = cls.id === 'sorcerer' ? metamagicGain(c.edition, level) : 0;
   if (meta > 0) out.push({ id: 'metamagic', label: 'Metamagic', kind: 'option', count: meta, options: metamagicList(c.edition).map((o) => ({ name: o.name, desc: `Cost: ${costText(o)}. ${o.desc}` })) });
   const sub = chosenSubclass(c, d);
-  if (sub && cls.subclass && cls.subclass.name === sub.name && subclassChoices(c, d).length) out.push(...cls.subclass.choices);
+  const picking = subclassChoices(c, d).length > 0;
+  if (sub && cls.subclass && cls.subclass.name === sub.name && picking) out.push(...cls.subclass.choices);
+  if (sub) out.push(...sub.choices.filter((ch) => (picking ? ch.level <= level : ch.level === level)));
   return out;
 }
 
 /** Options for a choice, without those the character already has. */
 export function choiceOptions(c: Character, ch: ClassChoice): string[] {
+  if (ch.kind === 'skill') return (ch.options ?? []).filter((o) => !c.skills[o.skill!]).map((o) => o.name);
+  if (ch.kind === 'language') return (ch.options ?? []).map((o) => o.name).filter((n) => !c.profSources?.[`language:${n}`]);
   const known = ch.id === 'metamagic' ? knownMetamagic(c).map((o) => o.name) : [];
   return (ch.options ?? []).map((o) => o.name).filter((n) => !known.includes(n) && !c.features.some((f) => f.name === `${ch.label}: ${n}`));
 }
@@ -349,7 +354,7 @@ function prepared2014(c: Character, cls: SrdClass, level: number): number {
 
 export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[] {
   const cls = chosenClass(c, d);
-  if (!cls?.spellcasting) return [];
+  if (!cls) return [];
   const srd = srdOf(c);
   const level = newClassLevel(c, d);
   const row = levelRow(cls, level);
@@ -361,8 +366,15 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
   const groups: LevelSpellGroup[] = [];
   const cantrips = row.cantrips - (prev?.cantrips ?? 0);
-  if (cantrips > 0) groups.push({ key: 'cantrips', label: `${cls.name} cantrips`, count: cantrips, options: list(0, 0), prepared: true });
-  if (max === 0) return groups;
+  if (cls.spellcasting && cantrips > 0) groups.push({ key: 'cantrips', label: `${cls.name} cantrips`, count: cantrips, options: list(0, 0), prepared: true });
+  // Options that teach cantrips from a list: Blessed Warrior, Druidic Warrior, and a multiclass Thaumaturge or Magician.
+  for (const ch of levelChoices(c, d)) for (const o of ch.options ?? []) {
+    if (!o.cantrips || !d.choices[ch.id]?.includes(o.name)) continue;
+    const from = o.cantripsFrom ?? cls.id;
+    groups.push({ key: `cantrips-${ch.id}`, label: `${o.name} cantrips`, count: o.cantrips, prepared: true,
+      options: srd.spells.filter((s) => s.level === 0 && s.classes.includes(from) && !owned.has(s.id)).map((s) => s.id) });
+  }
+  if (max === 0 || !cls.spellcasting) return groups;
   if (cls.id === 'wizard') {
     groups.push({ key: 'spellbook', label: 'Spellbook', count: level === 1 ? 6 : 2, options: list(1, max), prepared: false,
       hint: `Spells of level ${max === 1 ? '1' : `1 to ${max}`} for your spellbook. Mark the ones you prepare on the Spells tab.` });
@@ -372,9 +384,21 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
   const count = c.edition === '2014' && !known2014
     ? prepared2014(c, cls, level) - prepared2014(c, cls, level - 1)
     : (row.prepared ?? 0) - (prev?.prepared ?? 0);
+  const anyList = (lists: string[] | null, from: number, to: number) => srd.spells
+    .filter((s) => s.level >= from && s.level <= to && !owned.has(s.id) && (!lists || s.classes.some((x) => lists.includes(x))))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
+  // Bard: Magical Secrets opens other spell lists; the College of Lore learns two more spells at level 6.
+  const secrets = cls.id === 'bard' && (c.edition === '2024' ? level >= 10 : [10, 14, 18].includes(level));
+  const secretLists = c.edition === '2024' ? ['bard', 'cleric', 'druid', 'wizard'] : null;
+  const lore = newSubclassFeatures(c, d).find((f) => f.name === 'Magical Discoveries' || f.name === 'Additional Magical Secrets');
+  if (lore) groups.push({ key: 'discoveries', label: lore.name, count: 2, prepared: true, options: anyList(c.edition === '2024' ? ['cleric', 'druid', 'wizard'] : null, 0, max),
+    hint: c.edition === '2024' ? 'From the Cleric, Druid or Wizard list. Always prepared.' : 'From any class.' });
+  // Warlock: one spell of level 6, 7, 8 and 9, cast once per long rest without a slot.
+  const arcanum = cls.id === 'warlock' && [11, 13, 15, 17].includes(level) ? (level + 1) / 2 : 0;
+  if (arcanum) groups.push({ key: 'arcanum', label: `Mystic Arcanum (level ${arcanum})`, count: 1, prepared: true, options: list(arcanum, arcanum), hint: 'Cast it once per long rest without a spell slot.' });
   if (count > 0) {
     groups.push({
-      key: 'spells', label: known2014 ? 'New spells known' : 'More prepared spells', count, options: list(1, max), prepared: true,
+      key: 'spells', label: known2014 ? 'New spells known' : 'More prepared spells', count, options: secrets ? anyList(secretLists, c.edition === '2024' ? 1 : 0, max) : list(1, max), prepared: true,
       hint: known2014 ? `Spells of level ${max === 1 ? '1' : `1 to ${max}`}.` : `You prepare ${count} more. You can change prepared spells after a long rest.`,
     });
   }
@@ -384,11 +408,58 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
 /** Spells a subclass always has (2014 domain and oath spells) that this level adds. */
 export function subclassSpells(c: Character, d: LevelDraft): string[] {
   const sub = chosenSubclass(c, d);
-  if (!sub || !['cleric', 'paladin'].includes(d.classId ?? '')) return [];
+  if (!sub || !alwaysPrepared(c, d.classId ?? '')) return [];
   const level = newClassLevel(c, d);
   const picking = subclassChoices(c, d).length > 0;
+  const land = d.choices.land?.[0] ?? knownLand(c);
   const owned = new Set(c.spells.map((s) => s.srdId));
-  return sub.spells.filter((s) => (picking ? s.level <= level : s.level === level) && !owned.has(s.id)).map((s) => s.id);
+  return sub.spells.filter((s) => (picking ? s.level <= level : s.level === level) && (!s.land || s.land === land) && !owned.has(s.id)).map((s) => s.id);
+}
+
+/** Classes whose subclass spells are always prepared. (2014 Land and Fiend lists work differently: see the backlog.) */
+const alwaysPrepared = (c: Character, classId: string) => (c.edition === '2024' ? ['cleric', 'paladin', 'sorcerer', 'warlock', 'druid'] : ['cleric', 'paladin']).includes(classId);
+
+const LAND = 'Circle Land: ';
+/** 2024 Circle of the Land: the land chosen now. */
+export const knownLand = (c: Character): string | null => c.features.find((f) => f.name.startsWith(LAND))?.name.slice(LAND.length) ?? null;
+
+/** The lands to choose from after a long rest, or null for everyone else. */
+export function landOptions(c: Character): string[] | null {
+  if (c.edition !== '2024' || !c.locked || !knownLand(c)) return null;
+  const sub = SRD['2024'].classes.find((x) => x.id === 'druid')!.subclasses[0];
+  return sub.choices.find((ch) => ch.id === 'land')!.options!.map((o) => o.name);
+}
+
+/** Change the land: its circle spells replace the old land's. Spells the druid also has from elsewhere stay. */
+export function setLand(c: Character, land: string): Character {
+  const cls = SRD['2024'].classes.find((x) => x.id === 'druid')!;
+  const sub = cls.subclasses[0];
+  const option = sub.choices.find((ch) => ch.id === 'land')?.options?.find((o) => o.name === land);
+  if (!option || knownLand(c) === land) return c;
+  const circle = new Set(sub.spells.map((s) => s.id));
+  const n: Character = {
+    ...c,
+    features: c.features.map((f) => (f.name.startsWith(LAND) ? { ...f, name: `${LAND}${land}`, description: option.desc } : f)),
+    spells: c.spells.filter((s) => !(s.source === sub.name && circle.has(s.srdId ?? ''))),
+  };
+  if (!n.spells.some((s) => s.name === n.spellcasting.concentration)) n.spellcasting = { ...n.spellcasting, concentration: '' };
+  return addSubclassSpells(n);
+}
+
+/** Add the always-prepared subclass spells the sheet's class levels give and that are missing. */
+function addSubclassSpells(c: Character): Character {
+  const spells = [...c.spells];
+  for (const k of c.classes) {
+    const cls = classOfEntry(c, k);
+    const sub = cls && subclassOf(c, k);
+    if (!cls || !sub || !alwaysPrepared(c, cls.id)) continue;
+    for (const x of sub.spells) {
+      if (x.level > k.level || (x.land && x.land !== knownLand(c)) || spells.some((s) => s.srdId === x.id)) continue;
+      const s = srdOf(c).spells.find((y) => y.id === x.id);
+      if (s) spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: sub.name, ...(cls.spellcasting ? { ability: cls.spellcasting.ability } : {}) });
+    }
+  }
+  return spells.length === c.spells.length ? c : { ...c, spells };
 }
 
 export function spellGroupOptions(c: Character, d: LevelDraft, g: LevelSpellGroup): string[] {
@@ -492,18 +563,6 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
 
 // ---------- applying ----------
 
-/** Uses a feature gets back on a rest; the level table sets how many uses. */
-const USE_RECHARGE: Record<string, Feature['recharge']> = {
-  Rage: 'long', Ki: 'short', "Monk's Focus": 'short', 'Font of Magic': 'long', 'Channel Divinity': 'short',
-  'Action Surge': 'short', Indomitable: 'long', 'Second Wind': 'short', 'Wild Shape': 'short',
-};
-
-/** The feature a use count from the level table belongs to. */
-const usesFeature = (features: Feature[], name: string): Feature | undefined =>
-  features.find((x) => baseName(x.name) === name || x.name.startsWith(`${name}:`));
-
-const baseName = (name: string) => name.replace(/\s*\((\d+|\d+ uses?|\d+\/rest)\)$/i, '').trim();
-
 /** Spell slots from all classes: one caster uses its own table; several use the multiclass caster level. */
 export function computeSlots(c: Character): { slots: number[]; pact: { level: number; max: number } | null } {
   const srd = srdOf(c);
@@ -563,9 +622,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   }
   for (const s of d.skills) { grant(`skill:${s}`, mcSrc); if (!n.skills[s]) n.skills[s] = 1; }
   for (const s of d.expertise) { grant(`expertise:${s}`, `${cls.name} Expertise`); n.skills[s] = 2; }
-  for (const ch of levelChoices(c, d)) for (const o of (ch.options ?? []).filter((x) => d.choices[ch.id]?.includes(x.name))) {
-    for (const p of o.profs ?? []) grant(/armor/i.test(p) ? `armor:${p}` : `weapon:${p}`, `${ch.label}: ${o.name}`);
-  }
+  for (const ch of levelChoices(c, d)) grantChoice(n, ch, d.choices[ch.id] ?? [], grant);
   n.profSources = sources;
   n.otherProfs = otherProfsText(sources);
 
@@ -583,6 +640,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   for (const ch of levelChoices(c, d)) {
     const picked = d.choices[ch.id] ?? [];
     if (ch.kind === 'text') for (const t of picked.filter((x) => x.trim())) add(`${ch.label}: ${t.trim()}`, cls.name, '');
+    if (ch.kind !== 'option') continue;
     for (const name of picked) {
       const o = ch.options?.find((x) => x.name === name);
       if (o) add(`${ch.label}: ${o.name}`, cls.name, o.desc);
@@ -606,12 +664,6 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     const feat = srd.levelFeats.find((f) => f.id === d.asi.featId);
     if (feat) add(feat.name, `${cls.name} ${level} (${feat.type === 'epic-boon' ? 'epic boon' : 'feat'})`, feat.desc);
   }
-  // Uses from the level table (Rage, Ki, Channel Divinity…).
-  for (const [name, uses] of Object.entries(levelRow(cls, level)?.uses ?? {})) {
-    if (uses <= 0) continue;
-    const f = usesFeature(features, name);
-    if (f) { f.usesMax = uses; f.recharge = USE_RECHARGE[name] ?? f.recharge; f.usesUsed = Math.min(f.usesUsed, uses); }
-  }
   if (!n.unarmored && level === 1 && cls.id === 'barbarian') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
   if (!n.unarmored && level === 1 && cls.id === 'monk') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['wis'], shieldAllowed: false };
   if (!n.unarmored && subFeatures.some((f) => f.name === 'Draconic Resilience')) n.unarmored = { name: 'Draconic Resilience', base: 13, abilities: [], shieldAllowed: true };
@@ -623,7 +675,8 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     const s = srd.spells.find((x) => x.id === id);
     if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared, source, ...(castWith ? { ability: castWith } : {}) });
   };
-  for (const g of spellGroups) for (const id of d.spells[g.key] ?? []) addSpell(id, g.prepared, cls.name);
+  const groupSource: Record<string, string> = { arcanum: 'Mystic Arcanum' };
+  for (const g of spellGroups) for (const id of d.spells[g.key] ?? []) addSpell(id, g.prepared, groupSource[g.key] ?? cls.name);
   for (const id of grantedSpells) addSpell(id, true, sub?.name ?? cls.name);
   // Pact of the Chain (2014 pact boon, 2024 invocation) teaches Find Familiar.
   if (d.invocations.includes('Pact of the Chain') || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain');
@@ -637,7 +690,96 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   }
 
   n.levelUndo = { label: `${cls.name} ${level}`, before };
+  return setFeatureLimits(n);
+}
+
+/** Skills, languages and proficiencies an option gives, with where they come from. */
+function grantChoice(n: Character, ch: ClassChoice, picked: string[], grant: (key: string, source: string) => void) {
+  for (const o of (ch.options ?? []).filter((x) => picked.includes(x.name))) {
+    if (ch.kind === 'skill' && o.skill) { grant(`skill:${o.skill}`, ch.label); if (!n.skills[o.skill]) n.skills[o.skill] = 1; }
+    if (ch.kind === 'language') grant(`language:${o.name}`, ch.label);
+    for (const p of o.profs ?? []) grant(/armor/i.test(p) ? `armor:${p}` : `weapon:${p}`, `${ch.label}: ${o.name}`);
+  }
+}
+
+// ---------- choices Level up didn't ask for before v1.102 ----------
+
+export interface MissedChoice { cls: SrdClass; choice: ClassChoice; count: number; source: string }
+
+/** Options an older sheet still has to pick, e.g. a 2024 paladin's Fighting Style. */
+export function missedChoices(c: Character): MissedChoice[] {
+  if (!c.locked) return [];
+  const all: MissedChoice[] = [];
+  const expected = new Map<string, number>();
+  for (const k of c.classes) {
+    const cls = classOfEntry(c, k);
+    if (!cls) continue;
+    const sub = subclassOf(c, k);
+    const due = [
+      ...cls.choices.map((ch) => ({ ch, source: cls.name })),
+      ...cls.levels.slice(1, k.level).flatMap((l) => l.choices).map((ch) => ({ ch, source: cls.name })),
+      ...(sub?.choices ?? []).filter((ch) => ch.level <= k.level).map((ch) => ({ ch, source: cls.name })),
+    ].filter(({ ch }) => ['option', 'skill', 'language'].includes(ch.kind));
+    for (const { ch, source } of due) {
+      expected.set(ch.label, (expected.get(ch.label) ?? 0) + ch.count);
+      if (ch.late) all.push({ cls, choice: ch, count: ch.count, source });
+    }
+  }
+  const out: MissedChoice[] = [];
+  for (const m of all) {
+    const { choice: ch } = m;
+    const have = ch.kind === 'option' ? c.features.filter((f) => f.name.startsWith(`${ch.label}: `)).length
+      : Object.entries(c.profSources ?? {}).filter(([key, src]) => key.startsWith(`${ch.kind}:`) && src.includes(ch.label)).length;
+    const planned = out.filter((x) => x.choice.label === ch.label).reduce((s, x) => s + x.count, 0);
+    const count = Math.min(ch.count, expected.get(ch.label)! - have - planned, choiceOptions(c, ch).length);
+    if (count > 0) out.push({ ...m, count });
+  }
+  return out;
+}
+
+/** 2024 ranger: Deft Explorer's Expertise, if Level up never asked for it. */
+export function missedExpertise(c: Character): { cls: SrdClass; count: number; options: string[] } | null {
+  const k = c.locked && c.edition === '2024' ? c.classes.find((x) => classOfEntry(c, x)?.id === 'ranger') : undefined;
+  if (!k) return null;
+  const cls = classOfEntry(c, k)!;
+  const due = cls.levels.slice(0, k.level).reduce((n, l) => n + l.expertise, 0);
+  const have = Object.entries(c.profSources ?? {}).filter(([key, src]) => key.startsWith('expertise:') && src.includes(`${cls.name} Expertise`)).length;
+  const options = SKILLS.map((s) => s.id).filter((s) => c.skills[s] === 1);
+  const count = Math.min(due - have, options.length);
+  return count > 0 ? { cls, count, options } : null;
+}
+
+export function pickMissedExpertise(c: Character, skills: string[]): Character {
+  const m = missedExpertise(c);
+  if (!m) return c;
+  const n = structuredClone(c);
+  n.profSources ??= {};
+  for (const s of skills.filter((x) => m.options.includes(x)).slice(0, m.count)) { (n.profSources[`expertise:${s}`] ??= []).push(`${m.cls.name} Expertise`); n.skills[s] = 2; }
   return n;
+}
+
+/** Apply a late pick to the sheet; cantrips that come with it are picked from their list. */
+export function pickMissed(c: Character, m: MissedChoice, picked: string[], cantrips: string[] = []): Character {
+  const n: Character = structuredClone(c);
+  const sources = (n.profSources ??= {});
+  grantChoice(n, m.choice, picked, (key, source) => { (sources[key] ??= []).includes(source) || sources[key].push(source); });
+  n.otherProfs = otherProfsText(sources);
+  if (m.choice.kind === 'option') for (const o of (m.choice.options ?? []).filter((x) => picked.includes(x.name))) {
+    n.features.push({ id: newId(), name: `${m.choice.label}: ${o.name}`, source: m.source, description: o.desc, usesMax: 0, usesUsed: 0, recharge: 'long' });
+  }
+  for (const id of cantrips) {
+    const s = srdOf(c).spells.find((x) => x.id === id);
+    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: m.cls.name, ...(m.cls.spellcasting ? { ability: m.cls.spellcasting.ability } : {}) });
+  }
+  return setFeatureLimits(addSubclassSpells(n));
+}
+
+/** Cantrips to pick along with a late option (Blessed Warrior, Druidic Warrior). */
+export function missedCantrips(c: Character, m: MissedChoice, picked: string[]): { count: number; options: string[] } | null {
+  const o = m.choice.options?.find((x) => picked.includes(x.name) && x.cantripsFrom);
+  if (!o) return null;
+  const owned = new Set(c.spells.map((s) => s.srdId));
+  return { count: o.cantrips ?? 0, options: srdOf(c).spells.filter((s) => s.level === 0 && s.classes.includes(o.cantripsFrom!) && !owned.has(s.id)).map((s) => s.id) };
 }
 
 /** Put back the sheet from before the last level up. Inventory, coins, notes and current status stay as they are now. */
@@ -665,11 +807,12 @@ export function undoLevelUp(c: Character): Character {
 }
 
 /**
- * Fill in what Level up left out before v1.100: spell slots and ability of 2014 paladins and rangers, and the
- * 2024 monk's Focus Points. Spells can't be guessed, so the player adds those on the Spells tab.
+ * Bring an older created sheet in line with corrected rules data: slots and ability of 2014 paladins and rangers,
+ * uses of limited features, always-prepared subclass spells, features listed twice, and the stats of rules items and
+ * spells. Spells the player chooses can't be guessed; missed options are asked for on the Features page.
  */
 export function repairLevels(c: Character): Character {
-  if (!c.locked) return c;
+  if (!c.locked) return refreshRules(c);
   let out = c;
   for (const k of c.classes) {
     const cls = classOfEntry(c, k);
@@ -677,13 +820,79 @@ export function repairLevels(c: Character): Character {
     if (c.edition === '2014' && HALF.includes(cls.id) && maxSpellLevel(cls, k.level) > 0 && c.spellcasting.slots.every((s) => s.max === 0)) {
       out = { ...out, spellcasting: { ...out.spellcasting, ability: out.spellcasting.ability || cls.spellcasting!.ability, slots: computeSlots(c).slots.map((max) => ({ max, used: 0 })) } };
     }
-    const focus = c.edition === '2024' && cls.id === 'monk' ? levelRow(cls, k.level)?.uses["Monk's Focus"] ?? 0 : 0;
-    if (focus > 0) {
-      out = { ...out, features: out.features.map((f) => (f.name === "Monk's Focus" && f.usesMax === 0 ? { ...f, usesMax: focus, recharge: 'short' } : f)) };
-    }
   }
+  return setFeatureLimits(addSubclassSpells(refreshRules(mergeGrown(out))));
+}
+
+/** "Bardic Inspiration (d6)" and "(d8)" are one feature: keep the first with the newest name and text. */
+function mergeGrown(c: Character): Character {
+  const rules = new Set(c.classes.flatMap((k) => { const cls = classOfEntry(c, k); return cls ? [cls.name, ...cls.subclasses.map((s) => s.name)] : []; }));
+  const kept = new Map<string, number>();
+  const features: Character['features'] = [];
+  for (const f of c.features) {
+    const base = baseName(f.name);
+    const key = `${f.source}|${base}`;
+    const at = kept.get(key);
+    if (rules.has(f.source) && at !== undefined && !f.name.includes(':') && (base !== f.name || features[at].name !== base)) {
+      features[at] = { ...features[at], name: f.name, description: f.description, usesUsed: Math.max(features[at].usesUsed, f.usesUsed) };
+      continue;
+    }
+    if (at === undefined) kept.set(key, features.length);
+    features.push(f);
+  }
+  // Older name of the 2024 Circle of the Land spells feature: the whole rules text.
+  const long = 'Circle of the Land Spells ';
+  const renamed = features.map((f) => (f.name.startsWith(long) ? { ...f, name: long.trim(), description: `${f.name.slice(long.length)}\n${f.description}` } : f));
+  return features.length === c.features.length && renamed.every((f, i) => f === c.features[i]) ? c : { ...c, features: renamed };
+}
+
+/** Take corrected stats of rules weapons, armor and spells from the data (their own fields can't be edited on the sheet). */
+function refreshRules(c: Character): Character {
+  const srd = srdOf(c);
+  let out = c;
+  // A 2024 rogue is not proficient with longswords.
+  const sword = c.edition === '2024' ? c.profSources?.['weapon:Longswords'] : undefined;
+  if (sword?.includes('Rogue (class)')) {
+    const rest = sword.filter((s) => s !== 'Rogue (class)');
+    const { 'weapon:Longswords': _gone, ...others } = c.profSources!;
+    const profSources = rest.length ? { ...others, 'weapon:Longswords': rest } : others;
+    out = { ...out, profSources, otherProfs: otherProfsText(profSources) };
+  }
+  const changed: string[] = [];
+  const items = c.items.map((it) => {
+    const now = it.srdId ? srdItem(srd, it.srdId) : null;
+    if (!now) return it;
+    // Weight and cost can be edited, so only the old wrong values change.
+    const was = srd.gear.find((g) => g.id === it.srdId)?.was;
+    const next = {
+      ...it,
+      ...(was?.weight !== undefined && it.weight === was.weight ? { weight: now.weight } : {}),
+      ...(was?.cost && same(it.cost, parseCost(was.cost)) ? { cost: now.cost } : {}),
+      ...(now.weapon && it.weapon ? { weapon: now.weapon } : {}),
+    };
+    if (same(it, next)) return it;
+    changed.push(it.id);
+    return next;
+  });
+  if (changed.length) out = { ...out, items };
+  const swords = sword ? out.items.filter((i) => i.srdId === 'longsword').map((i) => i.id) : [];
+  for (const id of new Set([...changed, ...swords])) out = syncItemAttack(out, id);
+  const spells = c.spells.map((s) => {
+    const rule = s.srdId ? srd.spells.find((x) => x.id === s.srdId) : undefined;
+    if (!rule) return s;
+    const next = { ...s, ...srdSpell(rule), prepared: s.prepared };
+    return same(s, next) ? s : next;
+  });
+  if (spells.some((s, i) => s !== c.spells[i])) out = { ...out, spells };
   return out;
 }
+
+const same = (a: unknown, b: unknown): boolean => {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  const x = a as Record<string, unknown>, y = b as Record<string, unknown>;
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].every((k) => same(x[k], y[k]));
+};
 
 // ---------- review ----------
 

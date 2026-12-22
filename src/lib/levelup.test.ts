@@ -3,7 +3,10 @@ import { newCharacter } from './character';
 import {
   applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, repairLevels, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
   levelSteps, newLevelDraft, subclassChoices, undoLevelUp, levelInvocationOptions, masteryGain, masteryOptions, type LevelDraft,
+  landOptions, levelChoices, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, setLand, spellGroupOptions, subclassSpells, choiceOptions, expertiseCount, epicBoonDue, asiDue, invocationCount,
 } from './levelup';
+import { longRest, shortRest } from './rules';
+import { castSlots, castSpell } from './metamagic';
 import { SRD } from './srd';
 import type { Character, Edition } from './types';
 
@@ -233,5 +236,129 @@ describe('invocations and weapon mastery', () => {
     expect(levelStepIssues(c, d, 'features')).toContain('Weapon Mastery: pick 1.');
     expect(applyLevelUp(c, draft(c, { masteries: ['greatsword'] })).masteries).toBe('Longsword (Sap), Greatsword (Graze)');
     expect(masteryGain(hero('2024', 'fighter', 4), draft(hero('2024', 'fighter', 4)))).toBe(0);
+  });
+});
+
+/** Level a class from 1 to `to`, taking the first valid option everywhere. */
+function climb(edition: Edition, classId: string, to: number): Character {
+  const cls = SRD[edition].classes.find((x) => x.id === classId)!;
+  let c = hero(edition, classId, 0, { abilities: { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14 }, profSources: { 'weapon:Simple Weapons': ['x'], 'weapon:Martial Weapons': ['x'] },
+    skills: { arcana: 1, history: 1, stealth: 1, religion: 1, survival: 1 } });
+  c.classes[0].name = cls.name;
+  for (let i = 1; i <= to; i++) {
+    const d: LevelDraft = { ...newLevelDraft(c), classId };
+    d.subclassId = subclassChoices(c, d)[0]?.id ?? null;
+    for (const ch of levelChoices(c, d)) d.choices[ch.id] = choiceOptions(c, ch).slice(0, ch.count);
+    d.expertise = expertiseOptions(c, d).slice(0, expertiseCount(c, d));
+    for (let k = 0; k < invocationCount(c, d); k++) d.invocations.push(levelInvocationOptions(c, d).find((x) => !d.invocations.includes(x.name))!.name);
+    d.masteries = masteryOptions(c, d).slice(0, masteryGain(c, d)).map((w) => w.id);
+    if (asiDue(c, d)) {
+      const boon = epicBoonDue(c, d) ? featOptions(c, d).find((f) => f.ok && f.feat.type === 'epic-boon')!.feat : null;
+      d.asi = boon ? { mode: 'feat', abilities: [], featId: boon.id, featAbility: boon.increase[0] } : { mode: 'split', abilities: ['str', 'dex'], featId: null, featAbility: null };
+    }
+    for (const g of levelSpellGroups(c, d)) d.spells[g.key] = spellGroupOptions(c, d, g).slice(0, g.count);
+    expect([edition, classId, i, levelStepIssues(c, d, 'review')]).toEqual([edition, classId, i, []]);
+    c = applyLevelUp(c, d);
+  }
+  return c;
+}
+const uses = (c: Character, name: string) => c.features.find((f) => f.name === name);
+
+describe('rules data corrections (v1.102)', () => {
+  it('every class reaches level 20 with nothing missed, repeated or in need of repair', () => {
+    for (const ed of ['2014', '2024'] as const) for (const cls of SRD[ed].classes) {
+      const c = climb(ed, cls.id, 20);
+      expect(missedChoices(c).map((m) => m.choice.label), `${ed} ${cls.id}`).toEqual([]);
+      expect(missedExpertise(c)).toBeNull();
+      expect(repairLevels(c), `${ed} ${cls.id}`).toBe(c);
+      expect(Math.max(...c.features.map((f) => f.usesMax))).toBeLessThanOrEqual(100);
+      const last = cls.levels[19];
+      const own = c.spells.filter((s) => s.level === 0 && s.source === cls.name).length;
+      const extra = classExtraCantrips(c);
+      // 2014 bards may take cantrips with Magical Secrets, so their count is up to the player.
+      if (cls.spellcasting && !(ed === '2014' && cls.id === 'bard')) expect(own - extra, `${ed} ${cls.id} cantrips`).toBe(last.cantrips);
+    }
+  });
+  const classExtraCantrips = (c: Character) => (c.features.some((f) => /: (Magician|Thaumaturge)$/.test(f.name)) ? 1 : 0) + (c.features.some((f) => /: (Blessed|Druidic) Warrior$/.test(f.name)) ? 2 : 0) + (c.features.some((f) => /^(Magical Discoveries|Additional Magical Secrets)$/.test(f.name)) ? 2 : 0);
+
+  it('2024 subclasses bring their always-prepared spells', () => {
+    const life = climb('2024', 'cleric', 5).spells.filter((s) => s.source === 'Life Domain' || ['aid', 'bless', 'cure-wounds'].includes(s.srdId!)).map((s) => s.srdId);
+    expect(life).toEqual(expect.arrayContaining(['aid', 'bless', 'cure-wounds', 'lesser-restoration', 'mass-healing-word', 'revivify']));
+    for (const cls of ['paladin', 'sorcerer', 'warlock']) {
+      const c = climb('2024', cls, 9);
+      const sub = SRD['2024'].classes.find((x) => x.id === cls)!.subclasses[0];
+      const have = c.spells.map((s) => s.srdId);
+      for (const s of sub.spells.filter((x) => x.level <= 9)) expect(have, `${cls} ${s.id}`).toContain(s.id);
+    }
+  });
+  it('a Land druid swaps circle spells with the land', () => {
+    const c = climb('2024', 'druid', 5);
+    expect(landOptions(c)).toEqual(['Arid', 'Polar', 'Temperate', 'Tropical']);
+    expect(c.spells.map((s) => s.srdId)).toContain('fireball');
+    const polar = setLand(c, 'Polar');
+    expect(polar.spells.map((s) => s.srdId)).toContain('sleet-storm');
+    expect(polar.spells.map((s) => s.srdId)).not.toContain('fireball');
+    expect(polar.features.filter((f) => f.name.startsWith('Circle Land')).map((f) => f.name)).toEqual(['Circle Land: Polar']);
+    expect(repairLevels(polar)).toBe(polar);
+  });
+  it('gives limited features their uses, and the right ones back on a rest', () => {
+    const f = climb('2024', 'fighter', 17);
+    expect(uses(f, 'Action Surge')).toMatchObject({ usesMax: 2, recharge: 'short' });
+    expect(uses(f, 'Indomitable')).toMatchObject({ usesMax: 3, recharge: 'long' });
+    const spent = { ...f, features: f.features.map((x) => (x.usesMax ? { ...x, usesUsed: x.usesMax } : x)) };
+    expect(uses(shortRest(spent), 'Second Wind')!.usesUsed).toBe(3); // 4 uses, one back
+    expect(uses(shortRest(spent), 'Action Surge')!.usesUsed).toBe(0);
+    expect(uses(shortRest(spent), 'Indomitable')!.usesUsed).toBe(3);
+    expect(uses(longRest(spent), 'Second Wind')!.usesUsed).toBe(0);
+    for (const [cls, name] of [['barbarian', 'Rage'], ['cleric', 'Channel Divinity'], ['druid', 'Wild Shape'], ['paladin', 'Channel Divinity']]) {
+      const c = climb('2024', cls, 3);
+      const out = { ...c, features: c.features.map((x) => (x.name === name ? { ...x, usesUsed: 2 } : x)) };
+      expect(uses(shortRest(out), name)!.usesUsed, cls).toBe(1);
+    }
+    expect(uses(climb('2014', 'paladin', 5), 'Lay on Hands')).toMatchObject({ usesMax: 25, pool: true });
+    expect(uses(climb('2014', 'druid', 2), 'Wild Shape (CR 1/4 or below, no flying or swim speed)')).toMatchObject({ usesMax: 2, recharge: 'short' });
+    const bard = climb('2014', 'bard', 5).features.filter((x) => x.name.startsWith('Bardic Inspiration'));
+    expect(bard).toEqual([expect.objectContaining({ name: 'Bardic Inspiration (d8)', usesMax: 2, recharge: 'short' })]);
+    const rage = uses(climb('2014', 'barbarian', 20), 'Rage')!;
+    expect(rage).toMatchObject({ usesMax: 0, unlimited: true });
+  });
+  it('a warlock casts an arcanum once without a slot', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const c = climb(ed, 'warlock', 11);
+      const s = c.spells.find((x) => x.source === 'Mystic Arcanum')!;
+      expect(s.level).toBe(6);
+      const next = castSpell(c, s, castSlots(c, s)[0].key, [])!;
+      expect(next.spellcasting.pact.used).toBe(0);
+      expect(castSlots(next, s)).toEqual(s.ritual ? [expect.anything()] : []);
+    }
+  });
+  it('asks an older sheet for what it missed', () => {
+    const now = climb('2024', 'ranger', 7);
+    const old: Character = { ...now, features: now.features.filter((f) => !/^(Fighting Style|Hunter's Prey|Defensive Tactics): /.test(f.name)),
+      profSources: Object.fromEntries(Object.entries(now.profSources!).filter(([k]) => !/^(language|expertise):/.test(k))), skills: Object.fromEntries(Object.keys(now.skills).map((k) => [k, 1])) };
+    expect(missedChoices(old).map((m) => m.choice.label)).toEqual(['Fighting Style', 'Deft Explorer languages', "Hunter's Prey", 'Defensive Tactics']);
+    let c = old;
+    for (let m = missedChoices(c)[0]; m; m = missedChoices(c)[0]) c = pickMissed(c, m, choiceOptions(c, m.choice).slice(0, m.count));
+    c = pickMissedExpertise(c, ['stealth']);
+    expect(c.skills.stealth).toBe(2);
+    expect(missedExpertise(c)).toBeNull();
+  });
+  it('refreshes corrected item and spell stats without touching the player’s own choices', () => {
+    const c = hero('2024', 'fighter', 1);
+    c.items = [{ id: 't', name: 'My trident', srdId: 'trident', qty: 1, weight: 4, equipped: true, attuned: false, magicBonus: 1, notes: 'gift', weapon: { category: 'Martial', ranged: false, damage: '1d6', damageType: 'Piercing', versatile: '1d8', range: '5 ft', properties: ['Thrown', 'Versatile'], mastery: 'Topple' } }];
+    const pack = { srdId: 'poisoners-kit', name: "Poisoner's Kit", qty: 1, weight: 2, equipped: false, attuned: false };
+    c.items.push({ ...pack, id: 'a', cost: { amount: 5, unit: 'gp' } }, { ...pack, id: 'b', cost: { amount: 7, unit: 'gp' } });
+    c.spells = [{ id: 's', srdId: 'protection-from-evil-and-good', name: 'Protection from Evil and Good', level: 1, concentration: false, ritual: false, prepared: false, notes: 'mine' }];
+    const r = repairLevels(c);
+    expect(r.items[0]).toMatchObject({ name: 'My trident', magicBonus: 1, notes: 'gift', weapon: { damage: '1d8', versatile: '1d10', range: '5 ft (thrown 20/60 ft)' } });
+    expect(r.items.slice(1).map((i) => i.cost?.amount)).toEqual([50, 7]); // the wrong price, and the player's own
+    expect(r.spells[0]).toMatchObject({ concentration: true, prepared: false, notes: 'mine' });
+    expect(repairLevels(r)).toBe(r);
+  });
+  it('2014 bards learn Magical Secrets from any class', () => {
+    const c = climb('2014', 'bard', 9);
+    const g = levelSpellGroups(c, draft(c)).find((x) => x.key === 'spells')!;
+    expect(g.options).toContain('fireball');
+    expect(subclassSpells(c, draft(c))).toEqual([]);
   });
 });

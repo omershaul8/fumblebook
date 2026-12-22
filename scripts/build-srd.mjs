@@ -4,6 +4,7 @@
 // Writes src/data/srd-2014.json and src/data/srd-2024.json. Only level-1 creation data is kept for now.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fixSrd } from './srd-fixes.mjs';
 
 const root = process.argv[2];
 if (!root) throw new Error('Pass the path to 5e-database/src');
@@ -272,7 +273,8 @@ function build(ed) {
       damage: e.damage.damage_dice, damageType: e.damage.damage_type.name,
       versatile: e.two_handed_damage?.damage_dice ?? '',
       properties: (e.properties ?? []).map((p) => p.name).filter((p) => p !== 'Monk'),
-      range: e.range?.long ? `${e.range.normal}/${e.range.long} ft` : `${e.range?.normal ?? 5} ft`,
+      range: e.range?.long ? `${e.range.normal}/${e.range.long} ft`
+        : `${e.range?.normal ?? 5} ft${e.throw_range?.long ? ` (thrown ${e.throw_range.normal}/${e.throw_range.long} ft)` : ''}`,
       weight: e.weight ?? 0,
       mastery: e.mastery?.name ?? '',
     };
@@ -316,7 +318,8 @@ function build(ed) {
   };
   const usesFrom = (cs) => {
     if (!cs) return {};
-    const pick = (k) => (typeof cs[k] === 'number' ? cs[k] : undefined);
+    // 9999 stands for unlimited (2014 Rage at level 20): no count, src/lib/featureUses.ts knows about it.
+    const pick = (k) => (typeof cs[k] === 'number' && cs[k] < 9999 ? cs[k] : undefined);
     return Object.fromEntries(Object.entries({
       Rage: pick('rage_count'), Ki: pick('ki_points'), "Monk's Focus": pick('focus_points'), 'Font of Magic': pick('sorcery_points'),
       'Channel Divinity': pick('channel_divinity_charges'), 'Action Surge': pick('action_surges'), Indomitable: pick('indomitable_uses'),
@@ -356,6 +359,9 @@ function build(ed) {
       return {
         id: x.index, name: fix(x.name), desc: text(x.summary ?? x.desc ?? x.description).split('\n')[0],
         features: feats2,
+        // Options picked with a subclass feature after level 1 (Hunter's Prey, Defensive Tactics…).
+        choices: ed === '2024' ? [] : subLevels.filter((l) => l.level > 1 && l.subclass.index === x.index).flatMap((l) => l.features.map((r) => features[r.index]).filter(Boolean)
+          .flatMap((f) => choicesFrom(f).map((ch) => ({ ...ch, level: l.level, late: true, options: ch.options?.map((o) => ({ ...o, name: o.name.replace(`${ch.label}: `, '') })) })))),
         spells: (x.spells ?? []).map((sp) => ({ level: Number((sp.prerequisites?.[0]?.index ?? '-1').split('-').pop()), id: sp.spell.index })),
       };
     });
@@ -385,7 +391,8 @@ function build(ed) {
 
   const originFeats = feats.filter((f) => f.type === 'origin' || ed === '2014').map((f) => ({ id: f.index, name: fix(f.name), type: f.type ?? 'general', desc: text(f.desc ?? f.description) }));
 
-  return { edition: ed, classes: outClasses, species, backgrounds, feats: originFeats, levelFeats, spells, weapons, armor, gear, categories, languages, weaponProperties, masteryRules };
+  const skillNames = Object.fromEntries(L('Skills').map((s) => [skillOf(s.index), fix(s.name)]));
+  return fixSrd({ edition: ed, classes: outClasses, species, backgrounds, feats: originFeats, levelFeats, spells, weapons, armor, gear, categories, languages, weaponProperties, masteryRules }, { skillNames });
 }
 
 for (const ed of ['2014', '2024']) {

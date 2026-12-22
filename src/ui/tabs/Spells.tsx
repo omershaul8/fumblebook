@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { addSpell, srdSpell } from '../../lib/spells';
+import { knownLand, landOptions, setLand } from '../../lib/levelup';
 import { SRD } from '../../lib/srd';
 import { AddSpellSheet } from '../spells/AddSpell';
 import { SpellCard } from '../spells/SpellCard';
@@ -38,6 +39,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   // Seeking Spell (2024) offers a d20 reroll on spell attacks while you have a point.
   const seeking = knownMetamagic(c).some((o) => o.name === 'Seeking Spell') && (sorceryPoints(c)?.left ?? 0) > 0;
   const hasCasting = !!sc.ability || hasSlots;
+  const lands = landOptions(c);
   const levels = [...new Set(c.spells.map((s) => s.level))].sort((a, b) => a - b);
   // Spells cast with another ability (2024 lineage spells): each gets its own block (Omer chose B, ui-redesign/fantasy/spell-ability/).
   const otherAbilities = [...new Set(c.spells.map((s) => s.ability).filter((a): a is Ability => !!a && a !== sc.ability))];
@@ -145,6 +147,15 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
       )}
 
       <SorcerySection c={c} replace={replace} />
+
+      {lands && (
+        <Section title="Circle land">
+          <div className="row wrap chips" role="group" aria-label="Circle land">
+            {lands.map((l) => <button key={l} type="button" className={l === knownLand(c) ? 'chip on' : 'chip'} aria-pressed={l === knownLand(c)} onClick={() => replace(setLand(c, l))}>{l}</button>)}
+          </div>
+          <p className="hint">Choose a land after each long rest. Its circle spells are always prepared.</p>
+        </Section>
+      )}
 
       <Section title="Spells" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Spell</button>}>
         {c.spells.length === 0 && <p className="hint">No spells yet.</p>}

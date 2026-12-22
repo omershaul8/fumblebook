@@ -186,7 +186,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
           {choices.map((ch) => ch.kind === 'text'
             ? <TextPicks key={ch.id} label={ch.label} count={ch.count} values={d.choices[ch.id] ?? []} onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} />
             : <ChipPick key={ch.id} label={ch.label} count={ch.count} options={choiceOptions(c, ch)} selected={d.choices[ch.id] ?? []}
-                onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} detail={(o) => <p className="rule-text">{ch.options?.find((x) => x.name === o)?.desc}</p>} />)}
+                onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} detail={ch.options?.some((x) => x.desc) ? (o) => <p className="rule-text">{ch.options?.find((x) => x.name === o)?.desc}</p> : undefined} />)}
           {ex > 0 && <ChipPick label="Expertise" count={ex} options={expertiseOptions(c, d)} name={skillName} selected={d.expertise} onChange={(v) => set({ ...d, expertise: v })} hint="Double your proficiency bonus for these skills." />}
           {inv > 0 && <ChipPick label="Eldritch Invocations" count={inv} options={levelInvocationOptions(c, d).map((x) => x.name)} selected={d.invocations}
             onChange={(v) => set({ ...d, invocations: v })} hint="Only invocations you qualify for are listed. Tap i for the rules."
