@@ -4,9 +4,11 @@
 // Pure logic, no React.
 import { newId } from './character';
 import { otherProfsText } from './creation';
-import { ABILITIES, modifier, SKILLS, totalLevel } from './rules';
+import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, type Invocation, type InvocationContext } from './invocations';
+import { syncItemAttack } from './items';
+import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
 import { srdSpell } from './spells';
-import { SRD, type ClassChoice, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass } from './srd';
+import { SRD, type ClassChoice, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
 import type { Ability, Character, ClassEntry, Feature } from './types';
 
 export type LevelStep = 'class' | 'hp' | 'features' | 'asi' | 'spells' | 'review';
@@ -22,6 +24,8 @@ export interface LevelDraft {
   choices: Record<string, string[]>;
   expertise: string[];
   invocations: string[];
+  /** 2024 Weapon Mastery: new weapon ids. */
+  masteries?: string[];
   /** Multiclass skill picks (bard, ranger, rogue). */
   skills: string[];
   asi: { mode: 'two' | 'split' | 'feat'; abilities: Ability[]; featId: string | null; featAbility: Ability | null };
@@ -35,7 +39,7 @@ export function newLevelDraft(c: Character): LevelDraft {
     classId: first?.id ?? null,
     hp: { mode: 'average', roll: null },
     subclassId: null,
-    choices: {}, expertise: [], invocations: [], skills: [],
+    choices: {}, expertise: [], invocations: [], masteries: [], skills: [],
     asi: { mode: 'two', abilities: [], featId: null, featAbility: null },
     spells: {},
   };
@@ -217,6 +221,47 @@ export function invocationCount(c: Character, d: LevelDraft): number {
   return (levelRow(cls, level)?.invocations ?? 0) - (level > 1 ? levelRow(cls, level - 1)?.invocations ?? 0 : 0);
 }
 
+/** What the prerequisites are checked against: the new warlock level, known and picked invocations, pact boon, spells. */
+export function invocationContext(c: Character, d: LevelDraft): InvocationContext {
+  return {
+    edition: c.edition,
+    warlockLevel: newClassLevel(c, d),
+    have: [...knownInvocations(c), ...d.invocations],
+    pact: pactBoon(c) ?? d.choices['pact-boon']?.[0] ?? null,
+    spells: [...c.spells.map((s) => s.srdId ?? ''), ...Object.values(d.spells).flat()],
+  };
+}
+
+/** Invocations the warlock can pick at this level. */
+export function levelInvocationOptions(c: Character, d: LevelDraft): Invocation[] {
+  if (invocationCount(c, d) <= 0) return [];
+  return invocationOptions(invocationContext(c, d), knownInvocations(c), d.invocations);
+}
+
+/** 2024: how many more weapons get Weapon Mastery at this class level. */
+export function masteryGain(c: Character, d: LevelDraft): number {
+  const cls = chosenClass(c, d);
+  if (!cls || c.edition !== '2024') return 0;
+  const level = newClassLevel(c, d);
+  const now = levelRow(cls, level)?.masteries ?? 0;
+  const before = level > 1 ? levelRow(cls, level - 1)?.masteries ?? 0 : 0;
+  return Math.max(0, now - before);
+}
+
+/** Weapons with a mastery property the character is proficient with and has not mastered yet (Barbarians: melee only). */
+export function masteryOptions(c: Character, d: LevelDraft): SrdWeapon[] {
+  const cls = chosenClass(c, d);
+  if (!cls) return [];
+  const profs = new Set([
+    ...Object.keys(c.profSources ?? {}).filter((k) => k.startsWith('weapon:')).map((k) => k.slice(7)),
+    ...multiclassProfs(c, d), ...(c.locked ? [] : ['simple-weapon', 'martial-weapon']),
+  ].map(weaponKey));
+  const known = c.masteries.split(',').map((m) => weaponKey(m.replace(/\(.*\)/, ''))).filter(Boolean);
+  return srdOf(c).weapons.filter((w) => w.mastery && !known.includes(weaponKey(w.name)) && !known.includes(weaponKey(w.id))
+    && ((w.category === 'Simple' && profs.has('simple-weapon')) || (w.category === 'Martial' && profs.has('martial-weapon')) || profs.has(weaponKey(w.id)) || profs.has(weaponKey(w.name)))
+    && !(cls.id === 'barbarian' && w.ranged));
+}
+
 /** A new class's multiclass skill pick, if it gives one. */
 export function multiclassSkills(c: Character, d: LevelDraft): { choose: number; from: string[] } | null {
   const cls = chosenClass(c, d);
@@ -232,7 +277,7 @@ export function multiclassProfs(c: Character, d: LevelDraft): string[] {
 
 const hasFeatureStep = (c: Character, d: LevelDraft) =>
   newClassFeatures(c, d).length > 0 || subclassChoices(c, d).length > 0 || newSubclassFeatures(c, d).length > 0
-  || levelChoices(c, d).length > 0 || expertiseCount(c, d) > 0 || invocationCount(c, d) > 0 || !!multiclassSkills(c, d) || multiclassProfs(c, d).length > 0;
+  || levelChoices(c, d).length > 0 || expertiseCount(c, d) > 0 || invocationCount(c, d) > 0 || masteryGain(c, d) > 0 || !!multiclassSkills(c, d) || multiclassProfs(c, d).length > 0;
 
 // ---------- step 4: ASI or feat ----------
 
@@ -365,7 +410,18 @@ export function levelStepIssues(c: Character, d: LevelDraft, step: LevelStep): s
     const ex = Math.min(expertiseCount(c, d), expertiseOptions(c, d).length);
     if (d.expertise.length < ex) out.push(`Expertise: pick ${ex}.`);
     const inv = invocationCount(c, d);
-    if (inv > 0 && d.invocations.filter((x) => x.trim()).length < inv) out.push(`Eldritch Invocations: write ${inv}.`);
+    if (inv > 0) {
+      const need = Math.min(inv, levelInvocationOptions(c, d).length);
+      if (d.invocations.length < need) out.push(`Eldritch Invocations: pick ${need}.`);
+      const x = invocationContext(c, d);
+      for (const name of d.invocations) {
+        const it = findInvocation(c.edition, name);
+        const miss = it && invocationNeeds(it, { ...x, have: x.have.filter((h) => h !== name) });
+        if (miss) out.push(`${name} needs ${miss}.`);
+      }
+    }
+    const mg = Math.min(masteryGain(c, d), masteryOptions(c, d).length);
+    if ((d.masteries ?? []).length < mg) out.push(`Weapon Mastery: pick ${mg}.`);
   }
   if (step === 'asi') {
     const { mode, abilities, featId, featAbility } = d.asi;
@@ -405,7 +461,8 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
     spells,
     skills: ms ? d.skills.filter((s) => ms.from.includes(s)).slice(0, ms.choose) : [],
     expertise: d.expertise.filter((s) => expertiseOptions(c, { ...d, skills: ms ? d.skills : [] }).includes(s)).slice(0, expertiseCount(c, d)),
-    invocations: d.invocations.slice(0, Math.max(0, invocationCount(c, d))),
+    invocations: d.invocations.filter((n) => !!findInvocation(c.edition, n)).slice(0, Math.max(0, invocationCount(c, d))),
+    masteries: (d.masteries ?? []).filter((id) => masteryOptions(c, d).some((w) => w.id === id)).slice(0, masteryGain(c, d)),
   };
 }
 
@@ -503,7 +560,15 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
       if (o) add(`${ch.label}: ${o.name}`, cls.name, o.desc);
     }
   }
-  for (const t of d.invocations.filter((x) => x.trim())) add(`Eldritch Invocation: ${t.trim()}`, cls.name, '');
+  for (const t of d.invocations) {
+    const inv = findInvocation(c.edition, t);
+    // Repeatable ones (Agonizing Blast…) get a number so a second copy is its own feature.
+    const count = n.features.filter((f) => f.name === `Eldritch Invocation: ${t}` || f.name.startsWith(`Eldritch Invocation: ${t} (`)).length;
+    features.push({ id: newId(), name: `Eldritch Invocation: ${t}${count ? ` (${count + 1})` : ''}`, source: cls.name, description: inv ? (inv.prereq ? `Prerequisite: ${inv.prereq}.\n` : '') + inv.desc : '', usesMax: 0, usesUsed: 0, recharge: 'long' });
+  }
+  // 2024 Weapon Mastery: new weapons.
+  const newMasteries = (d.masteries ?? []).map((id) => srd.weapons.find((w) => w.id === id)).filter((w): w is SrdWeapon => !!w);
+  if (newMasteries.length) n.masteries = [n.masteries, ...newMasteries.map((w) => `${w.name} (${w.mastery})`)].filter(Boolean).join(', ');
   if (asiDue(c, d) && d.asi.mode === 'feat') {
     const feat = srd.levelFeats.find((f) => f.id === d.asi.featId);
     if (feat) add(feat.name, `${cls.name} ${level} (${feat.type === 'epic-boon' ? 'epic boon' : 'feat'})`, feat.desc);
@@ -525,6 +590,9 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   };
   for (const g of spellGroups) for (const id of d.spells[g.key] ?? []) addSpell(id, g.prepared);
   for (const id of grantedSpells) addSpell(id, true);
+  // Pact of the Chain (2014 pact boon, 2024 invocation) teaches Find Familiar.
+  if (d.invocations.includes('Pact of the Chain') || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true);
+  if (newMasteries.length) for (const it of n.items) if (it.weapon) n.attacks = syncItemAttack(n, it.id).attacks;
   if (cls.spellcasting && !n.spellcasting.ability) n.spellcasting.ability = cls.spellcasting.ability;
   const anyCaster = n.classes.some((k) => { const x = classOfEntry(n, k); return !!x?.spellcasting; });
   if (anyCaster) {
@@ -588,6 +656,7 @@ export function levelChanges(c: Character, n: Character): Change[] {
     const old = c.features.find((x) => x.id === f.id)!;
     out.push({ label: baseName(f.name), from: old.usesMax ? `${old.usesMax} uses` : old.name, to: f.usesMax ? `${f.usesMax} uses` : f.name });
   }
+  if (n.masteries !== c.masteries) out.push({ label: 'Weapon Mastery', to: n.masteries.slice(c.masteries.length).replace(/^,\s*/, '').split(', ').map((m) => `+ ${m}`).join(', ') });
   const spells = n.spells.filter((s) => !c.spells.some((x) => x.id === s.id));
   const cantrips = spells.filter((s) => s.level === 0);
   const leveled = spells.filter((s) => s.level > 0);

@@ -289,6 +289,12 @@ function preparedCount(d: Draft): number {
   return Math.max(1, modifier(finalScores(d)[sc.ability]) + 1);
 }
 
+/** 2024 Elf, Gnome and Tiefling lineages cast their spells with Intelligence, Wisdom or Charisma (player's choice). */
+export function lineageCasting(d: Draft): boolean {
+  return d.edition === '2024' && ['elf', 'gnome', 'tiefling'].includes(d.speciesId ?? '') && !!subraceOf(d)?.spells.length;
+}
+export const LINEAGE_ABILITIES: Ability[] = ['int', 'wis', 'cha'];
+
 /** Always-prepared or granted spells that need no choice. */
 export function grantedSpells(d: Draft): { id: string; from: string }[] {
   const out: { id: string; from: string }[] = [];
@@ -361,6 +367,7 @@ export function stepIssues(d: Draft, step: StepId): string[] {
       for (const c of speciesTraitChoices(d)) need(c.count, d.traitChoices[c.id]?.length, c.label);
       if (sp.bonusChoice) need(sp.bonusChoice.choose, d.bonusChoice.length, 'abilities for +1');
       if (sp.featChoice && !d.speciesFeat) issues.push('Choose an origin feat.');
+      if (lineageCasting(d) && !d.featAbility.lineage) issues.push('Choose the spellcasting ability for your lineage spells.');
       break;
     }
     case 'background': {
@@ -614,7 +621,13 @@ export function buildCharacter(d: Draft): Character {
   for (const g of spellGroups(d)) {
     for (const id of d.spellPicks[g.key] ?? []) if (g.key !== 'class-prepared') addSpell(id, g.key === 'class-spellbook' ? prepared.has(id) : true);
   }
-  for (const s of grantedSpells(d)) addSpell(s.id);
+  const lineage = lineageCasting(d) ? d.featAbility.lineage ?? null : null;
+  const speciesSpells = new Set([...(speciesOf(d)?.spells ?? []), ...(subraceOf(d)?.spells ?? [])]);
+  for (const s of grantedSpells(d)) {
+    addSpell(s.id);
+    const added = spells.find((x) => x.srdId === s.id);
+    if (lineage && added && speciesSpells.has(s.id)) added.ability = lineage;
+  }
   c.spells = spells;
   if (cls.spellcasting) {
     c.spellcasting.ability = cls.spellcasting.ability;
@@ -623,6 +636,7 @@ export function buildCharacter(d: Draft): Character {
   } else {
     const mi = originFeats(d).find((f) => f.id === 'magic-initiate');
     if (mi && d.featAbility[mi.source]) c.spellcasting.ability = d.featAbility[mi.source]!;
+    else if (lineage) c.spellcasting.ability = lineage;
   }
 
   // Features

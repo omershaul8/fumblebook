@@ -240,13 +240,21 @@ artifact build, Pages workflow, version = commit count).
   a dim scrim); tapping outside, Escape or × closes it without pressing what's underneath.
 - v1.88: Turning Pages table: up to three characters plus the blank tome and the blank-sheet button fit one screen with
   no scrolling; tome width is capped by screen height (`--tome-w`) and the lettering/crest shrink with it (container units).
+- v1.89: level up and creator gaps (Omer). Eldritch Invocations are real picks with prerequisites checked
+  (`src/lib/invocations.ts`, data `src/data/invocations.json` from `scripts/build-invocations.mjs`: 2014 from 5e-database,
+  2024 from the SRD 5.2.1 Markdown at github.com/oldmanumby/dnd.srd.5.2.1); the 2024 creator offers the five level-1
+  invocations; Pact of the Chain adds Find Familiar. 2024 Weapon Mastery: Paladin/Ranger/Rogue now pick 2 in the creator
+  (missing in the source data, fixed in build-srd), and level up asks for new masteries when the count rises
+  (`masteryGain`/`masteryOptions`; attacks re-synced). 2024 Elf/Gnome/Tiefling lineages ask for the spellcasting ability
+  (`lineageCasting`, `featAbility.lineage`); lineage spells carry `Spell.ability` and the spell card shows "Cast with".
+  Settings › Credits (Omer said yes via the project chat): the exact SRD 5.1 and SRD 5.2.1 attribution statements
+  (`SRD_ATTRIBUTION`), "compatible with fifth edition" note, 5e-database MIT notice (`DATABASE_LICENSE`).
 
 ## Backlog / ideas raised
 
 - Custom content (Omer: "later"): own classes/subclasses, species, backgrounds, feats, spells, items beyond the SRD.
-- Level up gaps: 2024 weapon mastery count increases not asked; warlock invocations are free text; 2014 known casters
-  can't swap a spell in the wizard; 2014 Land/Fiend subclass spell lists only as text.
+- Level up gaps: 2014 known casters can't swap a spell in the wizard (nor swap an invocation); 2014 Land/Fiend subclass
+  spell lists only as text; Lessons of the First Ones doesn't ask for its origin feat; later lineage spells (level 3/5) not added.
 - Follower gaps: 2014 Find Steed and familiars keep their beast type (not changed to celestial/fey/fiend); no other summon
   spells in the SRD beyond these; custom creatures get one attack (more text in notes).
-- Creator gaps: warlock invocations are free text; 2014 Fiend expanded spells and 2024 lineage spellcasting ability not
-  asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.
+- Creator gaps: 2014 Fiend expanded spells not asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.

@@ -89,13 +89,11 @@ export const passive = (c: Character, skillId: string): number => 10 + skillBonu
 
 export const initiative = (c: Character): number => checkBonus(c, 'dex', 0) + c.initiativeBonus + itemBonus(c, 'initiative');
 
-export function spellSaveDC(c: Character): number | null {
-  const a = c.spellcasting.ability;
+export function spellSaveDC(c: Character, a: Ability | '' | null = c.spellcasting.ability): number | null {
   return a ? 8 + proficiencyBonus(totalLevel(c)) + abilityMod(c, a) + itemBonus(c, 'spell-dc') : null;
 }
 
-export function spellAttack(c: Character): number | null {
-  const a = c.spellcasting.ability;
+export function spellAttack(c: Character, a: Ability | '' | null = c.spellcasting.ability): number | null {
   return a ? proficiencyBonus(totalLevel(c)) + abilityMod(c, a) + itemBonus(c, 'spell-attack') : null;
 }
 

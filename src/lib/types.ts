@@ -52,6 +52,8 @@ export interface Spell {
   /** "At higher levels" / "Using a higher-level spell slot". */
   higher?: string;
   notes?: string;
+  /** Cast with this ability instead of the sheet's spellcasting ability (2024 lineage spells). */
+  ability?: Ability;
 }
 
 export interface ArmorInfo {

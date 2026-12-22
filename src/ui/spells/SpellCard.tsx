@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { abilityName } from '../../lib/creation';
+import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import { spellLine } from '../../lib/spells';
 import type { Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
@@ -27,6 +29,7 @@ export function SpellCard(props: {
         </header>
         <p className="item-meta">{[spellLine(s, c.edition) || (s.level === 0 ? 'Cantrip' : `Level ${s.level}`), s.srdId ? '' : 'custom', s.ritual ? 'ritual' : ''].filter(Boolean).join(' · ')}</p>
         <dl className="facts">
+          {s.ability && s.ability !== c.spellcasting.ability && <><dt>Cast with</dt><dd>{abilityName(s.ability)} · save DC {spellSaveDC(c, s.ability)} · {signed(spellAttack(c, s.ability) ?? 0)} to hit</dd></>}
           {s.castingTime && <><dt>Casting time</dt><dd>{s.castingTime}</dd></>}
           {s.range && <><dt>Range</dt><dd>{s.range}</dd></>}
           {s.components && <><dt>Components</dt><dd>{s.components}{s.material ? ` (${s.material})` : ''}</dd></>}

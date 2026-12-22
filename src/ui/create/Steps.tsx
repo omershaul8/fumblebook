@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   abilityBonuses, abilityName, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
-  proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
+  proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, LINEAGE_ABILITIES, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
   subraceOf, type Draft,
 } from '../../lib/creation';
 import { ABILITIES, modifier, signed } from '../../lib/rules';
@@ -131,6 +131,11 @@ export function SpeciesStep({ d, set }: StepProps) {
             <ChipPick key={c.id} label={c.label} count={c.count} options={(c.options ?? []).map((o) => o.name)} selected={d.traitChoices[c.id] ?? []}
               onChange={(v) => set({ ...d, traitChoices: { ...d.traitChoices, [c.id]: v } })} detail={(o) => c.options?.find((x) => x.name === o)?.desc || null} />
           ))}
+          {lineageCasting(d) && (
+            <ChipPick label="Spellcasting ability for lineage spells" count={1} options={LINEAGE_ABILITIES} name={(a) => abilityName(a as Ability)}
+              selected={d.featAbility.lineage ? [d.featAbility.lineage] : []} onChange={(v) => set({ ...d, featAbility: { ...d.featAbility, lineage: (v[0] as Ability) ?? null } })}
+              hint={`Your ${sub?.name.replace(/^.*?: /, '') ?? 'lineage'} spells use this ability.`} />
+          )}
           {sp.bonusChoice && (
             <ChipPick label={`+${sp.bonusChoice.amount} to two abilities`} count={sp.bonusChoice.choose} options={sp.bonusChoice.from} name={(a) => abilityName(a as Ability)}
               selected={d.bonusChoice} onChange={(v) => set({ ...d, bonusChoice: v as Ability[] })} />

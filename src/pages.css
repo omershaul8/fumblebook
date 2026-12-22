@@ -655,3 +655,6 @@
 :root[data-look='pages'] .tome:not(.blank-tome) .tome-crest { width: min(58px, 38cqw); height: min(58px, 38cqw); font-size: min(34px, 22cqw); }
 :root[data-look='pages'] .tome-blank-text { font-size: min(20px, 13.3cqw); }
 :root[data-look='pages'] .tome-begin { font-size: min(15px, 10cqw); margin-top: min(12px, 8cqw); }
+:root[data-look='pages'] .credits .credit-text { font: 15px/1.45 var(--text); color: var(--ink); }
+:root[data-look='pages'] .credits pre.license { font: 13px/1.4 var(--text); color: var(--ink); }
+:root[data-look='pages'] .credits summary { font: italic 15px var(--text); color: var(--accent); }

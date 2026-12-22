@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions,
-  hpGain, invocationCount, LEVEL_STEP_NAME, levelChanges, levelChoices, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
+  hpGain, invocationCount, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelChanges, levelChoices, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
   multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices,
   subclassSpells, type LevelDraft, type LevelStep,
 } from '../../lib/levelup';
@@ -10,6 +10,7 @@ import { LEVEL_LABEL } from '../../lib/spells';
 import { SRD, SRD_CREDIT } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
 import { ChipPick, Rule } from '../create/parts';
+import { findInvocation, invocationText } from '../../lib/invocations';
 
 interface StepProps { c: Character; d: LevelDraft; set: (d: LevelDraft) => void }
 
@@ -148,6 +149,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
   const choices = levelChoices(c, d);
   const ex = expertiseCount(c, d);
   const inv = invocationCount(c, d);
+  const mg = masteryGain(c, d);
   const ms = multiclassSkills(c, d);
   const profs = multiclassProfs(c, d);
   const granted = subclassSpells(c, d);
@@ -176,7 +178,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
           </ul>
         </section>
       )}
-      {(choices.length > 0 || ex > 0 || inv > 0 || ms) && (
+      {(choices.length > 0 || ex > 0 || inv > 0 || mg > 0 || ms) && (
         <section className="card">
           <h3>Choices</h3>
           {ms && <ChipPick label={`${cls.name} skill`} count={ms.choose} options={ms.from} name={skillName} selected={d.skills} onChange={(v) => set({ ...d, skills: v })} />}
@@ -185,7 +187,12 @@ function FeaturesStep({ c, d, set }: StepProps) {
             : <ChipPick key={ch.id} label={ch.label} count={ch.count} options={choiceOptions(c, ch)} selected={d.choices[ch.id] ?? []}
                 onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} detail={(o) => <p className="rule-text">{ch.options?.find((x) => x.name === o)?.desc}</p>} />)}
           {ex > 0 && <ChipPick label="Expertise" count={ex} options={expertiseOptions(c, d)} name={skillName} selected={d.expertise} onChange={(v) => set({ ...d, expertise: v })} hint="Double your proficiency bonus for these skills." />}
-          {inv > 0 && <TextPicks label="Eldritch Invocations" count={inv} values={d.invocations} onChange={(v) => set({ ...d, invocations: v })} hint="Write the invocation names (the full list comes with custom content)." />}
+          {inv > 0 && <ChipPick label="Eldritch Invocations" count={inv} options={levelInvocationOptions(c, d).map((x) => x.name)} selected={d.invocations}
+            onChange={(v) => set({ ...d, invocations: v })} hint="Only invocations you qualify for are listed. Tap i for the rules."
+            detail={(o) => { const x = findInvocation(c.edition, o); return x && <p className="rule-text">{invocationText(x)}</p>; }} />}
+          {mg > 0 && <ChipPick label="Weapon Mastery" count={mg} options={masteryOptions(c, d).map((w) => w.id)} selected={d.masteries ?? []}
+            name={(id) => { const w = srd.weapons.find((x) => x.id === id); return w ? `${w.name} (${w.mastery})` : id; }}
+            onChange={(v) => set({ ...d, masteries: v })} hint="Use the mastery property of one more kind of weapon." />}
         </section>
       )}
       {level === 1 && <p className="hint">Multiclassing: you get this class’s level 1 features, but not its saving throws or full starting proficiencies.</p>}

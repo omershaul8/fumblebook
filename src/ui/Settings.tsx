@@ -4,6 +4,7 @@ import { APP_LOOKS, useAppLook } from './appLook';
 import { Die, useDiceLook } from './dice/Dice';
 import { storageAvailable } from '../lib/storage';
 import type { Character } from '../lib/types';
+import { DATABASE_LICENSE, SRD_ATTRIBUTION } from '../lib/srd';
 
 // Previews run the page in a frame that blocks downloads, so offer copy-as-text there instead.
 const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
@@ -97,6 +98,23 @@ export function Settings(props: {
         <button type="button" disabled={!importText.trim()} onClick={() => doImport(importText)}>Import pasted text</button>
         {message && <p className="hint">{message}</p>}
       </section>
+
+      <section className="card credits">
+        <h3>Credits</h3>
+        <p className="hint">Palimpsest is an unofficial, fan-made tool, compatible with fifth edition.</p>
+        {SRD_ATTRIBUTION.map((a) => <p key={a.id} className="credit-text">{linkify(a.text)}</p>)}
+        <p className="credit-text">Rules data adapted from {linkify('https://github.com/5e-bits/5e-database')} (5e-bits), used under the MIT License below. The 2024 Eldritch Invocations come from the SRD 5.2.1 text.</p>
+        <details>
+          <summary>MIT License (5e-database)</summary>
+          <pre className="license">{DATABASE_LICENSE}</pre>
+        </details>
+      </section>
     </div>
   );
+}
+
+/** Plain text with its https links made tappable. */
+function linkify(text: string) {
+  return text.split(/(https:\/\/[^\s]+?)(?=[.,]?(?:\s|$))/).map((part, i) =>
+    part.startsWith('https://') ? <a key={i} href={part} target="_blank" rel="noreferrer">{part}</a> : part);
 }

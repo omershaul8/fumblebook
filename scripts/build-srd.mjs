@@ -172,7 +172,8 @@ function build(ed) {
       features: feats1.map(featureOut),
       choices,
       subclass: subclass ?? null,
-      masteries: lvl1.class_specific?.weapon_mastery ?? 0,
+      // Paladin, Ranger and Rogue know 2 masteries; the source table only lists the count for Barbarian and Fighter.
+      masteries: lvl1.class_specific?.weapon_mastery ?? (ed === '2024' && ['paladin', 'ranger', 'rogue'].includes(c.index) ? 2 : 0),
       classSpecific: lvl1.class_specific ?? null,
     };
   });
@@ -343,7 +344,7 @@ function build(ed) {
         cantrips: sc?.cantrips_known ?? 0,
         prepared: sc ? (sc.prepared_spells ?? sc.spells_known ?? null) : null,
         uses: usesFrom(l?.class_specific),
-        masteries: l?.class_specific?.weapon_mastery ?? 0,
+        masteries: l?.class_specific?.weapon_mastery ?? (ed === '2024' && ['paladin', 'ranger', 'rogue'].includes(oc.id) ? 2 : 0),
         invocations: l?.class_specific?.invocations_known ?? l?.class_specific?.eldritch_invocations ?? 0,
       };
     });

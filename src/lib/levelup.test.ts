@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
 import {
   applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
-  levelSteps, newLevelDraft, subclassChoices, undoLevelUp, type LevelDraft,
+  levelSteps, newLevelDraft, subclassChoices, undoLevelUp, levelInvocationOptions, masteryGain, masteryOptions, type LevelDraft,
 } from './levelup';
 import type { Character, Edition } from './types';
 
@@ -143,5 +143,40 @@ describe('multiclass and undo', () => {
     expect(back.spells).toEqual([]);
     expect(back.coins.gp).toBe(50);
     expect(back.levelUndo).toBeNull();
+  });
+});
+
+describe('invocations and weapon mastery', () => {
+  const feat = (name: string) => ({ id: name, name, source: 'Warlock', description: '', usesMax: 0, usesUsed: 0, recharge: 'long' as const });
+  it('2024 warlock level 2 lists only invocations it qualifies for', () => {
+    const c = hero('2024', 'warlock', 1, { features: [feat('Eldritch Invocation: Pact of the Blade')] });
+    const names = levelInvocationOptions(c, draft(c)).map((x) => x.name);
+    expect(names).toContain('Devil\'s Sight');
+    expect(names).not.toContain('Pact of the Blade');
+    expect(names).not.toContain('Thirsting Blade'); // level 5
+    expect(levelStepIssues(c, draft(c), 'features')).toContain('Eldritch Invocations: pick 2.');
+    const n = applyLevelUp(c, draft(c, { invocations: ['Devil\'s Sight', 'Agonizing Blast'] }));
+    const f = n.features.find((x) => x.name === 'Eldritch Invocation: Devil\'s Sight')!;
+    expect(f.description).toMatch(/Dim Light and Darkness/);
+  });
+  it('2014 invocations check the pact boon and Eldritch Blast', () => {
+    const c = hero('2014', 'warlock', 1);
+    let names = levelInvocationOptions(c, draft(c)).map((x) => x.name);
+    expect(names).not.toContain('Agonizing Blast');
+    c.spells = [{ id: 'x', srdId: 'eldritch-blast', name: 'Eldritch Blast', level: 0, concentration: false, ritual: false, prepared: true }];
+    names = levelInvocationOptions(c, draft(c)).map((x) => x.name);
+    expect(names).toContain('Agonizing Blast');
+    expect(names).not.toContain('Book of Ancient Secrets');
+  });
+  it('2024 fighter level 4 learns one more weapon mastery', () => {
+    const c = hero('2024', 'fighter', 3, { masteries: 'Longsword (Sap)', profSources: { 'weapon:Simple Weapons': ['Fighter'], 'weapon:Martial Weapons': ['Fighter'] } });
+    const d = draft(c);
+    expect(masteryGain(c, d)).toBe(1);
+    const opts = masteryOptions(c, d).map((w) => w.id);
+    expect(opts).toContain('greatsword');
+    expect(opts).not.toContain('longsword');
+    expect(levelStepIssues(c, d, 'features')).toContain('Weapon Mastery: pick 1.');
+    expect(applyLevelUp(c, draft(c, { masteries: ['greatsword'] })).masteries).toBe('Longsword (Sap), Greatsword (Graze)');
+    expect(masteryGain(hero('2024', 'fighter', 4), draft(hero('2024', 'fighter', 4)))).toBe(0);
   });
 });
