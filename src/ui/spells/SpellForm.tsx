@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LEVEL_LABEL, SCHOOLS } from '../../lib/spells';
-import type { Spell } from '../../lib/types';
+import { ABILITIES } from '../../lib/rules';
+import type { Ability, Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
 
 const CAST = ['Action', 'Bonus Action', 'Reaction', '1 minute', '10 minutes', '1 hour', '8 hours', '12 hours', '24 hours'];
@@ -27,12 +28,34 @@ function Choice(props: { value: string; options: string[]; label: string; placeh
   );
 }
 
+/** Sources a spell can be filed under: the character's classes and species, sources already used, and "Added". */
+export function spellSources(c: Character): string[] {
+  return [...new Set([...c.classes.map((k) => k.name), c.species, ...c.spells.map((s) => s.source ?? ''), 'Added'].filter(Boolean))];
+}
+
+/** Source and cast-with ability of a spell: where it sits in the list and which ability its DC and attack use. */
+export function SpellSourceFields(props: { c: Character; spell: Spell; onChange: (patch: Partial<Spell>) => void }) {
+  const { c, spell } = props;
+  const sheet = c.spellcasting.ability ? c.spellcasting.ability.toUpperCase() : '';
+  return (
+    <div className="grid2">
+      <Field label="Source"><Choice label="Source" options={spellSources(c)} value={spell.source ?? ''} placeholder="e.g. Ring of Spell Storing" onChange={(v) => props.onChange({ source: v || undefined })} /></Field>
+      <Field label="Cast with">
+        <select value={spell.ability ?? ''} onChange={(e) => props.onChange({ ability: (e.target.value || undefined) as Ability | undefined })}>
+          <option value="">{sheet ? `Main (${sheet})` : 'Main ability'}</option>
+          {ABILITIES.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+      </Field>
+    </div>
+  );
+}
+
 function Field(props: { label: string; children: React.ReactNode }) {
   return <label className="field"><span>{props.label}</span>{props.children}</label>;
 }
 
 /** Full form for a custom spell, or for changing one. */
-export function SpellForm(props: { initial: Spell; isNew: boolean; onSave: (s: Spell) => void; onClose: () => void }) {
+export function SpellForm(props: { c: Character; initial: Spell; isNew: boolean; onSave: (s: Spell) => void; onClose: () => void }) {
   const { onClose } = props;
   const [s, setS] = useState<Spell>(props.initial);
   const set = (patch: Partial<Spell>) => setS((x) => ({ ...x, ...patch }));
@@ -72,6 +95,8 @@ export function SpellForm(props: { initial: Spell; isNew: boolean; onSave: (s: S
               </select>
             </Field>
           </div>
+
+          <SpellSourceFields c={props.c} spell={s} onChange={set} />
 
           <h4>Casting</h4>
           <div className="grid2">

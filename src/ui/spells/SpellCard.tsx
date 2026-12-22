@@ -4,6 +4,7 @@ import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import { spellLine } from '../../lib/spells';
 import type { Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
+import { SpellSourceFields } from './SpellForm';
 import { scrimClose } from '../outside';
 
 /** Floating card with a spell's text and the player's settings for it. */
@@ -46,6 +47,7 @@ export function SpellCard(props: {
             <button type="button" className={concentrating ? 'chip on' : 'chip'} onClick={props.onConcentrate}>{concentrating ? 'Concentrating' : 'Concentrate on it'}</button>
           )}
         </div>
+        {s.srdId && <SpellSourceFields c={c} spell={s} onChange={(patch) => onChange((x) => { Object.assign(x, patch); if (!patch.source && 'source' in patch) delete x.source; if (!patch.ability && 'ability' in patch) delete x.ability; })} />}
         <label className="area"><span>Notes</span>
           <textarea rows={2} value={s.notes ?? ''} onChange={(e) => onChange((x) => { x.notes = e.target.value; })} />
         </label>

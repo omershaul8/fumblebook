@@ -263,6 +263,9 @@ artifact build, Pages workflow, version = commit count).
   so multiclass casters work). Omer chose B from `ui-redesign/fantasy/spell-ability/source/`: when a character has more
   than one source, spells in each level sit under red headings "Warlock · Charisma", "Elf · Intelligence" (INT tag
   dropped). Older spells without a source are guessed (other ability → species, else class). Spell card shows Source.
+- v1.93: Source and Cast with can be set by hand (Omer): `SpellSourceFields` in `spells/SpellForm.tsx` (Source dropdown of
+  classes, species, used sources, "Added" + Other…; Cast with = Main (sheet ability) or any ability) in the custom spell
+  form and on the card of rules spells. New custom spells default to "Added".
 
 ## Backlog / ideas raised
 
