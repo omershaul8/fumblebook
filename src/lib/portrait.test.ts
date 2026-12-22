@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cropRect, healthStage, portraitView, topCondition } from './portrait';
+import { cropRect, healthStage, heartbeat, hpReaction, iconCondition, portraitMotion, portraitView, topCondition } from './portrait';
 
 const hp = (current: number, max = 20, failures = 0) => ({ hp: { current, max, temp: 0 }, deathSaves: { successes: 0, failures } });
 
@@ -36,5 +36,20 @@ describe('conditions and cropping', () => {
     expect(cropRect(400, 200, 1, -1, 0).sx).toBe(0);
     expect(cropRect(400, 200, 1, 1, 0).sx).toBe(200);
     expect(cropRect(400, 200, 2, 0, 1)).toEqual({ sx: 150, sy: 100, size: 100 });
+  });
+});
+
+describe('portrait motion', () => {
+  it('moves the picture for moving conditions and keeps the icon for the rest', () => {
+    expect(portraitMotion(['Poisoned', 'Prone'], true)).toEqual(['mv-poisoned', 'mv-concentrating']);
+    expect(iconCondition(['Poisoned', 'Prone'])?.name).toBe('Prone');
+    expect(iconCondition(['Charmed'])).toBeNull();
+  });
+  it('reacts to HP changes and beats faster as HP falls', () => {
+    expect(hpReaction(10, 4)).toBe('hit');
+    expect(hpReaction(4, 10)).toBe('heal');
+    expect(hpReaction(4, 4)).toBeNull();
+    expect(heartbeat(5, 20)).toBe(1.1);
+    expect(heartbeat(1, 100)).toBeLessThan(0.65);
   });
 });

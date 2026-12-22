@@ -60,3 +60,29 @@ export function cropRect(w: number, h: number, zoom: number, x: number, y: numbe
 
 /** Side of the saved square image in pixels (about 15–30 KB as JPEG). */
 export const PORTRAIT_PX = 320;
+
+/** Conditions that move the portrait itself (with effects on); these replace the small corner icon. */
+export const MOVING_CONDITIONS = ['Invisible', 'Frightened', 'Poisoned', 'Charmed', 'Stunned'] as const;
+
+/** Class names for the moving condition effects, plus a turning ring while concentrating. */
+export function portraitMotion(conditions: string[], concentrating: boolean): string[] {
+  const out = MOVING_CONDITIONS.filter((n) => conditions.includes(n)).map((n) => `mv-${n.toLowerCase()}`);
+  if (concentrating) out.push('mv-concentrating');
+  return out;
+}
+
+/** The corner icon when conditions move the picture: the top condition that has no moving effect. */
+export function iconCondition(conditions: string[]): (typeof CONDITION_ICONS)[number] | null {
+  return topCondition(conditions.filter((n) => !(MOVING_CONDITIONS as readonly string[]).includes(n)));
+}
+
+/** What a change of current HP looks like on the portrait: damage, healing, or nothing. */
+export function hpReaction(before: number, after: number): 'hit' | 'heal' | null {
+  return after < before ? 'hit' : after > before ? 'heal' : null;
+}
+
+/** Heartbeat length in seconds while Critical: faster as HP falls (about 0.6 s near 0, 1.1 s at a quarter). */
+export function heartbeat(current: number, max: number): number {
+  const f = max > 0 ? Math.max(0, Math.min(0.25, current / max)) : 0.25;
+  return Math.round((0.6 + f * 2) * 100) / 100;
+}

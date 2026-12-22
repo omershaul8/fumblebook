@@ -10,7 +10,7 @@ import { NumInput, Pips } from './fields';
 import { NameField } from './Pages';
 import { Icon } from './icons';
 import { PortraitImg } from './Portrait';
-import { healthStage } from '../lib/portrait';
+import { healthStage, heartbeat, hpReaction } from '../lib/portrait';
 import type { TabProps } from './types';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
@@ -25,6 +25,9 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const effects = exhaustionEffects(c.edition, c.exhaustion);
   const frac = hpFraction(c);
   const low = frac <= 0.25;
+  const react = useHpReaction(c.hp.current);
+  const stage = healthStage(c);
+  const stunned = !!c.portrait?.effects && c.conditions.includes('Stunned');
 
   return (
     <header className="hero">
@@ -42,15 +45,15 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             {c.locked && c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
           </div>
         </div>
-        <div className="ring-wrap">
+        <div className={['ring-wrap', react ? `re-${react.kind} re-${react.n % 2 ? 'a' : 'b'}` : ''].filter(Boolean).join(' ')}>
           <button
             type="button"
             className={['ring', low ? 'low' : '', c.portrait ? `photo st-${healthStage(c)}` : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
-            style={{ ['--p' as string]: `${frac * 100}%` }}
+            style={{ ['--p' as string]: `${frac * 100}%`, ['--beat' as string]: `${heartbeat(c.hp.current, c.hp.max)}s` }}
             onClick={onHp}
             aria-label={`Hit points ${c.hp.current} of ${c.hp.max}. Tap to change.`}
           >
-            {c.portrait ? <PortraitImg c={c} className="in-ring" /> : (
+            {c.portrait ? <PortraitImg c={c} className="in-ring" live react={react} /> : (
               <span>
                 <b>{c.hp.current}</b>
                 <small>of {c.hp.max} HP</small>
@@ -58,9 +61,12 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
               </span>
             )}
           </button>
+          {react?.kind === 'heal' && <i key={react.n} className="ring-heal" aria-hidden />}
+          {!!c.portrait?.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden />}
+          {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
           {c.portrait && (
             <span className="hp-badge" aria-hidden>
-              {healthStage(c) === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {c.hp.max}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
+              {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {c.hp.max}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
             </span>
           )}
           <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}><Icon name="camera" size={16} /></button>
@@ -251,4 +257,19 @@ function Breakdown(props: { title: string; parts: Part[]; total: number; unit: s
       {props.note && <p className="hint">{props.note}</p>}
     </div>
   );
+}
+
+/** Remembers the last HP and reports a damage/healing reaction (with a counter so it replays) when it changes. */
+function useHpReaction(current: number): { kind: 'hit' | 'heal'; n: number } | null {
+  const prev = useRef(current);
+  const [r, setR] = useState<{ kind: 'hit' | 'heal'; n: number } | null>(null);
+  useEffect(() => {
+    const kind = hpReaction(prev.current, current);
+    prev.current = current;
+    if (!kind) return;
+    setR((o) => ({ kind, n: (o?.n ?? 0) + 1 }));
+    const t = setTimeout(() => setR(null), 1200);
+    return () => clearTimeout(t);
+  }, [current]);
+  return r;
 }

@@ -1,25 +1,37 @@
 import { useEffect, useRef, useState } from 'react';
-import { cropRect, healthStage, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
+import { cropRect, healthStage, iconCondition, portraitMotion, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
 import { HEALTH_STAGES, type Character, type HealthStage } from '../lib/types';
 import type { Edit } from './types';
 
-/** The character's photo with its health effect (or nothing if there is no portrait). */
-export function PortraitImg({ c, className, icon = true }: { c: Character; className?: string; icon?: boolean }) {
+/**
+ * The character's photo with its health effect (or nothing if there is no portrait).
+ * `live` (the sheet header only) adds the moving condition effects and plays `react` (damage / healing) once per `n`.
+ */
+export function PortraitImg({ c, className, icon = true, live = false, react }: {
+  c: Character; className?: string; icon?: boolean; live?: boolean; react?: { kind: 'hit' | 'heal'; n: number } | null;
+}) {
   if (!c.portrait) return null;
   const stage = healthStage(c);
   const view = portraitView(c.portrait, stage);
-  const cond = c.portrait.effects ? topCondition(c.conditions) : null;
+  const fx = c.portrait.effects;
+  const motion = live && fx ? portraitMotion(c.conditions, !!c.spellcasting?.concentration) : [];
+  const cond = fx ? (live ? iconCondition(c.conditions) : topCondition(c.conditions)) : null;
   return (
-    <span className={`portrait-img ${className ?? ''}`} data-fx={view.effect ?? undefined} data-tint={icon ? cond?.tint : undefined}>
+    <span className={['portrait-img', className ?? '', ...motion].filter(Boolean).join(' ')} data-fx={view.effect ?? undefined} data-tint={icon ? cond?.tint : undefined}>
       <img src={view.src} alt="" draggable={false} />
       <i className="fx-vig" />
       {(view.effect === 'bloodied' || view.effect === 'critical' || view.effect === 'down') && (
-        <svg className="fx-cuts" viewBox="0 0 100 100" aria-hidden>
+        <svg key={view.effect} className="fx-cuts" viewBox="0 0 100 100" aria-hidden>
           <path className="cut" d="M26 28 L40 44 M30 26 L43 41" />
           {view.effect !== 'bloodied' && <><path className="cut" d="M64 60 L76 73" /><path className="crack" d="M52 0 L47 22 L55 34 L48 52 M55 34 L67 40" /></>}
         </svg>
       )}
       {view.effect === 'dead' && <span className="fx-skull" aria-hidden>💀</span>}
+      {motion.includes('mv-poisoned') && <i className="mv-haze" aria-hidden />}
+      {motion.includes('mv-charmed') && <span className="mv-hearts" aria-hidden><i>♥</i><i>♥</i><i>♥</i></span>}
+      {react && <span key={react.n} className={`fx-react ${react.kind}`} aria-hidden>
+        {react.kind === 'hit' && <svg viewBox="0 0 100 100"><g><circle cx="16" cy="30" r="5" /><circle cx="9" cy="40" r="2.5" /><circle cx="84" cy="66" r="6" /><circle cx="91" cy="56" r="2" /><circle cx="74" cy="84" r="3" /><circle cx="24" cy="80" r="2.5" /></g></svg>}
+      </span>}
       {icon && cond && <span className="fx-cond" title={cond.name}>{cond.icon}</span>}
     </span>
   );

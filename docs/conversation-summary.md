@@ -204,6 +204,12 @@ artifact build, Pages workflow, version = commit count).
   no sticky hover colour on touch (Omer's screenshot).
 - v1.74: chips are all italic (Omer prefers italic), chosen ones still only turn red.
 - v1.75: the conditions picker's "✓ Done" is a small inked button (small caps, red outline), not another italic word.
+- v1.76: headshot animations (Omer picked from the live demo in `ui-redesign/fantasy/portrait-anim/`): in the sheet
+  header, damage shakes the ring with a red flash and ink spatter, healing gives a green pulse and tint, stage effects
+  fade in, Critical beats like a heart (faster as HP falls, `heartbeat`). With health effects on, Invisible, Frightened,
+  Poisoned, Charmed and Stunned move the picture (`portraitMotion`; these replace the corner icon, `iconCondition`) and
+  concentrating shows a turning gold ring. Works the same on uploaded photos. Living portrait (breathing) and animated
+  GIF uploads were discussed but not built.
 
 ## Backlog / ideas raised
 
