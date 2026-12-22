@@ -215,6 +215,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.78: the HP pad also closes after the concentration answer (Kept it / Lost it / OK); temp HP gives the portrait a
   clear, gently breathing blue glow (Turning Pages draws it from `.ring-wrap::after`, since the seal is masked).
 - v1.79: the folio between the ☜ ☞ hands has a fixed width (108 px), so the hands sit in the same place on every page.
+- v1.80: the opening splash stays 5 s (Omer; was ~2.2 s), still fading early on a tap.
 
 ## Backlog / ideas raised
 

@@ -8,11 +8,11 @@ export function Splash() {
   const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show');
   useEffect(() => {
     if (phase === 'show') {
-      // Stay until the book fonts have arrived (at most ~2.5 s more), so the pages never open in a stand-in font.
+      // Stay until the book fonts have arrived (fonts normally arrive well within the 5 s), so the pages never open in a stand-in font.
       let gone = false;
       const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-      const ready = Promise.race([fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 4700))]);
-      const t = setTimeout(() => { void ready.then(() => { if (!gone) setPhase('fade'); }); }, 2200);
+      const ready = Promise.race([fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 5000))]);
+      const t = setTimeout(() => { void ready.then(() => { if (!gone) setPhase('fade'); }); }, 5000);
       return () => { gone = true; clearTimeout(t); };
     }
     if (phase === 'fade') { const t = setTimeout(() => setPhase('gone'), 600); return () => clearTimeout(t); }
