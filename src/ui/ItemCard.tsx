@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
-import { modText, useCharges } from '../lib/items';
+import { canEquip, modText, useCharges } from '../lib/items';
 import { Check, NumInput, Pips } from './fields';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
@@ -88,7 +88,7 @@ export function ItemCard(props: {
 
         <div className="row wrap item-controls">
           <label className="small">Quantity <NumInput value={item.qty} min={0} width={48} label="Quantity" onChange={(v) => onChange((it) => { it.qty = v; })} /></label>
-          <Check label="Equipped" checked={item.equipped} onChange={props.onEquip} />
+          {canEquip(item) && <Check label="Equipped" checked={item.equipped} onChange={props.onEquip} />}
           {(item.requiresAttunement || item.attuned) && <Check label="Attuned" checked={item.attuned} onChange={(v) => { if (!v || !props.attunedFull) onChange((it) => { it.attuned = v; }); }} />}
         </div>
         {armor && c.locked && <p className="hint">Equipping this changes your AC.</p>}

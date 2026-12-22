@@ -57,7 +57,7 @@ export function AlliesTab({ c, edit }: TabProps) {
           <h3>Allies</h3>
           <button type="button" className="chip add" onClick={() => setAdding(true)}>+ Follower</button>
         </div>
-        {list.length === 0 && <p className="hint">Familiars, mounts, companions, summons and hirelings live here. Tap + Follower to add one from a spell, any SRD creature, or make your own.</p>}
+        {list.length === 0 && <EmptyAllies onAdd={() => setAdding(true)} />}
         <ul className="plain allies">
           {list.map((f) => openId === f.id
             ? <li key={f.id}><FollowerCard f={f} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
@@ -485,6 +485,25 @@ function HirelingForm({ onAdd }: { onAdd: (f: Follower) => void }) {
       <TextInput label="Job" value={role} onChange={setRole} placeholder="Torchbearer, guard, porter…" />
       <TextInput label="Pay" value={pay} onChange={setPay} placeholder="2 sp/day" />
       <button type="button" className="primary" onClick={() => onAdd(newHireling(name.trim(), role.trim(), pay.trim()))}>Add hireling</button>
+    </div>
+  );
+}
+
+/** A trail of inked paw prints and a clear way to add the first follower. */
+function EmptyAllies({ onAdd }: { onAdd: () => void }) {
+  const paw = (x: number, y: number, r: number) => (
+    <g transform={`translate(${x} ${y}) rotate(${r})`}>
+      <ellipse cx="0" cy="6" rx="7" ry="6" />
+      <circle cx="-8" cy="-4" r="2.8" /><circle cx="-3" cy="-9" r="2.8" /><circle cx="3" cy="-9" r="2.8" /><circle cx="8" cy="-4" r="2.8" />
+    </g>
+  );
+  return (
+    <div className="allies-empty">
+      <svg className="paws" viewBox="0 0 220 90" aria-hidden>{paw(24, 70, 70)}{paw(70, 46, 60)}{paw(118, 62, 75)}{paw(164, 34, 60)}{paw(204, 50, 75)}</svg>
+      <p className="allies-empty-title">No companions yet</p>
+      <p className="hint center-text">Familiars, steeds, summoned spirits, beasts and hirelings who travel with you.</p>
+      <button type="button" className="primary allies-empty-add" onClick={onAdd}>+ Add a follower</button>
+      <p className="hint center-text small">From a spell, any SRD creature, or one of your own.</p>
     </div>
   );
 }

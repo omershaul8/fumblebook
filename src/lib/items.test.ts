@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { addItem, addSrdItem, catalog, itemAttack, modText, parseCost, removeItem, srdItem, updateItem, useCharges } from './items';
+import { addItem, addSrdItem, canEquip, catalog, itemAttack, modText, parseCost, removeItem, srdItem, updateItem, useCharges } from './items';
 import { abilityMod, abilityScore, acBreakdown, attackDamage, attackToHit, carryingCapacity, initiative, longRest, saveBonus, shortRest, skillBonus, spellSaveDC, speedBreakdown } from './rules';
 import { SRD } from './srd';
 import type { Character, Item } from './types';
@@ -162,5 +162,18 @@ describe('linked attacks keep player choices', () => {
     let h = addItem(fighter({ locked: false }), longsword());
     h = { ...h, attacks: h.attacks.map((a) => ({ ...a, proficient: false })) };
     expect(updateItem(h, { ...h.items[0], magicBonus: 2 }).attacks[0].proficient).toBe(false);
+  });
+});
+
+describe('canEquip', () => {
+  const base = { id: 'x', name: 'x', qty: 1, weight: 0, equipped: false, attuned: false };
+  it('shows the box only for things you wear or wield', () => {
+    expect(canEquip({ ...base, kind: 'gear' })).toBe(false);
+    expect(canEquip({ ...base, kind: 'tool' })).toBe(false);
+    expect(canEquip({ ...base, kind: 'weapon' })).toBe(true);
+    expect(canEquip({ ...base, kind: 'ring' })).toBe(true);
+    expect(canEquip({ ...base, kind: 'gear', requiresAttunement: true })).toBe(true);
+    expect(canEquip({ ...base, kind: 'gear', equipped: true })).toBe(true);
+    expect(canEquip({ ...base })).toBe(true);
   });
 });

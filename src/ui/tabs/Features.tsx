@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { newId } from '../../lib/character';
 import type { Recharge } from '../../lib/types';
 import { NumInput, Pips, Section, TextInput } from '../fields';
@@ -39,29 +40,45 @@ export function FeaturesTab({ c, edit }: TabProps) {
   );
 }
 
-/** Created characters: features come from the rules, so only their uses can be marked. */
+/** Features in groups by where they come from (class, species, background…), in their first-seen order. */
+export function groupBySource<T extends { source: string }>(list: T[]): { source: string; items: { f: T; i: number }[] }[] {
+  const groups: { source: string; items: { f: T; i: number }[] }[] = [];
+  list.forEach((f, i) => {
+    const key = f.source.trim() || 'Other';
+    let g = groups.find((x) => x.source === key);
+    if (!g) groups.push((g = { source: key, items: [] }));
+    g.items.push({ f, i });
+  });
+  return groups;
+}
+
+/** Created characters: features come from the rules, so only their uses can be marked. Tap a name to read it. */
 function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <Section title="Features and traits">
-      <p className="hint">Set by your class, species, background and feats. Tap a use to mark it spent; rests refill them.</p>
-      {c.features.map((f, i) => (
-        <div key={f.id} className="feature">
-          <div className="row wrap">
-            <b className="grow">{f.name}</b>
-            <small className="muted">{f.source}</small>
-          </div>
-          {f.usesMax > 0 && (
-            <div className="row small">
-              <Pips count={f.usesMax} filled={f.usesUsed} label="Use" onChange={(v) => edit((d) => { d.features[i].usesUsed = v; })} />
-              <span className="muted">{f.usesMax - f.usesUsed} left · {RECHARGE[f.recharge]}</span>
-            </div>
-          )}
-          {f.description && (
-            <details>
-              <summary className="small">Details</summary>
-              <p className="rule-text">{f.description}</p>
-            </details>
-          )}
+      <p className="hint">Set by your class, species, background and feats. Tap a name to read it, a use to mark it spent; rests refill them.</p>
+      {groupBySource(c.features).map(({ source, items }) => (
+        <div key={source} className="feat-group">
+          <h4 className="feat-source">{source}</h4>
+          {items.map(({ f, i }) => {
+            const shown = open.has(f.id);
+            return (
+              <div key={f.id} className={shown ? 'feature open' : 'feature'}>
+                {f.description
+                  ? <button type="button" className="feat-name" aria-expanded={shown} onClick={() => toggle(f.id)}><b>{f.name}</b><span className="feat-caret" aria-hidden>{shown ? '▾' : '▸'}</span></button>
+                  : <b className="feat-name">{f.name}</b>}
+                {f.usesMax > 0 && (
+                  <div className="row small">
+                    <Pips count={f.usesMax} filled={f.usesUsed} label="Use" onChange={(v) => edit((d) => { d.features[i].usesUsed = v; })} />
+                    <span className="muted">{f.usesMax - f.usesUsed} left · {RECHARGE[f.recharge]}</span>
+                  </div>
+                )}
+                {shown && <p className="rule-text">{f.description}</p>}
+              </div>
+            );
+          })}
         </div>
       ))}
     </Section>

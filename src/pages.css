@@ -614,3 +614,9 @@
 :root[data-look='pages'] .note-editor .chip.on.cat-chip { background: none; color: var(--accent); }
 :root[data-look='pages'] .note-editor .note-text { border: 0; border-radius: 0; padding: 0 2px; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .2) 27px 28px); line-height: 28px; font: 18px/28px var(--text); resize: none; }
 :root[data-look='pages'] .note-editor .note-text:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .3) 27px 28px); }
+:root[data-look='pages'] .feat-source { font: 400 16px var(--round); letter-spacing: .03em; text-transform: none; color: var(--accent); border-bottom: 1px solid rgb(var(--accent-rgb) / .3); padding-bottom: 2px; }
+:root[data-look='pages'] .feature .feat-name b { font: 400 19px var(--text); }
+:root[data-look='pages'] .feat-caret { color: rgb(var(--accent-rgb) / .7); }
+:root[data-look='pages'] .allies-empty .paws { fill: var(--ink); opacity: .55; filter: url(#ink-rough); }
+:root[data-look='pages'] .allies-empty-title { font: italic 22px var(--text); color: var(--ink); }
+:root[data-look='pages'] .allies-empty-add { font: 400 18px var(--round); color: var(--accent); background: transparent; border: 1.5px solid rgb(var(--accent-rgb) / .6); border-radius: 12px 9px 11px 10px; }

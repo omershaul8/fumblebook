@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { attunedCount, carriedWeight, carryingCapacity, MAX_ATTUNED } from '../../lib/rules';
-import { addItem, addSrdItem, syncItemAttack, updateItem } from '../../lib/items';
+import { addItem, addSrdItem, canEquip, syncItemAttack, updateItem } from '../../lib/items';
 import { AddItemSheet } from '../AddItem';
 import { ExchangeSheet, PaySheet } from '../Money';
 import { gpText, valueCp } from '../../lib/coins';
@@ -69,10 +69,10 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
             {it.rarity && it.rarity !== 'mundane' && <span className={`tag rarity-${it.rarity.replace(' ', '-')}`}>{it.rarity}</span>}
             {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
             {it.attuned && <span className="att-mark">attuned</span>}
-            <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, i, v))} />
+            {canEquip(it) ? <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, i, v))} /> : <span className="equip-gap" aria-hidden />}
           </div>
         ))}
-        <p className="hint">The checkbox marks an item as equipped.</p>
+        <p className="hint">The box marks a weapon, armour or worn item as equipped.</p>
       </Section>
       {openIndex >= 0 && (
         <ItemCard

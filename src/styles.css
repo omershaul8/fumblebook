@@ -834,3 +834,16 @@ html, body { touch-action: pan-x pan-y; }
 .note-title:focus { outline: none; border-bottom-color: var(--accent); }
 .note-text { width: 100%; min-height: 260px; resize: none; background: var(--card-2); border: 1px solid var(--line); border-radius: 16px; padding: 12px; font: 15px/1.55 Inter, sans-serif; color: var(--ink); }
 .note-fold .small { white-space: nowrap; }
+
+/* v1.83: Features grouped by source; tap a name to read it. Bag: room where the equip box is left out. */
+.feat-group + .feat-group { margin-top: 10px; }
+.feat-source { margin: 8px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.feature .feat-name { display: flex; align-items: baseline; gap: 6px; width: 100%; background: none; border: 0; padding: 4px 0; text-align: left; color: inherit; font: inherit; min-height: 32px; }
+.feature .feat-name:hover:not(:disabled) { background: none; }
+.feat-caret { color: var(--muted); font-size: 12px; }
+.equip-gap { flex: none; width: 28px; }
+.allies-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0 6px; }
+.allies-empty .paws { width: 200px; height: 82px; fill: var(--muted); opacity: .45; }
+.allies-empty-title { margin: 4px 0 0; font: 600 18px var(--round); }
+.allies-empty .hint { margin: 0; max-width: 30ch; }
+.allies-empty-add { margin: 8px 0 2px; padding: 10px 22px; }

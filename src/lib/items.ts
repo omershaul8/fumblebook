@@ -168,3 +168,16 @@ export const modTargetLabel = (id: string): string =>
 /** "+1 Armor Class", "Strength score 19". */
 export const modText = (m: ItemModifier): string =>
   isDefenseTarget(m.target) ? modTargetLabel(m.target) : m.set ? `${modTargetLabel(m.target)} ${m.amount}` : `${m.amount >= 0 ? '+' : ''}${m.amount} ${modTargetLabel(m.target)}`;
+
+/** Kinds of item you wear or wield, so "equipped" means something. */
+const EQUIP_KINDS = new Set<string>(['weapon', 'armor', 'shield', 'ring', 'rod', 'staff', 'wand', 'wondrous', 'other']);
+
+/**
+ * Whether the Bag shows an "equipped" box for this item: things you wear or wield, items with bonuses or attunement,
+ * old items with no kind, and anything already marked equipped (so it can be cleared).
+ */
+export function canEquip(it: Item): boolean {
+  if (it.equipped || !it.kind) return true;
+  if (it.weapon || it.armor || it.requiresAttunement || (it.modifiers?.length ?? 0) > 0) return true;
+  return EQUIP_KINDS.has(it.kind);
+}

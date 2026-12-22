@@ -143,13 +143,14 @@ function Defenses({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
   const add = () => { if (name.trim()) edit((d) => addHandDefense(d, kind, name)); setName(''); setAdding(false); };
   return (
     <div className="defenses">
+      {list.length === 0 && <p className="def-none">No resistances, immunities or vulnerabilities.</p>}
       {DEFENSE_KINDS.map((k) => {
         const mine = list.filter((e) => e.kind === k.id);
+        if (!mine.length) return null;
         return (
           <div key={k.id} className="def-group">
             <h4>{k.title}</h4>
             <div className="def-chips">
-              {mine.length === 0 && <span className="def-none">— none —</span>}
               {mine.map((e, i) => (
                 <button key={i} type="button" className={`def-chip${e.when ? ' sometimes' : ''}`} aria-label={`${e.name} ${k.one}: ${e.source}${e.when ? `, ${e.when}` : ''}`}
                   onClick={(ev) => setOpen({ e, el: ev.currentTarget })}>

@@ -224,6 +224,11 @@ artifact build, Pages workflow, version = commit count).
 - v1.80: the opening splash stays 5 s (Omer; was ~2.2 s), still fading early on a tap.
 - v1.82: merged main's Notes with titles into this branch and styled the Notes page and note editor for Turning Pages
   (written on the page: ruled note list, red-ink category headings, no boxed text areas).
+- v1.83: UI audit round 2 (Omer: "all of them"): Bag shows the equipped box only for things you wear or wield
+  (`canEquip`: weapon/armor/shield/ring/rod/staff/wand/wondrous/other, bonuses, attunement, no kind, or already equipped;
+  item card too); rules-made Features are grouped under their source (`groupBySource`) and a tap on the name opens the
+  text (no "Details" lines); Defenses with nothing say one line and empty kinds are hidden; empty Allies page has inked
+  paw prints, "No companions yet" and a big "+ Add a follower" button.
 
 ## Backlog / ideas raised
 
