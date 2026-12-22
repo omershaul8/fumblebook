@@ -588,3 +588,4 @@
 @keyframes temp-glow-p { 50% { box-shadow: 0 0 0 3px rgb(59 130 246 / 1), 0 0 30px 11px rgb(59 130 246 / .72); } }
 @media (prefers-reduced-motion: reduce) { :root[data-look='pages'] .ring-wrap::after { animation: none; } }
 :root[data-look='pages'] .ring-wrap > .hp-badge, :root[data-look='pages'] .ring-wrap > .cam-dot { z-index: 2; }
+:root[data-look='pages'] .page-turner .folio { width: 108px; flex: none; text-align: center; white-space: nowrap; padding-inline: 0; }
