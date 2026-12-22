@@ -122,6 +122,12 @@ artifact build, Pages workflow, version = commit count).
   (dead can't rest; long rest needs ≥1 HP), spendHitDie (roll + CON, min 0, heals at once; Undo in the sheet; logged),
   diceChargeItems/regainItem (items regaining "1d6+1" get a Roll button), shortRestLines/longRestLines (preview of what
   comes back). longRest also heals followers to full. "Hit dice and rests" section removed from the Combat tab.
+- Notes with titles (pushed to main as "v1.32" from another thread; merged into this branch at v1.82): (Omer chose B, grouped by category, from mockups in project files `notes/`).
+  `Character.journal: Note[]` {title, cat (backstory/session/quest/npc/place/item/lore/other), text, pinned, done?,
+  dates}; `src/lib/notes.ts` (migrateNotes: the old four boxes become notes on load, Backstory pinned; newNote titles
+  sessions "Session N · 20 Dec"; groupNotes: search, pinned first, groups in fixed order, done quests sink). Notes tab:
+  search, foldable category headers with counts and "+", quest ticks, "New: + NPC…" chips for empty categories; editor
+  (title, category chips, done switch for quests, growing text, pin, delete with confirm; empty notes are dropped).
 - v1.32–1.33: Manuscript look (replaced in v1.34) and a creator pick-heading fix.
 - v1.34: "Turning Pages" look (Omer chose layout 6 + variant A "Scribe's Hand" from mockups in project files
   `ui-redesign/fantasy/`). Settings › Look switches Turning Pages / Midnight (`src/ui/appLook.ts`, localStorage
@@ -216,6 +222,8 @@ artifact build, Pages workflow, version = commit count).
   clear, gently breathing blue glow (Turning Pages draws it from `.ring-wrap::after`, since the seal is masked).
 - v1.79: the folio between the ☜ ☞ hands has a fixed width (108 px), so the hands sit in the same place on every page.
 - v1.80: the opening splash stays 5 s (Omer; was ~2.2 s), still fading early on a tap.
+- v1.82: merged main's Notes with titles into this branch and styled the Notes page and note editor for Turning Pages
+  (written on the page: ruled note list, red-ink category headings, no boxed text areas).
 
 ## Backlog / ideas raised
 

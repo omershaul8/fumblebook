@@ -589,3 +589,28 @@
 @media (prefers-reduced-motion: reduce) { :root[data-look='pages'] .ring-wrap::after { animation: none; } }
 :root[data-look='pages'] .ring-wrap > .hp-badge, :root[data-look='pages'] .ring-wrap > .cam-dot { z-index: 2; }
 :root[data-look='pages'] .page-turner .folio { width: 108px; flex: none; text-align: center; white-space: nowrap; padding-inline: 0; }
+
+/* v1.81: Notes (merged from main) written on the page: ruled list, red-ink category headings, lined writing area. */
+:root[data-look='pages'] .notes .card-head h2 { font: 400 19px var(--round); color: var(--accent); letter-spacing: .02em; margin: 0; }
+:root[data-look='pages'] .notes input[type='search'] { background: transparent; border: 0; border-bottom: 1.5px dotted rgb(var(--line-rgb) / .5); border-radius: 0; padding: 6px 2px; font: italic 17px var(--text); }
+:root[data-look='pages'] .note-card { background: transparent; border: 0; border-bottom: 1px solid rgb(var(--line-rgb) / .2); border-radius: 0; padding: 8px 2px; }
+:root[data-look='pages'] .note-card.pin { background: transparent; border-bottom-color: rgb(var(--accent-rgb) / .45); }
+:root[data-look='pages'] .note-open b { font: 400 18px var(--text); color: var(--ink); }
+:root[data-look='pages'] .note-open small { font: italic 14px var(--text); }
+:root[data-look='pages'] .note-prev { font: italic 15px var(--text); color: rgb(var(--line-rgb) / .7); }
+:root[data-look='pages'] .note-cat { border: 0; padding: 0; border-radius: 0; background: none; font: 400 15px var(--round); color: var(--accent); letter-spacing: .03em; }
+:root[data-look='pages'] .note-card .note-cat { font-size: 13px; color: rgb(var(--accent-rgb) / .8); }
+:root[data-look='pages'] .note-head { margin-top: 10px; }
+:root[data-look='pages'] .note-head .mini { font: 400 22px var(--text); color: var(--accent); border: 0; background: none; min-width: 36px; min-height: 32px; }
+:root[data-look='pages'] .quest-tick { position: relative; width: 20px; height: 20px; border: 1.5px solid rgb(var(--line-rgb) / .7); border-radius: 3px 5px 4px 3px; background: transparent; }
+:root[data-look='pages'] .quest-tick.on { background: transparent; }
+:root[data-look='pages'] .quest-tick.on::after { content: '✓'; position: absolute; inset: -4px 0 0 2px; font: 700 20px/1 var(--text); color: #9b1f12; }
+:root[data-look='pages'] .note-new .chip { font-size: 15px; }
+/* Editor */
+:root[data-look='pages'] .note-editor .note-title { font: 400 24px var(--round); color: var(--ink); border-bottom: 1.5px solid rgb(var(--line-rgb) / .35); padding: 4px 0; }
+:root[data-look='pages'] .note-editor .icon-btn { background: none; border: 0; }
+:root[data-look='pages'] .note-editor .icon-btn.on { background: none; filter: none; }
+:root[data-look='pages'] .note-editor .icon-btn:not(.on) { opacity: .45; }
+:root[data-look='pages'] .note-editor .chip.on.cat-chip { background: none; color: var(--accent); }
+:root[data-look='pages'] .note-editor .note-text { border: 0; border-radius: 0; padding: 0 2px; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .2) 27px 28px); line-height: 28px; font: 18px/28px var(--text); resize: none; }
+:root[data-look='pages'] .note-editor .note-text:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .3) 27px 28px); }

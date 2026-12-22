@@ -1,3 +1,4 @@
+import { migrateNotes } from './notes';
 import type { Character, Edition } from './types';
 
 export const newId = (): string => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -38,6 +39,7 @@ export function newCharacter(edition: Edition = '2024', name = 'New hero'): Char
     coins: { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 },
     features: [],
     notes: { backstory: '', session: '', npcs: '', quests: '' },
+    journal: [],
     updatedAt: Date.now(),
   };
 }
@@ -64,6 +66,7 @@ export function normalizeCharacter(raw: unknown): Character {
     },
     coins: { ...base.coins, ...r.coins },
     notes: { ...base.notes, ...r.notes },
+    journal: Array.isArray(r.journal) ? r.journal : migrateNotes(r.notes),
   } as Character;
 }
 
