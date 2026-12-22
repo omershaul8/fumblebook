@@ -1,4 +1,5 @@
 import { abilityMod, applyHealing, longRest, shortRest } from './rules';
+import { restoreAmount, setPoints, shortRestPoints, sorceryPoints, sorcerousRestoration } from './metamagic';
 import type { Character, Item } from './types';
 
 export type RestKind = 'short' | 'long';
@@ -47,6 +48,8 @@ export function shortRestLines(c: Character): RestLine[] {
   const pact = c.spellcasting.pact;
   if (pact.max > 0 && pact.used > 0) out.push({ label: 'Pact slots', detail: `${pact.max - pact.used} → ${pact.max}` });
   for (const f of c.features) if (f.recharge === 'short' && f.usesUsed > 0) out.push({ label: f.name, detail: `${f.usesMax - f.usesUsed} → ${f.usesMax} uses` });
+  const back = shortRestPoints(c);
+  if (back) { const p = sorceryPoints(c)!; out.push({ label: 'Sorcery points', detail: `${p.left} → ${p.left + back} (Sorcerous Restoration)` }); }
   for (const i of c.items) if (i.charges && i.charges.used > 0 && SHORT_TIMES.includes(i.charges.when)) out.push({ label: i.name, detail: i.charges.regain === 'all' ? 'all charges' : `+${i.charges.regain} charges (roll)` });
   return out;
 }
@@ -65,6 +68,8 @@ export function longRestLines(c: Character): RestLine[] {
   const slots = c.spellcasting.slots.map((s, i) => (s.used > 0 ? `${ORD[i]} ${s.max - s.used}→${s.max}` : '')).filter(Boolean);
   if (c.spellcasting.pact.used > 0) slots.push(`pact ${c.spellcasting.pact.max - c.spellcasting.pact.used}→${c.spellcasting.pact.max}`);
   if (slots.length) out.push({ label: 'Spell slots', detail: slots.join(' · ') });
+  const made = (c.spellcasting.made ?? []).reduce((n, x) => n + x, 0);
+  if (made) out.push({ label: 'Font of Magic slots', detail: `${made} made slot${made > 1 ? 's' : ''} vanish` });
   const feats = c.features.filter((f) => f.usesUsed > 0).map((f) => f.name);
   if (feats.length) out.push({ label: 'Features', detail: feats.join(', ') });
   if (c.exhaustion > 0) out.push({ label: 'Exhaustion', detail: `${c.exhaustion} → ${after.exhaustion}` });
@@ -74,6 +79,15 @@ export function longRestLines(c: Character): RestLine[] {
   const allies = (c.followers ?? []).filter((f) => f.block && (f.hp.current < f.hp.max || f.hp.temp)).map((f) => f.name);
   if (allies.length) out.push({ label: 'Allies healed', detail: allies.join(', ') });
   return out;
+}
+
+/** Short rest with the sorcerer extras: 2014 20th-level Sorcerous Restoration (+4), and 2024's if chosen. */
+export function shortRestAll(c: Character, restore: boolean): Character {
+  let next = shortRest(c);
+  const back = shortRestPoints(c);
+  if (back) next = setPoints(next, sorceryPoints(next)!.left + back);
+  if (restore && restoreAmount(c)) next = sorcerousRestoration(next);
+  return next;
 }
 
 export { longRest, shortRest };

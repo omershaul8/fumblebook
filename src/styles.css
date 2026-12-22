@@ -869,3 +869,29 @@ html, body { touch-action: pan-x pan-y; }
 .cast-src { margin: 8px 0 2px; font-size: 13px; font-weight: 600; color: var(--accent); }
 .tag.ab-tag { color: var(--accent); border-color: var(--accent); }
 .spell-src { margin: 8px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--accent); opacity: .9; }
+
+/* Metamagic (v1.94) */
+.pip.made { border-style: dashed; border-color: var(--gold); }
+.pip.made.on { background: var(--gold); }
+.made-note { margin-left: 4px; font-style: italic; }
+.pips.sorcery { flex-wrap: wrap; gap: 6px; }
+.sp-row { margin-bottom: 8px; }
+.meta-h { margin: 14px 0 4px; }
+.meta-list { margin: 0; }
+.meta-row { display: flex; width: 100%; align-items: baseline; gap: 8px; background: none; border: 0; border-bottom: 1px dotted var(--line); padding: 7px 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.meta-cost { color: var(--accent); font-size: 14px; white-space: nowrap; font-variant: small-caps; }
+.meta-tick, :root[data-look='pages'] label.meta-tick { display: flex; width: 100%; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dotted var(--line); }
+.meta-tick.off { opacity: .55; }
+.meta-tick input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+.cast-block { border-top: 1px solid var(--line); margin: 10px 0; padding-top: 4px; }
+.cast-block .chips, .money-sheet .chips { gap: 6px; margin: 8px 0; align-items: center; }
+.die-pick { background: none; border: 0; padding: 0; border-radius: 10px; cursor: pointer; }
+.die-pick.on { outline: 2px solid var(--bad); outline-offset: 1px; }
+.die-pick:disabled { cursor: default; opacity: 1; }
+.die-pick.redone { outline: 2px dashed var(--gold); outline-offset: 1px; }
+.meta-tick .meta-cost, .meta-row .meta-cost { margin-left: auto; }
+.sp-foot { gap: 10px; align-items: center; }
+.sp-foot .ghost { white-space: nowrap; }
+.emp-row { gap: 10px; margin: 6px 0; align-items: center; }
+.meta-swap { margin-top: 12px; }
+.rest-restore { gap: 10px; align-items: center; margin: 10px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }

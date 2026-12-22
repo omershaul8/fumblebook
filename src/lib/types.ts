@@ -187,6 +187,10 @@ export interface Character {
     slots: Slot[]; // index 0 = 1st level … index 8 = 9th level
     pact: Slot & { level: number };
     concentration: string;
+    /** Sorcerer Font of Magic: extra slots made from sorcery points per level (index 0 = 1st); they vanish on a long rest. */
+    made?: number[];
+    /** 2024 Sorcerous Restoration used since the last long rest. */
+    restoreUsed?: boolean;
   };
   spells: Spell[];
   items: Item[];

@@ -5,6 +5,7 @@ import {
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { signed } from '../../lib/rules';
+import { setPoints, sorceryPoints } from '../../lib/metamagic';
 import type { Ability, Character } from '../../lib/types';
 import type { Edit } from '../types';
 
@@ -66,6 +67,10 @@ export interface RollRequest {
   /** Damage dice like "1d8+3" (attacks roll it after the to-hit). */
   damage?: string;
   damageType?: string;
+  /** Empowered Spell (paid when cast): up to this many damage dice can be rerolled once. */
+  empower?: number;
+  /** Seeking Spell (2024): a missed spell attack's d20 can be rerolled for 1 sorcery point. */
+  seeking?: boolean;
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
   who?: { conditions: string[]; exhaustion?: number };
 }
@@ -234,9 +239,34 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const again = () => {
     const d20 = [rollDie(20), rollDie(20)];
     setRound((r) => ({ n: r.n + 1, d20, dmg: dmgExpr ? rollDice(dmgExpr, { crit: isCrit(d20, mode) }) : null }));
+    setEmp({ sel: [], done: [] });
     if (look === '3d') setTumbling(true);
   };
-  const rollDamageAgain = () => setRound((r) => ({ ...r, dmg: rollDice(dmgExpr, { crit }) }));
+  const rollDamageAgain = () => { setRound((r) => ({ ...r, dmg: rollDice(dmgExpr, { crit }) })); setEmp({ sel: [], done: [] }); };
+  // Empowered Spell: pick damage dice, reroll them once.
+  const [emp, setEmp] = useState<{ sel: number[]; done: number[] }>({ sel: [], done: [] });
+  const empMax = req.empower ?? 0;
+  const empOpen = empMax > 0 && emp.done.length === 0;
+  const pickDie = (i: number) => {
+    if (!empOpen) return;
+    setEmp((e) => ({ ...e, sel: e.sel.includes(i) ? e.sel.filter((x) => x !== i) : e.sel.length < empMax ? [...e.sel, i] : e.sel }));
+  };
+  const empower = () => {
+    if (!round.dmg) return;
+    const dice = round.dmg.dice.map((d, i) => (emp.sel.includes(i) ? { ...d, value: rollDie(d.sides) } : d));
+    setRound({ ...round, dmg: { ...round.dmg, dice, total: dice.reduce((n, d) => n + d.sign * d.value, 0) + round.dmg.flat } });
+    setEmp({ sel: [], done: emp.sel });
+  };
+  // Seeking Spell: reroll the d20 that counts, for 1 sorcery point, once.
+  const pts = sorceryPoints(c);
+  const [sought, setSought] = useState(false);
+  const seek = () => {
+    if (!pts || pts.left < 1 || !test) return;
+    edit((d) => { d.features = setPoints(d, pts.left - 1).features; });
+    const i = mode === 'normal' ? 0 : round.d20.indexOf(test.kept);
+    setRound((r) => ({ ...r, n: r.n + 1, d20: r.d20.map((v, j) => (j === i ? rollDie(20) : v)) }));
+    setSought(true);
+  };
   const flickerMs = look === 'simple' ? 450 : 0;
   const d20Shown = useFlicker(round.d20, [20, 20], flickerMs, [round.n]);
   const dmgDice = round.dmg?.dice ?? [];
@@ -282,13 +312,29 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           <div className={isD20 ? 'roll-dmg card' : 'roll-dmg'}>
             {isD20 && <div className="row"><b className="grow">Damage · {crit ? critText(dmgExpr) : dmgExpr} {req.damageType}</b>{crit && <span className="tag gold">dice doubled</span>}</div>}
             <div className="row wrap dmg-dice">
-              {dmgDice.map((d, i) => <Die key={i} sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 56} spin={flickerMs > 0} />)}
+              {dmgDice.map((d, i) => empMax > 0
+                ? <button key={i} type="button" className={`die-pick${emp.sel.includes(i) ? ' on' : ''}${emp.done.includes(i) ? ' redone' : ''}`} disabled={!empOpen} aria-pressed={emp.sel.includes(i)} aria-label={`Die ${i + 1}: ${d.value}`} onClick={() => pickDie(i)}>
+                    <Die sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 48} spin={flickerMs > 0} tone={emp.done.includes(i) ? 'gold' : emp.sel.includes(i) ? 'rose' : 'teal'} />
+                  </button>
+                : <Die key={i} sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 56} spin={flickerMs > 0} />)}
               {round.dmg.flat !== 0 && <span className="muted">{round.dmg.flat < 0 ? '−' : '+'} {Math.abs(round.dmg.flat)}</span>}
               <span className="muted">=</span><b className="dmg-total">{round.dmg.total}</b>
             </div>
           </div>
         )}
 
+        {round.dmg && empMax > 0 && (
+          <div className="row emp-row">
+            <span className="grow muted small">{empOpen ? `Empowered: tap up to ${empMax} dice to reroll (low ones first).` : `Empowered: rerolled ${emp.done.length} di${emp.done.length === 1 ? 'e' : 'ce'} (gold).`}</span>
+            {empOpen && <button type="button" className="primary" disabled={!emp.sel.length} onClick={empower}>Reroll {emp.sel.length || ''}</button>}
+          </div>
+        )}
+        {test && req.seeking && !sought && pts && (
+          <div className="row emp-row">
+            <span className="grow muted small">Missed? Seeking Spell rerolls the d20.</span>
+            <button type="button" className="ghost accent" disabled={pts.left < 1} onClick={seek}>Seeking · 1 pt</button>
+          </div>
+        )}
         <div className="row roll-btns">
           <button type="button" className="grow" onClick={onClose}>Close</button>
           {isD20 && <button type="button" className="primary grow2" onClick={again}>Roll again</button>}

@@ -6,10 +6,12 @@ import type { Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
 import { SpellSourceFields } from './SpellForm';
 import { scrimClose } from '../outside';
+import { CastBlock } from './Sorcery';
+import type { Replace } from '../types';
 
 /** Floating card with a spell's text and the player's settings for it. */
 export function SpellCard(props: {
-  c: Character; spell: Spell;
+  c: Character; spell: Spell; replace?: Replace;
   onChange: (fn: (s: Spell) => void) => void;
   onConcentrate: () => void; onEdit: () => void; onDelete: () => void; onClose: () => void;
 }) {
@@ -47,6 +49,7 @@ export function SpellCard(props: {
             <button type="button" className={concentrating ? 'chip on' : 'chip'} onClick={props.onConcentrate}>{concentrating ? 'Concentrating' : 'Concentrate on it'}</button>
           )}
         </div>
+        {props.replace && <CastBlock c={c} spell={s} replace={props.replace} onCast={onClose} />}
         {s.srdId && <SpellSourceFields c={c} spell={s} onChange={(patch) => onChange((x) => { Object.assign(x, patch); if (!patch.source && 'source' in patch) delete x.source; if (!patch.ability && 'ability' in patch) delete x.ability; })} />}
         <label className="area"><span>Notes</span>
           <textarea rows={2} value={s.notes ?? ''} onChange={(e) => onChange((x) => { x.notes = e.target.value; })} />

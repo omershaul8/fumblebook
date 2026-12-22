@@ -266,6 +266,17 @@ artifact build, Pages workflow, version = commit count).
 - v1.93: Source and Cast with can be set by hand (Omer): `SpellSourceFields` in `spells/SpellForm.tsx` (Source dropdown of
   classes, species, used sources, "Added" + Other…; Cast with = Main (sheet ability) or any ability) in the custom spell
   form and on the card of rules spells. New custom spells default to "Added".
+- v1.94: metamagic (Omer chose A from mockups in project files `metamagic/`: sorcery points as pips under the slots).
+  `src/lib/metamagic.ts` + `src/data/metamagic.json` (`scripts/build-metamagic.mjs`: 2014 options from our SRD data, 2024
+  from the SRD 5.2.1 Markdown, with costs). Sorcery points are the Font of Magic feature's uses. Spells page: "Sorcery
+  points" pips, "⇄ Font of Magic" sheet (slot → points capped at max; points → slot 2/3/5/6/7, 2024 minimum levels; made
+  slots are gold dashed pips in `spellcasting.made` and vanish on a long rest), known Metamagic list (tap for the rule).
+  Spell card (sorcerers with metamagic): ✦ Metamagic ticks (unfit ones greyed with why, one option unless Empowered,
+  2024 Sorcery Incarnate + "Innate Sorcery is active" allows two), slot chips, Cast spends slot + points and rolls
+  damage (`spellDamage`: upcast and cantrip steps) or the spell attack first. Roll card: Empowered lets you tap up to
+  CHA-mod damage dice and reroll once; Seeking (2024) rerolls the d20 of a spell attack for 1 point. Level up: Metamagic
+  picks for both editions (2014: 2/+1/+1 at 3/10/17; 2024: 2/+2/+2 at 2/10/17) and the 2024 optional swap. Rest:
+  2024 Sorcerous Restoration "Use it" on a short rest (half sorcerer level, once per long rest), 2014 20th level +4.
 
 ## Backlog / ideas raised
 
@@ -274,4 +285,7 @@ artifact build, Pages workflow, version = commit count).
   spell lists only as text; Lessons of the First Ones doesn't ask for its origin feat; later lineage spells (level 3/5) not added.
 - Follower gaps: 2014 Find Steed and familiars keep their beast type (not changed to celestial/fey/fiend); no other summon
   spells in the SRD beyond these; custom creatures get one attack (more text in notes).
+- Metamagic gaps: Transmuted Spell's new damage type and Twinned/Heightened targets aren't tracked (just spent);
+  2024 Arcane Apotheosis (free option during Innate Sorcery) not handled; blank sheets get points only with a
+  "Font of Magic"/"Sorcery Points" feature that has uses.
 - Creator gaps: 2014 Fiend expanded spells not asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.

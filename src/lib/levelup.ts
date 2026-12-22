@@ -6,6 +6,7 @@ import { newId } from './character';
 import { otherProfsText } from './creation';
 import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, type Invocation, type InvocationContext } from './invocations';
 import { syncItemAttack } from './items';
+import { costText, knownMetamagic, metamagicGain, metamagicList } from './metamagic';
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
 import { srdSpell } from './spells';
 import { SRD, type ClassChoice, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
@@ -24,6 +25,8 @@ export interface LevelDraft {
   choices: Record<string, string[]>;
   expertise: string[];
   invocations: string[];
+  /** 2024 Sorcerer: swap one known Metamagic option for another on a sorcerer level. */
+  metaSwap?: { from: string; to: string } | null;
   /** 2024 Weapon Mastery: new weapon ids. */
   masteries?: string[];
   /** Multiclass skill picks (bard, ranger, rogue). */
@@ -185,7 +188,10 @@ export function levelChoices(c: Character, d: LevelDraft): ClassChoice[] {
   if (!cls) return [];
   const level = newClassLevel(c, d);
   const list = level === 1 ? cls.choices : levelRow(cls, level)?.choices ?? [];
-  const out = list.filter((ch) => ch.kind !== 'expertise' && ch.id !== 'invocation');
+  const out = list.filter((ch) => ch.kind !== 'expertise' && ch.id !== 'invocation' && !(cls.id === 'sorcerer' && ch.id.startsWith('metamagic')));
+  // Metamagic comes from our own list for both editions (the 2024 data has the options only inside the feature text).
+  const meta = cls.id === 'sorcerer' ? metamagicGain(c.edition, level) : 0;
+  if (meta > 0) out.push({ id: 'metamagic', label: 'Metamagic', kind: 'option', count: meta, options: metamagicList(c.edition).map((o) => ({ name: o.name, desc: `Cost: ${costText(o)}. ${o.desc}` })) });
   const sub = chosenSubclass(c, d);
   if (sub && cls.subclass && cls.subclass.name === sub.name && subclassChoices(c, d).length) out.push(...cls.subclass.choices);
   return out;
@@ -193,7 +199,18 @@ export function levelChoices(c: Character, d: LevelDraft): ClassChoice[] {
 
 /** Options for a choice, without those the character already has. */
 export function choiceOptions(c: Character, ch: ClassChoice): string[] {
-  return (ch.options ?? []).map((o) => o.name).filter((n) => !c.features.some((f) => f.name === `${ch.label}: ${n}`));
+  const known = ch.id === 'metamagic' ? knownMetamagic(c).map((o) => o.name) : [];
+  return (ch.options ?? []).map((o) => o.name).filter((n) => !known.includes(n) && !c.features.some((f) => f.name === `${ch.label}: ${n}`));
+}
+
+/** 2024 Sorcerer: when gaining a sorcerer level you may replace one known Metamagic option. Returns the choices, or null. */
+export function metaSwapOptions(c: Character, d: LevelDraft): { from: string[]; to: string[] } | null {
+  const cls = chosenClass(c, d);
+  if (!cls || cls.id !== 'sorcerer' || c.edition !== '2024') return null;
+  const known = knownMetamagic(c).map((o) => o.name);
+  if (!known.length) return null;
+  const picked = d.choices.metamagic ?? [];
+  return { from: known, to: metamagicList(c.edition).map((o) => o.name).filter((n) => !known.includes(n) && !picked.includes(n)) };
 }
 
 export function expertiseCount(c: Character, d: LevelDraft): number {
@@ -277,7 +294,8 @@ export function multiclassProfs(c: Character, d: LevelDraft): string[] {
 
 const hasFeatureStep = (c: Character, d: LevelDraft) =>
   newClassFeatures(c, d).length > 0 || subclassChoices(c, d).length > 0 || newSubclassFeatures(c, d).length > 0
-  || levelChoices(c, d).length > 0 || expertiseCount(c, d) > 0 || invocationCount(c, d) > 0 || masteryGain(c, d) > 0 || !!multiclassSkills(c, d) || multiclassProfs(c, d).length > 0;
+  || levelChoices(c, d).length > 0 || expertiseCount(c, d) > 0 || invocationCount(c, d) > 0 || masteryGain(c, d) > 0 || !!multiclassSkills(c, d) || multiclassProfs(c, d).length > 0
+  || !!metaSwapOptions(c, d);
 
 // ---------- step 4: ASI or feat ----------
 
@@ -422,6 +440,7 @@ export function levelStepIssues(c: Character, d: LevelDraft, step: LevelStep): s
     }
     const mg = Math.min(masteryGain(c, d), masteryOptions(c, d).length);
     if ((d.masteries ?? []).length < mg) out.push(`Weapon Mastery: pick ${mg}.`);
+    if (d.metaSwap?.from && !d.metaSwap.to) out.push(`Metamagic swap: pick what replaces ${d.metaSwap.from}.`);
   }
   if (step === 'asi') {
     const { mode, abilities, featId, featAbility } = d.asi;
@@ -463,6 +482,11 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
     expertise: d.expertise.filter((s) => expertiseOptions(c, { ...d, skills: ms ? d.skills : [] }).includes(s)).slice(0, expertiseCount(c, d)),
     invocations: d.invocations.filter((n) => !!findInvocation(c.edition, n)).slice(0, Math.max(0, invocationCount(c, d))),
     masteries: (d.masteries ?? []).filter((id) => masteryOptions(c, d).some((w) => w.id === id)).slice(0, masteryGain(c, d)),
+    metaSwap: (() => {
+      const sw = metaSwapOptions(c, { ...d, choices });
+      if (!sw || !d.metaSwap?.from || !sw.from.includes(d.metaSwap.from)) return null;
+      return { from: d.metaSwap.from, to: sw.to.includes(d.metaSwap.to) ? d.metaSwap.to : '' };
+    })(),
   };
 }
 
@@ -559,6 +583,11 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
       const o = ch.options?.find((x) => x.name === name);
       if (o) add(`${ch.label}: ${o.name}`, cls.name, o.desc);
     }
+  }
+  if (d.metaSwap?.from && d.metaSwap.to) {
+    const to = metamagicList(c.edition).find((o) => o.name === d.metaSwap!.to);
+    const f = features.find((x) => new RegExp(`^Metamagic:\\s*(?:Metamagic:\\s*)?${d.metaSwap!.from}$`).test(x.name));
+    if (f && to) { f.name = `Metamagic: ${to.name}`; f.description = `Cost: ${costText(to)}. ${to.desc}`; }
   }
   for (const t of d.invocations) {
     const inv = findInvocation(c.edition, t);

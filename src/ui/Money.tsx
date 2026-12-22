@@ -14,7 +14,7 @@ function useEscape(onClose: () => void) {
   }, [onClose]);
 }
 
-function Sheet(props: { title: string; label: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet(props: { title: string; label: string; onClose: () => void; children: React.ReactNode }) {
   useEscape(props.onClose);
   return (
     <div className="scrim" {...scrimClose(props.onClose)}>

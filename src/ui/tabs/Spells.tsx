@@ -5,6 +5,8 @@ import { SRD } from '../../lib/srd';
 import { AddSpellSheet } from '../spells/AddSpell';
 import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
+import { SorcerySection } from '../spells/Sorcery';
+import { knownMetamagic, madeSlots, sorceryPoints } from '../../lib/metamagic';
 import { RollButton, useDice } from '../dice/Dice';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Ability, Spell } from '../../lib/types';
@@ -30,7 +32,9 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const atk = spellAttack(c);
   const sc = c.spellcasting;
   const locked = !!c.locked;
-  const hasSlots = sc.slots.some((x) => x.max > 0) || sc.pact.max > 0;
+  const hasSlots = sc.slots.some((x) => x.max > 0) || sc.pact.max > 0 || (sc.made ?? []).some((n) => n > 0);
+  // Seeking Spell (2024) offers a d20 reroll on spell attacks while you have a point.
+  const seeking = knownMetamagic(c).some((o) => o.name === 'Seeking Spell') && (sorceryPoints(c)?.left ?? 0) > 0;
   const hasCasting = !!sc.ability || hasSlots;
   const levels = [...new Set(c.spells.map((s) => s.level))].sort((a, b) => a - b);
   // Spells cast with another ability (2024 lineage spells): each gets its own block (Omer chose B, ui-redesign/fantasy/spell-ability/).
@@ -86,7 +90,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           <div className="stat"><span>Save DC</span><b>{dc ?? '–'}</b></div>
           {atk === null
             ? <div className="stat"><span>Attack</span><b>–</b></div>
-            : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
+            : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk, seeking })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
         </div>
         {otherAbilities.map((a) => {
           const atk2 = spellAttack(c, a) ?? 0;
@@ -108,13 +112,14 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
       <Section title="Spell slots">
         <p className="hint">{locked ? 'Set by your class and level. Tap a pip to mark a slot used.' : 'Set how many slots you have; tap a pip to mark it used.'}</p>
         <ul className="plain slots">
-          {sc.slots.map((s, i) => (locked && s.max === 0) ? null : (
+          {sc.slots.map((s, i) => (locked && s.max + madeSlots(c, i + 1) === 0) ? null : (
             <li key={i} className="row">
               <span className="lvl">{LEVEL_NAME[i + 1]}</span>
               {locked
                 ? <b className="slot-max" aria-label={`${LEVEL_NAME[i + 1]} level slots`}>{s.max}</b>
                 : <NumInput value={s.max} min={0} max={9} width={36} label={`${LEVEL_NAME[i + 1]} level slots`} onChange={(v) => edit((d) => { d.spellcasting.slots[i] = { max: v, used: Math.min(d.spellcasting.slots[i].used, v) }; })} />}
-              <Pips count={s.max} filled={s.used} label={`${LEVEL_NAME[i + 1]} slot`} onChange={(v) => edit((d) => { d.spellcasting.slots[i].used = v; })} />
+              <Pips count={s.max + madeSlots(c, i + 1)} made={madeSlots(c, i + 1)} filled={s.used} label={`${LEVEL_NAME[i + 1]} slot`} onChange={(v) => edit((d) => { d.spellcasting.slots[i].used = v; })} />
+              {madeSlots(c, i + 1) > 0 && <small className="muted made-note">+{madeSlots(c, i + 1)} made</small>}
             </li>
           ))}
           {(!locked || sc.pact.max > 0) && (
@@ -136,6 +141,8 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
         {(!locked || sc.pact.max > 0) && <p className="hint">Pact slots (Warlock) come back on a short rest.</p>}
       </Section>
       )}
+
+      <SorcerySection c={c} replace={replace} />
 
       <Section title="Spells" actions={<button type="button" className="add" onClick={() => setAdding(true)}>+ Spell</button>}>
         {c.spells.length === 0 && <p className="hint">No spells yet.</p>}
@@ -172,6 +179,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
         <SpellCard
           c={c}
           spell={open}
+          replace={replace}
           onChange={(fn) => edit((d) => { const x = d.spells.find((y) => y.id === open.id); if (x) fn(x); })}
           onConcentrate={() => { if (conc === open.name) edit((d) => { d.spellcasting.concentration = ''; }); else { concentrate(open.name); if (conc) setOpenId(null); } }}
           onEdit={() => setForm({ spell: open, isNew: false })}

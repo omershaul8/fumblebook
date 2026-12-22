@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { addToLog, rollDice } from '../lib/dice';
-import { canRest, diceChargeItems, hitDiceLeft, longRestLines, regainItem, shortRestLines, spendHitDie, type RestKind } from '../lib/rest';
-import { abilityMod, longRest, shortRest, signed } from '../lib/rules';
+import { restoreAmount } from '../lib/metamagic';
+import { canRest, shortRestAll, diceChargeItems, hitDiceLeft, longRestLines, regainItem, shortRestLines, spendHitDie, type RestKind } from '../lib/rest';
+import { abilityMod, longRest, signed } from '../lib/rules';
 import type { Character } from '../lib/types';
 import { scrimClose } from './outside';
 
@@ -12,6 +13,9 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
   const [rolls, setRolls] = useState<{ cls: string; face: number; heal: number; gained: number; before: Character }[]>([]);
   /** Rolled charges per item id, applied when the long rest finishes. */
   const [charges, setCharges] = useState<Record<string, number>>({});
+  /** 2024 Sorcerous Restoration: use it on this short rest. */
+  const [restore, setRestore] = useState(false);
+  const restoreN = restoreAmount(c);
   const con = abilityMod(c, 'con');
   const can = canRest(c, kind);
   const healed = rolls.reduce((n, r) => n + r.gained, 0);
@@ -39,7 +43,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
   const rollCharges = (id: string, expr: string) => setCharges((x) => ({ ...x, [id]: Math.max(0, rollDice(expr).total) }));
   const finish = () => {
     if (kind === 'short') {
-      let next = shortRest(c);
+      let next = shortRestAll(c, restore);
       for (const [id, n] of Object.entries(charges)) next = regainItem(next, id, n);
       replace(next);
     } else {
@@ -87,6 +91,12 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
             </ul>
             {rolls[0] && <p className="muted small">Rolled {rolls[0].face} {signed(con)} = {rolls[0].heal} HP{rolls[0].gained < rolls[0].heal ? ` (${rolls[0].gained} fit under your max)` : ''} · <button type="button" className="link" onClick={undo}>Undo</button></p>}
             {c.hp.current >= c.hp.max && rolls.length === 0 && <p className="hint">You're at full HP, so there's no need to spend hit dice.</p>}
+            {restoreN > 0 && (
+              <div className="row rest-restore">
+                <div className="grow"><b>Sorcerous Restoration</b><div className="muted small">Regain {restoreN} sorcery point{restoreN > 1 ? 's' : ''}. Once per long rest.</div></div>
+                <button type="button" className={restore ? 'chip on' : 'chip'} aria-pressed={restore} onClick={() => setRestore((v) => !v)}>{restore ? '✓ Use it' : 'Use it'}</button>
+              </div>
+            )}
             <p className="label-caps">Also comes back</p>
             {short.length ? <ul className="rest-lines">{short.map((l) => <li key={l.label}><b>{l.label}</b><span>{l.detail}</span></li>)}</ul>
               : <p className="hint">Nothing else recharges on a short rest right now.</p>}

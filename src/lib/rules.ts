@@ -195,6 +195,9 @@ export function longRest(c: Character): Character {
     spellcasting: {
       ...s.spellcasting,
       slots: c.spellcasting.slots.map((sl) => ({ ...sl, used: 0 })),
+      // Font of Magic slots vanish; Sorcerous Restoration can be used again.
+      made: undefined,
+      restoreUsed: false,
     },
     features: c.features.map((f) => ({ ...f, usesUsed: 0 })),
     // A long rest stands in for a night: dawn, dusk and midnight items recharge too.

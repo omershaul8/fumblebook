@@ -64,15 +64,16 @@ export function Check(props: { checked: boolean; onChange: (b: boolean) => void;
 }
 
 /** A row of pips, e.g. spell slots or death saves. Tap pip i to set the count to i+1 (or i if already set). */
-export function Pips(props: { count: number; filled: number; onChange: (n: number) => void; label: string; kind?: string }) {
+export function Pips(props: { count: number; filled: number; onChange: (n: number) => void; label: string; kind?: string; made?: number }) {
+  const firstMade = props.count - (props.made ?? 0);
   return (
     <span className={`pips ${props.kind ?? ''}`} aria-label={props.label}>
       {Array.from({ length: props.count }, (_, i) => (
         <button
           key={i}
           type="button"
-          className={i < props.filled ? 'pip on' : 'pip'}
-          aria-label={`${props.label} ${i + 1}`}
+          className={`${i < props.filled ? 'pip on' : 'pip'}${i >= firstMade ? ' made' : ''}`}
+          aria-label={`${props.label} ${i + 1}${i >= firstMade ? ' (made with sorcery points)' : ''}`}
           onClick={() => props.onChange(i < props.filled ? i : i + 1)}
         />
       ))}
