@@ -613,21 +613,29 @@ export function buildCharacter(d: Draft): Character {
 
   // Spells
   const spells: Spell[] = [];
-  const addSpell = (id: string, prepared = true) => {
+  const addSpell = (id: string, prepared = true, source?: string, ability?: Ability | null) => {
     const s = srd.spells.find((x) => x.id === id);
-    if (s && !spells.some((x) => x.name === s.name)) spells.push({ ...srdSpell(s), id: newId(), prepared });
+    if (s && !spells.some((x) => x.name === s.name)) spells.push({ ...srdSpell(s), id: newId(), prepared, ...(source ? { source } : {}), ...(ability ? { ability } : {}) });
   };
   const prepared = new Set(d.spellPicks['class-prepared'] ?? []);
+  const classAbility = cls.spellcasting?.ability ?? null;
   for (const g of spellGroups(d)) {
-    for (const id of d.spellPicks[g.key] ?? []) if (g.key !== 'class-prepared') addSpell(id, g.key === 'class-spellbook' ? prepared.has(id) : true);
+    if (g.key === 'class-prepared') continue;
+    const mi = g.key.match(/^mi-(.+)-(cantrips|level1)$/);
+    const miFeat = mi ? originFeats(d).find((f) => f.id === 'magic-initiate' && f.source === mi[1]) : undefined;
+    const source = g.key.startsWith('class-') ? cls.name
+      : g.key === 'species-cantrip' ? sp.name
+      : miFeat ? `Magic Initiate (${miFeat.note || 'Wizard'})` : undefined;
+    const ability = g.key.startsWith('class-') ? classAbility : miFeat ? d.featAbility[miFeat.source] ?? null : null;
+    for (const id of d.spellPicks[g.key] ?? []) addSpell(id, g.key === 'class-spellbook' ? prepared.has(id) : true, source, ability);
   }
   const lineage = lineageCasting(d) ? d.featAbility.lineage ?? null : null;
   const speciesSpells = new Set([...(speciesOf(d)?.spells ?? []), ...(subraceOf(d)?.spells ?? [])]);
   for (const s of grantedSpells(d)) {
-    addSpell(s.id);
-    const added = spells.find((x) => x.srdId === s.id);
-    if (lineage && added && speciesSpells.has(s.id)) added.ability = lineage;
+    const fromSpecies = speciesSpells.has(s.id) || s.from === 'Infernal Legacy';
+    addSpell(s.id, true, fromSpecies ? sp.name : s.from, fromSpecies ? lineage : null);
   }
+  if (d.classChoices.invocation?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain', classAbility);
   c.spells = spells;
   if (cls.spellcasting) {
     c.spellcasting.ability = cls.spellcasting.ability;

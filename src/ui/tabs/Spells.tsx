@@ -37,7 +37,14 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const otherAbilities = [...new Set(c.spells.map((s) => s.ability).filter((a): a is Ability => !!a && a !== sc.ability))];
   const abName = (a: Ability) => ABILITIES.find((x) => x.id === a)?.name ?? a;
   const classLabel = c.classes.map((k) => k.name).filter(Boolean).join(' / ') || 'Class';
-  const otherLabel = `${c.species || 'Species'} spells`;
+  // Where each spell comes from; older characters have no source saved, so guess from the ability.
+  const castAbility = (s: Spell) => s.ability ?? (sc.ability || null);
+  const sourceOf = (s: Spell) => s.source ?? (s.ability && s.ability !== sc.ability ? (c.species || 'Species') : (c.locked ? classLabel : 'Spells'));
+  const otherLabel = (a: Ability) => `${[...new Set(c.spells.filter((s) => s.ability === a).map(sourceOf))].join(' / ')} spells`;
+  const groupKey = (s: Spell) => `${sourceOf(s)}|${castAbility(s) ?? ''}`;
+  const groupLabel = (s: Spell) => { const a = castAbility(s); return a ? `${sourceOf(s)} · ${abName(a)}` : sourceOf(s); };
+  // Spells sit under their source only when there is more than one (Omer chose B, ui-redesign/fantasy/spell-ability/source/).
+  const bySource = new Set(c.spells.map(groupKey)).size > 1;
   return (
     <>
       {(conc || switchTo) && (
@@ -85,7 +92,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           const atk2 = spellAttack(c, a) ?? 0;
           return (
             <div key={a}>
-              <p className="cast-src">{otherLabel}</p>
+              <p className="cast-src">{otherLabel(a)}</p>
               <div className="row wrap">
                 <div className="field"><span>Ability</span><b className="locked-val">{abName(a)}</b></div>
                 <div className="stat"><span>Save DC</span><b>{spellSaveDC(c, a)}</b></div>
@@ -135,7 +142,13 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
         {levels.map((lvl) => (
           <div key={lvl}>
             <h4>{lvl === 0 ? 'Cantrips' : `${LEVEL_NAME[lvl]} level`}</h4>
-            {c.spells.map((s, i) => s.level !== lvl ? null : (
+            {(() => {
+              const rows = c.spells.map((s, i) => ({ s, i })).filter(({ s }) => s.level === lvl);
+              const keys = [...new Set(rows.map(({ s }) => groupKey(s)))];
+              return keys.map((k) => (
+                <div key={k} className="spell-group">
+                  {bySource && <p className="spell-src">{groupLabel(rows.find(({ s }) => groupKey(s) === k)!.s)}</p>}
+                  {rows.filter(({ s }) => groupKey(s) === k).map(({ s, i }) => (
               <div key={s.id} className="row spell">
                 {lvl > 0 && <Check label="Prepared" hideLabel checked={s.prepared} onChange={(v) => edit((d) => { d.spells[i].prepared = v; })} />}
                 <button type="button" className="item-name grow" onClick={() => setOpenId(s.id)}>
@@ -145,13 +158,15 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                   <button type="button" className={conc === s.name ? 'tag conc-tag on' : 'tag conc-tag'} aria-pressed={conc === s.name}
                     title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>{conc === s.name ? 'C ◉' : 'C'}</button>
                 )}
-                {s.ability && s.ability !== sc.ability && <span className="tag ab-tag" title={`Cast with ${abName(s.ability)}`}>{s.ability.toUpperCase()}</span>}
                 {s.ritual && <span className="tag" title="Ritual">R</span>}
               </div>
-            ))}
+                  ))}
+                </div>
+              ));
+            })()}
           </div>
         ))}
-        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell. R = ritual.{otherAbilities.map((a) => ` ${a.toUpperCase()} = cast with ${abName(a)}.`).join('')}</p>
+        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell. R = ritual.</p>
       </Section>
       {open && (
         <SpellCard
@@ -167,7 +182,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
       {adding && (
         <AddSpellSheet
           c={c}
-          onPick={(srdId) => { const sp = SRD[c.edition].spells.find((x) => x.id === srdId); if (sp) replace(addSpell(c, srdSpell(sp))); }}
+          onPick={(srdId) => { const sp = SRD[c.edition].spells.find((x) => x.id === srdId); if (sp) replace(addSpell(c, { ...srdSpell(sp), source: 'Added' })); }}
           onCustom={() => { setAdding(false); setForm({ spell: { id: newId(), name: '', level: 0, concentration: false, ritual: false, prepared: true, components: 'V, S' }, isNew: true }); }}
           onClose={() => setAdding(false)}
         />
@@ -178,7 +193,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           isNew={form.isNew}
           onClose={() => setForm(null)}
           onSave={(sp) => {
-            if (form.isNew) replace(addSpell(c, sp));
+            if (form.isNew) replace(addSpell(c, { ...sp, source: sp.source ?? 'Added' }));
             else edit((d) => { d.spells = d.spells.map((y) => (y.id === sp.id ? sp : y)); });
             setForm(null);
             setOpenId(sp.id);

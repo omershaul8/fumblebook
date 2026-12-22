@@ -30,6 +30,7 @@ export function SpellCard(props: {
         </header>
         <p className="item-meta">{[spellLine(s, c.edition) || (s.level === 0 ? 'Cantrip' : `Level ${s.level}`), s.srdId ? '' : 'custom', s.ritual ? 'ritual' : ''].filter(Boolean).join(' · ')}</p>
         <dl className="facts">
+          {s.source && <><dt>Source</dt><dd>{s.source}</dd></>}
           {s.ability && s.ability !== c.spellcasting.ability && <><dt>Cast with</dt><dd>{abilityName(s.ability)} · save DC {spellSaveDC(c, s.ability)} · {signed(spellAttack(c, s.ability) ?? 0)} to hit</dd></>}
           {s.castingTime && <><dt>Casting time</dt><dd>{s.castingTime}</dd></>}
           {s.range && <><dt>Range</dt><dd>{s.range}</dd></>}

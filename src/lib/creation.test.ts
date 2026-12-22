@@ -251,6 +251,7 @@ describe('2024 gaps: invocations, masteries, lineage ability', () => {
     const c = buildCharacter(d);
     const cantrip = c.spells.find((s) => s.srdId === 'prestidigitation')!;
     expect(cantrip.ability).toBe('wis');
+    expect(cantrip.source).toBe('Elf');
     expect(c.spellcasting.ability).toBe('wis');
   });
 });

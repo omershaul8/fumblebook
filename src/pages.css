@@ -659,3 +659,4 @@
 :root[data-look='pages'] .credits pre.license { font: 13px/1.4 var(--text); color: var(--ink); }
 :root[data-look='pages'] .credits summary { font: italic 15px var(--text); color: var(--accent); }
 :root[data-look='pages'] .cast-src { font: italic 19px var(--text); color: var(--accent); margin: 10px 0 2px; }
+:root[data-look='pages'] .spell-src { font: italic 15px var(--text); color: var(--accent); margin: 8px 0 0; opacity: .9; }

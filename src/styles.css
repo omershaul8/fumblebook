@@ -868,3 +868,4 @@ html, body { touch-action: pan-x pan-y; }
 /* v1.91: a second spellcasting ability (lineage spells) gets its own block and a tag in the list */
 .cast-src { margin: 8px 0 2px; font-size: 13px; font-weight: 600; color: var(--accent); }
 .tag.ab-tag { color: var(--accent); border-color: var(--accent); }
+.spell-src { margin: 8px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--accent); opacity: .9; }

@@ -584,14 +584,16 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   if (!n.unarmored && subFeatures.some((f) => f.name === 'Draconic Resilience')) n.unarmored = { name: 'Draconic Resilience', base: 13, abilities: [], shieldAllowed: true };
 
   // Spells
-  const addSpell = (id: string, prepared: boolean) => {
+  // Each class casts its own spells with its own ability (a multiclass wizard/warlock uses INT and CHA).
+  const castWith = cls.spellcasting?.ability;
+  const addSpell = (id: string, prepared: boolean, source: string) => {
     const s = srd.spells.find((x) => x.id === id);
-    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared });
+    if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared, source, ...(castWith ? { ability: castWith } : {}) });
   };
-  for (const g of spellGroups) for (const id of d.spells[g.key] ?? []) addSpell(id, g.prepared);
-  for (const id of grantedSpells) addSpell(id, true);
+  for (const g of spellGroups) for (const id of d.spells[g.key] ?? []) addSpell(id, g.prepared, cls.name);
+  for (const id of grantedSpells) addSpell(id, true, sub?.name ?? cls.name);
   // Pact of the Chain (2014 pact boon, 2024 invocation) teaches Find Familiar.
-  if (d.invocations.includes('Pact of the Chain') || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true);
+  if (d.invocations.includes('Pact of the Chain') || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain');
   if (newMasteries.length) for (const it of n.items) if (it.weapon) n.attacks = syncItemAttack(n, it.id).attacks;
   if (cls.spellcasting && !n.spellcasting.ability) n.spellcasting.ability = cls.spellcasting.ability;
   const anyCaster = n.classes.some((k) => { const x = classOfEntry(n, k); return !!x?.spellcasting; });

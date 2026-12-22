@@ -52,8 +52,10 @@ export interface Spell {
   /** "At higher levels" / "Using a higher-level spell slot". */
   higher?: string;
   notes?: string;
-  /** Cast with this ability instead of the sheet's spellcasting ability (2024 lineage spells). */
+  /** Cast with this ability instead of the sheet's spellcasting ability (2024 lineage spells, Magic Initiate, another class). */
   ability?: Ability;
+  /** Where the spell comes from: class, species, feat, subclass… ("Added" for spells added by hand). */
+  source?: string;
 }
 
 export interface ArmorInfo {

@@ -258,6 +258,11 @@ artifact build, Pages workflow, version = commit count).
 - v1.91: Omer chose B: when spells use another ability (`Spell.ability`, lineage spells), the Spells page shows one
   block per source ("Warlock spells" / "Elf spells", each with Ability, Save DC, rollable Attack) and those spells get a
   red "INT"-style tag in the list.
+- v1.92: spells remember their source (`Spell.source`: class, species, Magic Initiate (X), subclass, Pact of the Chain,
+  "Added" for hand-added) and cast ability (creator class/MI/lineage spells, level up spells use their class's ability,
+  so multiclass casters work). Omer chose B from `ui-redesign/fantasy/spell-ability/source/`: when a character has more
+  than one source, spells in each level sit under red headings "Warlock · Charisma", "Elf · Intelligence" (INT tag
+  dropped). Older spells without a source are guessed (other ability → species, else class). Spell card shows Source.
 
 ## Backlog / ideas raised
 
