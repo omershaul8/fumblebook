@@ -200,6 +200,8 @@ artifact build, Pages workflow, version = commit count).
   leaf): the leaf uses `overflow: clip` and the hidden checkbox sits inside its label.
 - v1.72: no font swapping (Omer saw the font change): Google Fonts links use `display=block` instead of swap, and the
   splash stays until `document.fonts.ready` (up to ~4.7 s), so pages never show in Georgia first.
+- v1.73: word chips (conditions etc.) keep one upright style: unchosen = faded ink, chosen = red; no italic/upright flip and
+  no sticky hover colour on touch (Omer's screenshot).
 
 ## Backlog / ideas raised
 
