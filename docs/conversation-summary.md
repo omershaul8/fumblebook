@@ -212,6 +212,8 @@ artifact build, Pages workflow, version = commit count).
   GIF uploads were discussed but not built.
 - v1.77: HP pad is compact (two rows of six keys, smaller amount, lighter scrim) so the portrait seal stays visible, and
   it closes itself after Damage, Heal or Temp (stays open only for a concentration save).
+- v1.78: the HP pad also closes after the concentration answer (Kept it / Lost it / OK); temp HP gives the portrait a
+  clear, gently breathing blue glow (Turning Pages draws it from `.ring-wrap::after`, since the seal is masked).
 
 ## Backlog / ideas raised
 

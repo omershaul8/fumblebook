@@ -579,3 +579,12 @@
 :root[data-look='pages'] .chip.add.cond-done { font: 400 15px var(--round); font-style: normal; color: var(--accent); border: 1.5px solid rgb(var(--accent-rgb) / .6); border-radius: 12px 9px 11px 10px; padding: 2px 12px; }
 :root[data-look='pages'] .hp-pad .pad-amt { font-size: 40px; line-height: 1.1; padding: 2px 0; }
 :root[data-look='pages'] .hp-pad .key { font-size: 22px; }
+:root[data-look='pages'] .ring.photo.temp > .portrait-img { box-shadow: none; animation: none; }
+/* The seal is masked to its box, so the temp HP glow is drawn by the wrapper, around the photo. */
+:root[data-look='pages'] .ring-wrap:has(> .ring.photo.temp)::after {
+  content: ''; position: absolute; left: 3px; top: 3px; width: 104px; height: 104px; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 3px rgb(59 130 246 / .9), 0 0 20px 7px rgb(59 130 246 / .6); animation: temp-glow-p 2.4s ease-in-out infinite;
+}
+@keyframes temp-glow-p { 50% { box-shadow: 0 0 0 3px rgb(59 130 246 / 1), 0 0 30px 11px rgb(59 130 246 / .72); } }
+@media (prefers-reduced-motion: reduce) { :root[data-look='pages'] .ring-wrap::after { animation: none; } }
+:root[data-look='pages'] .ring-wrap > .hp-badge, :root[data-look='pages'] .ring-wrap > .cam-dot { z-index: 2; }

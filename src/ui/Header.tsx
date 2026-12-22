@@ -212,13 +212,13 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
           check.ended ? (
             <div className="conc-check" role="alert">
               <p>You dropped to 0 HP, so your concentration on {check.spell} ended.</p>
-              <div className="pad-go"><button type="button" onClick={() => setCheck(null)}>OK</button></div>
+              <div className="pad-go"><button type="button" onClick={() => { setCheck(null); onClose(); }}>OK</button></div>
             </div>
           ) : <div className="conc-check" role="alert">
             <p><b>Concentration check:</b> you took {check.damage} damage. Make a CON save, DC {check.dc}, to keep {check.spell}. Your CON save: {signed(saveBonus(c, 'con'))}.</p>
             <div className="pad-go">
-              <button type="button" onClick={() => setCheck(null)}>Kept it</button>
-              <button type="button" className="hurt" onClick={() => { edit((d) => { d.spellcasting.concentration = ''; }); setCheck(null); }}>Lost it (stop)</button>
+              <button type="button" onClick={() => { setCheck(null); onClose(); }}>Kept it</button>
+              <button type="button" className="hurt" onClick={() => { edit((d) => { d.spellcasting.concentration = ''; }); setCheck(null); onClose(); }}>Lost it (stop)</button>
             </div>
           </div>
         ) : (

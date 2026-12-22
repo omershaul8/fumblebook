@@ -793,3 +793,8 @@ html, body { touch-action: pan-x pan-y; }
 .hp-pad .key.temp { font-size: 14px; }
 .hp-pad .pad-go button { padding: 10px; }
 .hp-pad .pad-fine { margin-top: 8px; padding-top: 6px; }
+
+/* Temp HP (v1.78): a clear blue glow around the portrait that gently breathes. */
+.ring.photo.temp > .portrait-img { box-shadow: 0 0 0 3px rgb(96 165 250 / .85), 0 0 18px 4px rgb(96 165 250 / .7); animation: temp-glow 2.4s ease-in-out infinite; }
+@keyframes temp-glow { 50% { box-shadow: 0 0 0 3px rgb(96 165 250 / .95), 0 0 28px 8px rgb(96 165 250 / .85); } }
+@media (prefers-reduced-motion: reduce) { .ring.photo.temp > .portrait-img { animation: none; } }
