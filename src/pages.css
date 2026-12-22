@@ -620,3 +620,9 @@
 :root[data-look='pages'] .allies-empty .paws { fill: var(--ink); opacity: .55; filter: url(#ink-rough); }
 :root[data-look='pages'] .allies-empty-title { font: italic 22px var(--text); color: var(--ink); }
 :root[data-look='pages'] .allies-empty-add { font: 400 18px var(--round); color: var(--accent); background: transparent; border: 1.5px solid rgb(var(--accent-rgb) / .6); border-radius: 12px 9px 11px 10px; }
+:root[data-look='pages'] .lv-bars i { background: rgb(var(--line-rgb) / .16); }
+:root[data-look='pages'] .lv-bars i.d { background: rgb(var(--accent-rgb) / .55); }
+:root[data-look='pages'] .lv-bars i.n { background: var(--accent); box-shadow: none; }
+/* v1.84: item card notes are ruled lines on the card, like Notes */
+:root[data-look='pages'] .item-card label.area textarea { border: 0; border-radius: 0; padding: 0 2px; resize: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .2) 27px 28px); font: 17px/28px var(--text); min-height: 84px; }
+:root[data-look='pages'] .item-card label.area textarea:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .35) 27px 28px); }

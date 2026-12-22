@@ -21,7 +21,7 @@ export function CharacterList(props: {
   const { characters, onOpen, onSave } = props;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [edition, setEdition] = useState<Edition>('2024');
-  const sorted = [...characters].sort((a, b) => b.updatedAt - a.updatedAt);
+  const sorted = [...characters].sort((a, b) => lastSeen(b) - lastSeen(a));
 
 
   const [menu, setMenu] = useState<string | null>(null);
@@ -149,4 +149,9 @@ export function CharacterList(props: {
 function tomeNameSize(name: string): string {
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
   return longest > 13 ? '17px' : longest > 11 ? '19px' : longest > 9 ? '21px' : '24px';
+}
+
+/** Most recent of opening or changing a character, for "Last opened" and the order of the tomes. */
+export function lastSeen(c: Pick<Character, 'updatedAt' | 'openedAt'>): number {
+  return Math.max(c.updatedAt, c.openedAt ?? 0);
 }

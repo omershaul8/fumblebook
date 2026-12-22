@@ -229,6 +229,9 @@ artifact build, Pages workflow, version = commit count).
   item card too); rules-made Features are grouped under their source (`groupBySource`) and a tap on the name opens the
   text (no "Details" lines); Defenses with nothing say one line and empty kinds are hidden; empty Allies page has inked
   paw prints, "No companions yet" and a big "+ Add a follower" button.
+- v1.84: Level up header on one line ("Level up  Name · 1 → 2", name shrinks) with a full progress bar in Turning Pages
+  and the current step scrolled into view; opening a sheet records `Character.openedAt`, and the table's "Last opened",
+  ribbon and order use `lastSeen` (latest of opened/changed); item card notes are ruled lines in Turning Pages.
 
 ## Backlog / ideas raised
 

@@ -847,3 +847,6 @@ html, body { touch-action: pan-x pan-y; }
 .allies-empty-title { margin: 4px 0 0; font: 600 18px var(--round); }
 .allies-empty .hint { margin: 0; max-width: 30ch; }
 .allies-empty-add { margin: 8px 0 2px; padding: 10px 22px; }
+/* v1.84: Level up title stays on one line; the name shrinks with an ellipsis */
+.lv-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
+.lv-title small { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 14px; }

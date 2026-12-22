@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions,
   hpGain, invocationCount, LEVEL_STEP_NAME, levelChanges, levelChoices, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
@@ -27,16 +27,19 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
   const cls = chosenClass(c, d);
   const level = newClassLevel(c, d);
   const props = { c, d, set };
+  const stepper = useRef<HTMLOListElement>(null);
+  // Keep the current step in view on narrow screens (the step row scrolls sideways).
+  useEffect(() => { stepper.current?.querySelector<HTMLElement>('button.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [current]);
 
   return (
     <div className="page wizard levelup">
       <div className="wiz-head">
         <div className="row">
           <button type="button" className="ghost" onClick={onCancel}>‹ Sheet</button>
-          <h2 className="grow">Level up <small className="muted">{c.name} · level {totalLevel(c)} → {totalLevel(c) + 1}</small></h2>
+          <h2 className="grow lv-title">Level up <small className="muted">{c.name} · {totalLevel(c)} → {totalLevel(c) + 1}</small></h2>
         </div>
         <div className="lv-bars" aria-hidden>{list.map((s, i) => <i key={s} className={i < index ? 'd' : i === index ? 'n' : ''} />)}</div>
-        <ol className="stepper">
+        <ol className="stepper" ref={stepper}>
           {list.map((s, i) => (
             <li key={s}>
               <button type="button" className={`${s === current ? 'on' : ''} ${i < index ? 'done' : ''}`} disabled={!reachable(i)} onClick={() => go(s)}>

@@ -190,6 +190,8 @@ export interface Character {
   features: Feature[];
   notes: { backstory: string; session: string; npcs: string; quests: string };
   updatedAt: number;
+  /** When the sheet was last opened (the table's "Last opened" and ribbon); older saves have none. */
+  openedAt?: number;
   /**
    * Made with the character creator: fields the rules set (AC, speed, max HP, features, scores, proficiencies…)
    * are read-only and AC is worked out from equipped armor.

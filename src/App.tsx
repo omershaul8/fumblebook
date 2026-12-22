@@ -70,6 +70,7 @@ export function App() {
     saveCharacters(list);
   };
   const open = (id: string) => {
+    save(characters.map((x) => (x.id === id ? { ...x, openedAt: Date.now() } : x)));
     setPrefs((p) => ({ ...p, openId: id }));
     go('sheet');
   };
