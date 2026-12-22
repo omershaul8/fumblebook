@@ -67,7 +67,9 @@
 
 /* Ink on paper: no app chrome. Boxes are drawn by hand. */
 :where(:root[data-look='pages']) button { border-radius: 12px; border-color: rgb(var(--line-rgb) / .45); background: transparent; color: var(--ink); }
-:where(:root[data-look='pages']) button:hover:not(:disabled) { background: rgb(var(--line-rgb) / .06); }
+/* v1.98: hover tint only where there is a real mouse; on phones the last tapped button stays "hovered" and the tint
+   covered filled pips (Omer's screenshot) */
+@media (hover: hover) { :where(:root[data-look='pages']) button:hover:not(:disabled):not(.pip) { background: rgb(var(--line-rgb) / .06); } }
 :root[data-look='pages'] button.primary { background: linear-gradient(#a8322a, #7a1d14); color: #f8eccd; border: 1.5px solid #5a1008; font: 400 17px var(--round); box-shadow: 0 2px 0 #4a120b; }
 :root[data-look='pages'] button.primary:hover:not(:disabled) { background: linear-gradient(#b8352a, #8a2218); }
 :root[data-look='pages'] button.add,

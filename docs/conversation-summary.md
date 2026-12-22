@@ -290,6 +290,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.97: taps on tick boxes, chips and buttons answer at once (Omer: selections felt delayed): `touch-action: pan-x pan-y` on
   every element (it isn't inherited past scroll boxes like `.sheet`, so phones waited for a possible double-tap zoom), and
   Turning Pages check boxes use a fixed hand-drawn SVG background instead of the live `#ink-rough` filter.
+- v1.98: the real cause (Omer's screenshot): on phones the last tapped button stays ":hover", and the button hover tint
+  outranked `.pip.on`, so a tapped pip looked empty until you tapped elsewhere. Hover tints now only apply under
+  `@media (hover: hover)` and never to pips, in both looks.
 
 ## Backlog / ideas raised
 
