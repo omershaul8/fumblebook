@@ -3,6 +3,7 @@ import { addToLog, rollDice } from '../lib/dice';
 import { canRest, diceChargeItems, hitDiceLeft, longRestLines, regainItem, shortRestLines, spendHitDie, type RestKind } from '../lib/rest';
 import { abilityMod, longRest, shortRest, signed } from '../lib/rules';
 import type { Character } from '../lib/types';
+import { scrimClose } from './outside';
 
 /** Bottom sheet for short and long rests: spend hit dice with real rolls, preview a long rest, then finish. */
 export function RestSheet({ c, replace, onClose }: { c: Character; replace: (next: Character) => void; onClose: () => void }) {
@@ -54,7 +55,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
   const dice = diceChargeItems(c, kind);
 
   return (
-    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad rest-sheet" role="dialog" aria-modal="true" aria-label="Rest">
         <div className="grab" />
         <div className="seg" role="tablist">

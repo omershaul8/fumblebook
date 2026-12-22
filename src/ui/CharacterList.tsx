@@ -8,6 +8,7 @@ import type { Character, Edition } from '../lib/types';
 import { currentLook } from './appLook';
 import tableJpg from '../assets/table.jpg';
 import leatherJpg from '../assets/leather.jpg';
+import { Floating } from './outside';
 
 export function CharacterList(props: {
   characters: Character[];
@@ -40,7 +41,7 @@ export function CharacterList(props: {
         </button>
         <button type="button" className="icon-btn more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}><Icon name="dots" /></button>
         {menu === c.id && (
-          <div className="char-actions">
+          <Floating className="char-actions" onClose={() => { setMenu(null); setConfirmDelete(null); }} keep=".more[aria-expanded='true']">
             {confirmDelete === c.id ? (
               <>
                 <span className="grow">Delete {c.name || 'this character'}?</span>
@@ -54,7 +55,7 @@ export function CharacterList(props: {
                 <button type="button" className="ghost" onClick={() => setConfirmDelete(c.id)}>Delete</button>
               </>
             )}
-          </div>
+          </Floating>
         )}
       </li>
     );
@@ -88,7 +89,7 @@ export function CharacterList(props: {
           </button>
           <button type="button" className="tome-more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}>⋯</button>
           {menu === c.id && (
-            <div className="char-actions tome-actions">
+            <Floating className="char-actions tome-actions" onClose={() => { setMenu(null); setConfirmDelete(null); }} keep=".tome-more[aria-expanded='true']">
               {confirmDelete === c.id ? (
                 <>
                   <span className="grow">Delete {c.name || 'this character'}?</span>
@@ -101,7 +102,7 @@ export function CharacterList(props: {
                   <button type="button" className="ghost" onClick={() => setConfirmDelete(c.id)}>Delete</button>
                 </>
               )}
-            </div>
+            </Floating>
           )}
         </li>
       );

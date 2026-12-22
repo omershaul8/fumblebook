@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { catalog, type CatalogGroup } from '../lib/items';
 import { SRD } from '../lib/srd';
 import type { Character } from '../lib/types';
+import { scrimClose } from './outside';
 
 const FILTERS: { key: CatalogGroup | 'all'; label: string }[] = [
   { key: 'all', label: 'All' }, { key: 'weapon', label: 'Weapons' }, { key: 'armor', label: 'Armor' }, { key: 'gear', label: 'Gear' },
@@ -26,7 +27,7 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string) => v
   const shown = list.filter((e) => (filter === 'all' || e.group === filter) && words.every((w) => e.name.toLowerCase().includes(w)));
 
   return (
-    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add item">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">Add item</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>

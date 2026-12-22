@@ -12,6 +12,7 @@ import { Icon } from './icons';
 import { PortraitImg } from './Portrait';
 import { healthStage, heartbeat, hpReaction } from '../lib/portrait';
 import type { TabProps } from './types';
+import { Floating } from './outside';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
 export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, onRest }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void; onRest: () => void }) {
@@ -96,9 +97,9 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
       )}
 
       {c.levelUndo && lvMenu === 'menu' && (
-        <div className="lv-menu">
+        <Floating className="lv-menu" onClose={() => setLvMenu(null)} keep=".lv-more">
           <button type="button" onClick={() => setLvMenu('confirm')}>↶ Undo level up ({c.levelUndo.label})</button>
-        </div>
+        </Floating>
       )}
       {c.levelUndo && lvMenu === 'confirm' && (
         <div className="lv-undo">

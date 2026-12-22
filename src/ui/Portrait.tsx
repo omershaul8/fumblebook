@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cropRect, healthStage, iconCondition, portraitMotion, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
 import { HEALTH_STAGES, type Character, type HealthStage } from '../lib/types';
 import type { Edit } from './types';
+import { scrimClose } from './outside';
 
 /**
  * The character's photo with its health effect (or nothing if there is no portrait).
@@ -131,7 +132,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
   };
 
   return (
-    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad portrait-sheet" role="dialog" aria-modal="true" aria-label="Portrait">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">{cropping ? (cropping.target === 'main' ? 'Portrait' : `${STAGE_INFO[cropping.target].name} picture`) : 'Portrait'}</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>

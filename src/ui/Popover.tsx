@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useOutsideClose } from './outside';
 
 /** A small bubble under (or above) the element that opened it. Closes on an outside tap, Escape or scrolling. */
 export function Popover(props: { anchor: HTMLElement; onClose: () => void; children: React.ReactNode }) {
@@ -16,20 +17,11 @@ export function Popover(props: { anchor: HTMLElement; onClose: () => void; child
     setPos({ top, left });
   }, [props.anchor]);
 
+  useOutsideClose(ref, true, props.onClose, [props.anchor]);
   useEffect(() => {
-    const close = (e: Event) => {
-      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return;
-      if (e.type === 'pointerdown' && (ref.current?.contains(e.target as Node) || props.anchor.contains(e.target as Node))) return;
-      props.onClose();
-    };
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', close);
+    const close = () => props.onClose();
     window.addEventListener('scroll', close, true);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', close);
-      window.removeEventListener('scroll', close, true);
-    };
+    return () => window.removeEventListener('scroll', close, true);
   }, [props]);
 
   return (

@@ -249,6 +249,12 @@ artifact build, Pages workflow, version = commit count).
   (`lineageCasting`, `featAbility.lineage`); lineage spells carry `Spell.ability` and the spell card shows "Cast with".
   Settings › Credits (Omer said yes via the project chat): the exact SRD 5.1 and SRD 5.2.1 attribution statements
   (`SRD_ATTRIBUTION`), "compatible with fifth edition" note, 5e-database MIT notice (`DATABASE_LICENSE`).
+- v1.90: every pop-up closes on an outside tap without pressing what's underneath (Omer). `src/ui/outside.tsx`:
+  `scrimClose` (full-screen scrims/overlays close on a click on the scrim itself instead of pointerdown) and
+  `useOutsideClose`/`Floating` (menus and bubbles: outside pointerdown closes, the following click is swallowed) used by
+  Popover, tome/list ⋯ menus, the Level up ⋯ menu and the page-turner Contents. Item/spell edit forms still close only
+  with their buttons (so typing isn't lost). Mockups for showing a second spellcasting ability (elf lineage) in
+  `ui-redesign/fantasy/spell-ability/` (A one line, B two blocks), waiting for Omer's pick.
 
 ## Backlog / ideas raised
 

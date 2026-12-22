@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { COIN_ORDER, coinsText, CP_VALUE, exchange, gpText, pay, receive, tidy, valueCp, type Coins } from '../lib/coins';
 import type { CoinUnit } from '../lib/types';
 import { NumInput } from './fields';
+import { scrimClose } from './outside';
 
 const EMPTY: Coins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
 
@@ -16,7 +17,7 @@ function useEscape(onClose: () => void) {
 function Sheet(props: { title: string; label: string; onClose: () => void; children: React.ReactNode }) {
   useEscape(props.onClose);
   return (
-    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) props.onClose(); }}>
+    <div className="scrim" {...scrimClose(props.onClose)}>
       <div className="pad money-sheet" role="dialog" aria-modal="true" aria-label={props.label}>
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">{props.title}</h3><button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button></div>

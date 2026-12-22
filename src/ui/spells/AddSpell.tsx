@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { classIds, findSpells, hasSpell, LEVEL_LABEL, spellLine } from '../../lib/spells';
 import { SRD } from '../../lib/srd';
 import type { Character } from '../../lib/types';
+import { scrimClose } from '../outside';
 
 /** Bottom sheet: search the rules spells and add one, or start a custom spell. */
 export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => void; onCustom: () => void; onClose: () => void }) {
@@ -22,7 +23,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
   }, [onClose]);
 
   return (
-    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add spell">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">Add spell</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>

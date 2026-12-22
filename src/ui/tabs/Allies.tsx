@@ -12,6 +12,7 @@ import { Area, NumInput, TextInput } from '../fields';
 import { Icon } from '../icons';
 import { Cropper, PickImage } from '../Portrait';
 import type { Edit, TabProps } from '../types';
+import { scrimClose } from '../outside';
 
 type FEdit = (fn: (f: Follower) => void) => void;
 
@@ -313,7 +314,7 @@ function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: E
   }, [onClose]);
 
   return (
-    <div className="scrim" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add follower">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">Add follower</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>

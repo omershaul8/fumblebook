@@ -3,6 +3,7 @@ import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
 import { canEquip, modText, useCharges } from '../lib/items';
 import { Check, NumInput, Pips } from './fields';
+import { scrimClose } from './outside';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
 export function ItemCard(props: {
@@ -32,7 +33,7 @@ export function ItemCard(props: {
   const ruleText = (name: string) => srd.weaponProperties[name] ?? srd.masteryRules[name.split(' ')[0]] ?? '';
 
   return (
-    <div className="overlay" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <header className="row">
           <h3 className="grow item-title">{item.name}{item.magicBonus ? ` +${item.magicBonus}` : ''}</h3>

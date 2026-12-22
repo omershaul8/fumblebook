@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { TextInput } from './fields';
 import { currentLook } from './appLook';
+import { Floating } from './outside';
 
 /**
  * Pieces used by the Turning Pages look: hand-drawn ink filters, the illuminated name,
@@ -77,14 +78,14 @@ export function PageTurner({ tabs, tab, onPick, extra }: { tabs: { id: string; n
   return (
     <nav className="page-turner" aria-label="Pages">
       {contents && (
-        <div className="contents" role="menu">
+        <Floating className="contents" role="menu" onClose={() => setContents(false)} keep=".folio">
           <b>Contents</b>
           {tabs.map((t, k) => (
             <button key={t.id} type="button" role="menuitem" className={t.id === tab ? 'on' : ''} onClick={() => { setContents(false); onPick(t.id, k < i ? -1 : 1); }}>
               <span>{t.name}</span><i /><em>{roman(k)}</em>
             </button>
           ))}
-        </div>
+        </Floating>
       )}
       <button type="button" className="turn" disabled={!prev} onClick={() => prev && onPick(prev.id, -1)} aria-label={prev ? `Previous page: ${prev.name}` : 'First page'}>☜</button>
       <button type="button" className="folio" onClick={() => setContents((v) => !v)} aria-expanded={contents} aria-label={`Page ${i + 1}: ${tabs[i]?.name}. Tap for contents.`}>— {roman(i)} —</button>

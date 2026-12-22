@@ -4,6 +4,7 @@ import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import { spellLine } from '../../lib/spells';
 import type { Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
+import { scrimClose } from '../outside';
 
 /** Floating card with a spell's text and the player's settings for it. */
 export function SpellCard(props: {
@@ -21,7 +22,7 @@ export function SpellCard(props: {
   const concentrating = c.spellcasting.concentration === s.name;
 
   return (
-    <div className="overlay" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={s.name}>
         <header className="row">
           <h3 className="grow item-title">{s.name}</h3>
