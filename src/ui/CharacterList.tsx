@@ -1,5 +1,5 @@
 import { PortraitImg } from './Portrait';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { newCharacter, newId } from '../lib/character';
 import { avatarTone, hpFraction } from '../lib/hpPad';
 import { classSummary } from '../lib/rules';
@@ -82,7 +82,7 @@ export function CharacterList(props: {
         <li key={c.id} className={`tome tone-${avatarTone(c.id)}${isLatest ? ' latest' : ''}`} style={{ ['--tilt' as string]: `${[-3, 4, -2, 3, -4, 2][i % 6]}deg` }}>
           <button type="button" className="tome-open" onClick={() => onOpen(c.id)} aria-label={`Open ${c.name || 'Unnamed'}`}>
             <span className="tome-crest">{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
-            <span className="tome-name" style={{ fontSize: tomeNameSize(c.name || 'Unnamed') }}>{c.name || 'Unnamed'}</span>
+            <span className="tome-name" style={{ '--nfs': tomeNameSize(c.name || 'Unnamed') } as CSSProperties}>{c.name || 'Unnamed'}</span>
             <span className="tome-sub">{[c.species, classSummary(c).replace(/ (\d)/g, '\u00a0$1')].filter(Boolean).join(' · ')}</span>
             {isLatest && <span className="tome-ribbon" aria-hidden />}
           </button>
@@ -146,9 +146,10 @@ export function CharacterList(props: {
 }
 
 /** Shrink a tome title so its longest word fits on one line. */
-function tomeNameSize(name: string): string {
+/** Name size in px for a full-size tome (CSS shrinks it with the tome). */
+function tomeNameSize(name: string): number {
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length));
-  return longest > 13 ? '17px' : longest > 11 ? '19px' : longest > 9 ? '21px' : '24px';
+  return longest > 13 ? 17 : longest > 11 ? 19 : longest > 9 ? 21 : 24;
 }
 
 /** Most recent of opening or changing a character, for "Last opened" and the order of the tomes. */

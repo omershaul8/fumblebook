@@ -238,6 +238,8 @@ artifact build, Pages workflow, version = commit count).
   list over it); `open` now updates the latest list with a functional state update.
 - v1.87: the creator's "i" info opens as a centred pop-up card (`InfoPop` in `create/parts.tsx`, portalled to body over
   a dim scrim); tapping outside, Escape or × closes it without pressing what's underneath.
+- v1.88: Turning Pages table: up to three characters plus the blank tome and the blank-sheet button fit one screen with
+  no scrolling; tome width is capped by screen height (`--tome-w`) and the lettering/crest shrink with it (container units).
 
 ## Backlog / ideas raised
 

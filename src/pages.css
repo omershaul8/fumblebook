@@ -638,3 +638,20 @@
 :root[data-look='pages'] .info-pop { background: var(--parchment); border: 1px solid rgb(var(--accent-rgb) / .45); border-radius: 6px; box-shadow: 0 18px 40px rgb(30 15 5 / .6); color: var(--ink); }
 :root[data-look='pages'] .info-pop h3 { font: 400 21px var(--round); color: var(--accent); }
 :root[data-look='pages'] .info-body { font: 17px/1.45 var(--text); }
+
+/* v1.88: up to three characters plus the blank tome fit one screen: tome width is capped by the screen height
+   (two rows of 3:4 tomes + title, hint and the blank-sheet button). */
+:root[data-look='pages'] .tomes {
+  --tome-w: min(calc((100% - 18px) / 2), calc((var(--app-h, 100dvh) - 280px) * .375));
+  grid-template-columns: repeat(2, var(--tome-w)); justify-content: center;
+  row-gap: clamp(14px, 3dvh, 26px);
+}
+:root[data-look='pages'] .tomes-page .blank { margin-top: clamp(12px, 3dvh, 26px); }
+/* Lettering and crest shrink with the tome (full size at 150 px wide). */
+:root[data-look='pages'] .tome { container-type: inline-size; }
+:root[data-look='pages'] .tome-name { font-size: min(calc(var(--nfs, 24) * 1px), calc(var(--nfs, 24) * .6667cqw)); }
+:root[data-look='pages'] .tome-sub { font-size: min(15.5px, 10.3cqw); }
+:root[data-look='pages'] .tome:not(.blank-tome) .tome-open { padding: min(30px, 20cqw) min(18px, 12cqw) min(22px, 14cqw) min(30px, 20cqw); gap: min(6px, 4cqw); }
+:root[data-look='pages'] .tome:not(.blank-tome) .tome-crest { width: min(58px, 38cqw); height: min(58px, 38cqw); font-size: min(34px, 22cqw); }
+:root[data-look='pages'] .tome-blank-text { font-size: min(20px, 13.3cqw); }
+:root[data-look='pages'] .tome-begin { font-size: min(15px, 10cqw); margin-top: min(12px, 8cqw); }
