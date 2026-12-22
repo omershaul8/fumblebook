@@ -198,6 +198,8 @@ artifact build, Pages workflow, version = commit count).
   its source (Remove for hand entries), "+ Add one by hand". AC notes field only on blank sheets.
 - v1.71: tapping a This turn word on Android no longer shifts the page up (the focused hidden checkbox scrolled the
   leaf): the leaf uses `overflow: clip` and the hidden checkbox sits inside its label.
+- v1.72: no font swapping (Omer saw the font change): Google Fonts links use `display=block` instead of swap, and the
+  splash stays until `document.fonts.ready` (up to ~4.7 s), so pages never show in Georgia first.
 
 ## Backlog / ideas raised
 
