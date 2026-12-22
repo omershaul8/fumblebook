@@ -864,3 +864,7 @@ html, body { touch-action: pan-x pan-y; }
 .credits a { color: var(--accent); }
 .credits pre.license { white-space: pre-wrap; font-size: 11px; line-height: 1.4; margin: 6px 0 0; overflow-wrap: anywhere; font-family: inherit; opacity: .85; }
 .credits summary { cursor: pointer; font-size: 13px; }
+
+/* v1.91: a second spellcasting ability (lineage spells) gets its own block and a tag in the list */
+.cast-src { margin: 8px 0 2px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.tag.ab-tag { color: var(--accent); border-color: var(--accent); }

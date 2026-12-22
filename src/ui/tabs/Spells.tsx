@@ -33,6 +33,11 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const hasSlots = sc.slots.some((x) => x.max > 0) || sc.pact.max > 0;
   const hasCasting = !!sc.ability || hasSlots;
   const levels = [...new Set(c.spells.map((s) => s.level))].sort((a, b) => a - b);
+  // Spells cast with another ability (2024 lineage spells): each gets its own block (Omer chose B, ui-redesign/fantasy/spell-ability/).
+  const otherAbilities = [...new Set(c.spells.map((s) => s.ability).filter((a): a is Ability => !!a && a !== sc.ability))];
+  const abName = (a: Ability) => ABILITIES.find((x) => x.id === a)?.name ?? a;
+  const classLabel = c.classes.map((k) => k.name).filter(Boolean).join(' / ') || 'Class';
+  const otherLabel = `${c.species || 'Species'} spells`;
   return (
     <>
       {(conc || switchTo) && (
@@ -59,6 +64,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
       )}
       {(!locked || hasCasting) && (
       <Section title="Spellcasting">
+        {otherAbilities.length > 0 && <p className="cast-src">{classLabel} spells</p>}
         <div className="row wrap">
           {locked ? (
             <div className="field"><span>Ability</span><b className="locked-val">{ABILITIES.find((a) => a.id === sc.ability)?.name ?? '–'}</b></div>
@@ -75,6 +81,19 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
             ? <div className="stat"><span>Attack</span><b>–</b></div>
             : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
         </div>
+        {otherAbilities.map((a) => {
+          const atk2 = spellAttack(c, a) ?? 0;
+          return (
+            <div key={a}>
+              <p className="cast-src">{otherLabel}</p>
+              <div className="row wrap">
+                <div className="field"><span>Ability</span><b className="locked-val">{abName(a)}</b></div>
+                <div className="stat"><span>Save DC</span><b>{spellSaveDC(c, a)}</b></div>
+                <RollButton className="stat" label={`Roll spell attack with ${abName(a)}`} onTap={() => roll({ kind: 'attack', label: `Spell attack (${abName(a)})`, bonus: atk2 })}><span>Attack</span><b>{signed(atk2)}</b></RollButton>
+              </div>
+            </div>
+          );
+        })}
       </Section>
       )}
 
@@ -126,12 +145,13 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                   <button type="button" className={conc === s.name ? 'tag conc-tag on' : 'tag conc-tag'} aria-pressed={conc === s.name}
                     title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>{conc === s.name ? 'C ◉' : 'C'}</button>
                 )}
+                {s.ability && s.ability !== sc.ability && <span className="tag ab-tag" title={`Cast with ${abName(s.ability)}`}>{s.ability.toUpperCase()}</span>}
                 {s.ritual && <span className="tag" title="Ritual">R</span>}
               </div>
             ))}
           </div>
         ))}
-        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell. R = ritual.</p>
+        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell. R = ritual.{otherAbilities.map((a) => ` ${a.toUpperCase()} = cast with ${abName(a)}.`).join('')}</p>
       </Section>
       {open && (
         <SpellCard

@@ -254,7 +254,10 @@ artifact build, Pages workflow, version = commit count).
   `useOutsideClose`/`Floating` (menus and bubbles: outside pointerdown closes, the following click is swallowed) used by
   Popover, tome/list ⋯ menus, the Level up ⋯ menu and the page-turner Contents. Item/spell edit forms still close only
   with their buttons (so typing isn't lost). Mockups for showing a second spellcasting ability (elf lineage) in
-  `ui-redesign/fantasy/spell-ability/` (A one line, B two blocks), waiting for Omer's pick.
+  `ui-redesign/fantasy/spell-ability/` (A one line, B two blocks).
+- v1.91: Omer chose B: when spells use another ability (`Spell.ability`, lineage spells), the Spells page shows one
+  block per source ("Warlock spells" / "Elf spells", each with Ability, Save DC, rollable Attack) and those spells get a
+  red "INT"-style tag in the list.
 
 ## Backlog / ideas raised
 
