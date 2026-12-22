@@ -626,3 +626,12 @@
 /* v1.84: item card notes are ruled lines on the card, like Notes */
 :root[data-look='pages'] .item-card label.area textarea { border: 0; border-radius: 0; padding: 0 2px; resize: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .2) 27px 28px); font: 17px/28px var(--text); min-height: 84px; }
 :root[data-look='pages'] .item-card label.area textarea:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .35) 27px 28px); }
+/* v1.85: radio choices are an inked circle with a red ink dot (no native radio, no focus underline) */
+:root[data-look='pages'] input[type='radio'] {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 20px; height: 20px; margin: 0 8px 0 0; padding: 0;
+  border: 1.6px solid rgb(var(--line-rgb) / .7); border-radius: 52% 48% 50% 50% / 48% 53% 47% 52%; background: transparent; box-shadow: none !important; vertical-align: middle; cursor: pointer;
+}
+:root[data-look='pages'] input[type='radio']:checked { border-color: #9b1f12; }
+:root[data-look='pages'] input[type='radio']:checked::after { content: ''; position: absolute; inset: 3px; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; background: radial-gradient(circle at 40% 35%, #c0392b, #8e1a0e 70%); }
+:root[data-look='pages'] input[type='radio']:focus, :root[data-look='pages'] input[type='radio']:focus-visible { outline: none; background: transparent; }
+:root[data-look='pages'] input[type='radio']:focus-visible { box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .25) !important; }

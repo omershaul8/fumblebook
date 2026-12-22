@@ -232,6 +232,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.84: Level up header on one line ("Level up  Name · 1 → 2", name shrinks) with a full progress bar in Turning Pages
   and the current step scrolled into view; opening a sheet records `Character.openedAt`, and the table's "Last opened",
   ribbon and order use `lastSeen` (latest of opened/changed); item card notes are ruled lines in Turning Pages.
+- v1.85: Turning Pages radio choices (creator equipment etc.) are inked circles with a red ink dot; no native radio and
+  no focus underline under them (Omer's screenshot).
 
 ## Backlog / ideas raised
 
