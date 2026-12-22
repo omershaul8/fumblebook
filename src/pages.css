@@ -211,12 +211,12 @@
 
 /* Status: underlined words */
 :root[data-look='pages'] .status { gap: 4px 14px; margin-top: 8px; align-items: baseline; }
-:root[data-look='pages'] .chip { border: 0; border-radius: 0; padding: 2px 0; font: 400 17px var(--text); color: var(--muted); background: transparent; }
+:root[data-look='pages'] .chip { border: 0; border-radius: 0; padding: 2px 0; font: italic 400 17px var(--text); color: var(--muted); background: transparent; }
 @media (hover: hover) { :root[data-look='pages'] .chip:hover:not(:disabled) { background: transparent; color: var(--ink); } }
 :root[data-look='pages'] .chip:hover { background: transparent; }
 :root[data-look='pages'] .chip.on,
 :root[data-look='pages'] .chip.gold.on,
-:root[data-look='pages'] .chip.cond { color: var(--accent); background: transparent; font-style: normal; }
+:root[data-look='pages'] .chip.cond { color: var(--accent); background: transparent; font-style: italic; }
 :root[data-look='pages'] .chip.exh button { color: var(--accent); }
 :root[data-look='pages'] .chip.exh.on { color: var(--con); background: transparent; }
 :root[data-look='pages'] .lv-btn,

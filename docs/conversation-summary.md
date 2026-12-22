@@ -202,6 +202,7 @@ artifact build, Pages workflow, version = commit count).
   splash stays until `document.fonts.ready` (up to ~4.7 s), so pages never show in Georgia first.
 - v1.73: word chips (conditions etc.) keep one upright style: unchosen = faded ink, chosen = red; no italic/upright flip and
   no sticky hover colour on touch (Omer's screenshot).
+- v1.74: chips are all italic (Omer prefers italic), chosen ones still only turn red.
 
 ## Backlog / ideas raised
 
