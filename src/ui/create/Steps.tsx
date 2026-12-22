@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   abilityBonuses, abilityName, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
-  proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, LINEAGE_ABILITIES, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
+  castsAtFirst, proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, LINEAGE_ABILITIES, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
   subraceOf, type Draft,
 } from '../../lib/creation';
 import { ABILITIES, modifier, signed } from '../../lib/rules';
@@ -73,7 +73,8 @@ export function ClassStep({ d, set }: StepProps) {
             <dt>Weapons</dt><dd>{cls.weapons.join(', ')}</dd>
             {cls.tools.length > 0 && <><dt>Tools</dt><dd>{cls.tools.join(', ')}</dd></>}
             <dt>Skills</dt><dd>Choose {cls.skillChoice.choose} from {cls.skillChoice.from.length === 18 ? 'any skill' : cls.skillChoice.from.map(skillName).join(', ')}</dd>
-            {cls.spellcasting && <><dt>Spellcasting</dt><dd>{abilityName(cls.spellcasting.ability)}{cls.spellcasting.cantrips ? ` · ${cls.spellcasting.cantrips} cantrips` : ''} · {cls.spellcasting.slots1} {cls.spellcasting.pact ? 'pact slot' : 'level 1 slots'}</dd></>}
+            {cls.spellcasting && !castsAtFirst(cls) && <><dt>Spellcasting</dt><dd>{abilityName(cls.spellcasting.ability)} · from level 2</dd></>}
+            {cls.spellcasting && castsAtFirst(cls) && <><dt>Spellcasting</dt><dd>{abilityName(cls.spellcasting.ability)}{cls.spellcasting.cantrips ? ` · ${cls.spellcasting.cantrips} cantrips` : ''} · {cls.spellcasting.slots1} {cls.spellcasting.pact ? 'pact slot' : 'level 1 slots'}</dd></>}
             {cls.subclass && <><dt>Subclass</dt><dd>{cls.subclass.name} (the one in the free rules)</dd></>}
           </dl>
           <h4>Level 1 features</h4>
@@ -214,7 +215,7 @@ export function AbilitiesStep({ d, set }: StepProps) {
         {d.method === 'standard' && `Give each of ${STANDARD_ARRAY.join(', ')} to one ability.`}
         {d.method === 'pointbuy' && <>Spend up to {POINT_BUY_BUDGET} points; scores go from 8 to 15. <b className={spent > POINT_BUY_BUDGET ? 'warn' : ''}>{POINT_BUY_BUDGET - spent} left.</b></>}
         {d.method === 'manual' && 'Roll 4d6 and drop the lowest die, six times, then type each total into an ability.'}
-        {cls && ` ${cls.name}s usually put their best score in ${cls.spellcasting ? abilityName(cls.spellcasting.ability) : cls.saves.map(abilityName).join(' or ')}.`}
+        {cls && ` ${cls.name}s usually put their best score in ${cls.spellcasting && castsAtFirst(cls) ? abilityName(cls.spellcasting.ability) : cls.saves.map(abilityName).join(' or ')}.`}
       </p>
       <table className="scores">
         <thead><tr><th>Ability</th><th>Base</th><th>Bonus</th><th>Score</th><th>Mod</th></tr></thead>

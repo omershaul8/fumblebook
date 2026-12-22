@@ -160,7 +160,8 @@ function build(ed) {
         ...(c.starting_equipment?.length ? [fixedGroup(c.starting_equipment)] : []),
         ...(c.starting_equipment_options ?? []).map(group),
       ],
-      spellcasting: sc && (sc.cantrips_known || sc.spell_slots_level_1) ? {
+      // 2014 paladins and rangers start casting at level 2: kept here with no level 1 slots, so Level up knows their ability.
+      spellcasting: sc && c.spellcasting ? {
         ability: c.spellcasting?.spellcasting_ability?.index ?? null,
         cantrips: sc.cantrips_known ?? 0,
         // null = "ability modifier + level" (2014 prepared casters)
@@ -317,7 +318,7 @@ function build(ed) {
     if (!cs) return {};
     const pick = (k) => (typeof cs[k] === 'number' ? cs[k] : undefined);
     return Object.fromEntries(Object.entries({
-      Rage: pick('rage_count'), Ki: pick('ki_points'), 'Monk\u2019s Focus': pick('focus_points'), 'Font of Magic': pick('sorcery_points'),
+      Rage: pick('rage_count'), Ki: pick('ki_points'), "Monk's Focus": pick('focus_points'), 'Font of Magic': pick('sorcery_points'),
       'Channel Divinity': pick('channel_divinity_charges'), 'Action Surge': pick('action_surges'), Indomitable: pick('indomitable_uses'),
       'Second Wind': pick('second_wind_uses'), 'Wild Shape': pick('wild_shape_uses'),
     }).filter(([, v]) => v !== undefined));

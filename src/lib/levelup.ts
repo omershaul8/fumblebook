@@ -494,9 +494,13 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
 
 /** Uses a feature gets back on a rest; the level table sets how many uses. */
 const USE_RECHARGE: Record<string, Feature['recharge']> = {
-  Rage: 'long', Ki: 'short', 'Monk’s Focus': 'short', 'Font of Magic': 'long', 'Channel Divinity': 'short',
+  Rage: 'long', Ki: 'short', "Monk's Focus": 'short', 'Font of Magic': 'long', 'Channel Divinity': 'short',
   'Action Surge': 'short', Indomitable: 'long', 'Second Wind': 'short', 'Wild Shape': 'short',
 };
+
+/** The feature a use count from the level table belongs to. */
+const usesFeature = (features: Feature[], name: string): Feature | undefined =>
+  features.find((x) => baseName(x.name) === name || x.name.startsWith(`${name}:`));
 
 const baseName = (name: string) => name.replace(/\s*\((\d+|\d+ uses?|\d+\/rest)\)$/i, '').trim();
 
@@ -605,7 +609,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   // Uses from the level table (Rage, Ki, Channel Divinity…).
   for (const [name, uses] of Object.entries(levelRow(cls, level)?.uses ?? {})) {
     if (uses <= 0) continue;
-    const f = features.find((x) => baseName(x.name) === name || x.name.startsWith(`${name}:`));
+    const f = usesFeature(features, name);
     if (f) { f.usesMax = uses; f.recharge = USE_RECHARGE[name] ?? f.recharge; f.usesUsed = Math.min(f.usesUsed, uses); }
   }
   if (!n.unarmored && level === 1 && cls.id === 'barbarian') n.unarmored = { name: 'Unarmored Defense', base: 10, abilities: ['con'], shieldAllowed: true };
@@ -624,7 +628,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   // Pact of the Chain (2014 pact boon, 2024 invocation) teaches Find Familiar.
   if (d.invocations.includes('Pact of the Chain') || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain');
   if (newMasteries.length) for (const it of n.items) if (it.weapon) n.attacks = syncItemAttack(n, it.id).attacks;
-  if (cls.spellcasting && !n.spellcasting.ability) n.spellcasting.ability = cls.spellcasting.ability;
+  if (cls.spellcasting && !n.spellcasting.ability && (maxSpellLevel(cls, level) > 0 || cls.spellcasting.cantrips > 0)) n.spellcasting.ability = cls.spellcasting.ability;
   const anyCaster = n.classes.some((k) => { const x = classOfEntry(n, k); return !!x?.spellcasting; });
   if (anyCaster) {
     const { slots, pact } = computeSlots(n);
@@ -640,7 +644,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
 export function undoLevelUp(c: Character): Character {
   if (!c.levelUndo) return c;
   const b = structuredClone(c.levelUndo.before);
-  return {
+  return repairLevels({
     ...b,
     name: c.name,
     items: c.items,
@@ -657,7 +661,28 @@ export function undoLevelUp(c: Character): Character {
     hp: { ...b.hp, current: Math.min(c.hp.current, b.hp.max), temp: c.hp.temp },
     levelUndo: null,
     updatedAt: Date.now(),
-  };
+  });
+}
+
+/**
+ * Fill in what Level up left out before v1.100: spell slots and ability of 2014 paladins and rangers, and the
+ * 2024 monk's Focus Points. Spells can't be guessed, so the player adds those on the Spells tab.
+ */
+export function repairLevels(c: Character): Character {
+  if (!c.locked) return c;
+  let out = c;
+  for (const k of c.classes) {
+    const cls = classOfEntry(c, k);
+    if (!cls) continue;
+    if (c.edition === '2014' && HALF.includes(cls.id) && maxSpellLevel(cls, k.level) > 0 && c.spellcasting.slots.every((s) => s.max === 0)) {
+      out = { ...out, spellcasting: { ...out.spellcasting, ability: out.spellcasting.ability || cls.spellcasting!.ability, slots: computeSlots(c).slots.map((max) => ({ max, used: 0 })) } };
+    }
+    const focus = c.edition === '2024' && cls.id === 'monk' ? levelRow(cls, k.level)?.uses["Monk's Focus"] ?? 0 : 0;
+    if (focus > 0) {
+      out = { ...out, features: out.features.map((f) => (f.name === "Monk's Focus" && f.usesMax === 0 ? { ...f, usesMax: focus, recharge: 'short' } : f)) };
+    }
+  }
+  return out;
 }
 
 // ---------- review ----------

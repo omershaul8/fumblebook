@@ -293,6 +293,10 @@ artifact build, Pages workflow, version = commit count).
 - v1.98: the real cause (Omer's screenshot): on phones the last tapped button stays ":hover", and the button hover tint
   outranked `.pip.on`, so a tapped pip looked empty until you tapped elsewhere. Hover tints now only apply under
   `@media (hover: hover)` and never to pips, in both looks.
+- v1.100: Level up bug fixes (found while checking the custom data format): 2014 paladins and rangers now have
+  `spellcasting` in the data (`slots1: 0`, `castsAtFirst`), so from level 2 Level up gives slots, ability and spells;
+  2024 "Monk's Focus" uses are set (apostrophe mismatch). `repairLevels` (on load, backup import, undo) fixes sheets
+  levelled before; missing spells must be added by hand.
 
 ## Backlog / ideas raised
 
@@ -304,4 +308,5 @@ artifact build, Pages workflow, version = commit count).
 - Metamagic gaps: Transmuted Spell's new damage type and Twinned/Heightened targets aren't tracked (just spent);
   2024 Arcane Apotheosis (free option during Innate Sorcery) not handled; blank sheets get points only with a
   "Font of Magic"/"Sorcery Points" feature that has uses.
+- 2024 wizard: the creator asks for 4 prepared spells but not the 6-spell spellbook.
 - Creator gaps: 2014 Fiend expanded spells not asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.

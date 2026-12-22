@@ -1,4 +1,5 @@
 import { normalizeCharacter } from './character';
+import { repairLevels } from './levelup';
 import type { Character } from './types';
 
 const KEY = 'fumblebook.characters.v1';
@@ -25,7 +26,7 @@ export function loadCharacters(): Character[] {
   if (!store) return memory;
   try {
     const raw = store.getItem(KEY);
-    return raw ? (JSON.parse(raw) as unknown[]).map(normalizeCharacter) : [];
+    return raw ? (JSON.parse(raw) as unknown[]).map(normalizeCharacter).map(repairLevels) : [];
   } catch {
     return [];
   }

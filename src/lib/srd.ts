@@ -18,6 +18,7 @@ export interface SrdClass {
   skillChoice: { choose: number; from: string[] };
   toolChoice: { choose: number; desc: string; from: string[] } | null;
   equipment: EquipGroup[];
+  /** `slots1` 0: magic starts at a later level (2014 paladin and ranger, level 2). */
   spellcasting: { ability: Ability; cantrips: number; prepared: number | null; slots1: number; pact: boolean; spellbook: number } | null;
   features: Named[];
   choices: ClassChoice[];

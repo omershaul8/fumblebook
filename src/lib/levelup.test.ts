@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
 import {
-  applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
+  applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, repairLevels, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
   levelSteps, newLevelDraft, subclassChoices, undoLevelUp, levelInvocationOptions, masteryGain, masteryOptions, type LevelDraft,
 } from './levelup';
+import { SRD } from './srd';
 import type { Character, Edition } from './types';
 
 function hero(edition: Edition, cls: string, level: number, over: Partial<Character> = {}): Character {
@@ -28,6 +29,60 @@ describe('class step', () => {
     // A wizard with INT 12 can't leave the class.
     const weak = hero('2024', 'wizard', 3, { abilities: { ...c.abilities, int: 12 } });
     expect(classOptions(weak).find((o) => o.cls.id === 'fighter')?.ok).toBe(false);
+  });
+});
+
+describe('2014 paladin and ranger magic from level 2', () => {
+  const at = (cls: string, level: number) => hero('2014', cls, level, { abilities: { str: 14, dex: 14, con: 14, int: 8, wis: 14, cha: 16 } });
+  it('gives slots, the casting ability and spells to pick', () => {
+    const pal = at('paladin', 1);
+    const g = levelSpellGroups(pal, draft(pal));
+    expect(g).toHaveLength(1);
+    expect(g[0].count).toBe(4); // CHA +3 and half of level 2
+    expect(g[0].options).toContain('bless');
+    const next = applyLevelUp(pal, draft(pal, { spells: { spells: ['bless', 'command', 'heroism', 'cure-wounds'] } }));
+    expect(next.spellcasting.ability).toBe('cha');
+    expect(next.spellcasting.slots[0].max).toBe(2);
+    expect(next.spells.map((s) => s.srdId)).toContain('bless');
+    const ran = at('ranger', 1);
+    expect(levelSpellGroups(ran, draft(ran))[0]).toMatchObject({ count: 2, label: 'New spells known' });
+    expect(applyLevelUp(ran, draft(ran)).spellcasting).toMatchObject({ ability: 'wis', slots: expect.arrayContaining([{ max: 2, used: 0 }]) });
+    const five = applyLevelUp(at('paladin', 4), draft(at('paladin', 4)));
+    expect(five.spellcasting.slots.map((s) => s.max).slice(0, 3)).toEqual([4, 2, 0]);
+  });
+  it('a multiclass level 1 paladin has no magic yet', () => {
+    const c = at('fighter', 3);
+    const n = applyLevelUp(c, draft(c, { classId: 'paladin' }));
+    expect(n.spellcasting.ability).toBe('');
+    expect(n.spellcasting.slots.every((s) => s.max === 0)).toBe(true);
+  });
+  it('repairs a sheet levelled before the fix and leaves others alone', () => {
+    const r = repairLevels(at('paladin', 5));
+    expect(r.spellcasting.ability).toBe('cha');
+    expect(r.spellcasting.slots.map((s) => s.max).slice(0, 3)).toEqual([4, 2, 0]);
+    const used = { ...r, spellcasting: { ...r.spellcasting, slots: r.spellcasting.slots.map((s, i) => (i ? s : { ...s, used: 3 })) } };
+    expect(repairLevels(used)).toBe(used);
+    const blank = { ...at('paladin', 5), locked: false };
+    expect(repairLevels(blank)).toBe(blank);
+  });
+});
+
+describe("2024 monk's Focus Points", () => {
+  it('match the monk level, come back on a short rest and are repaired on old sheets', () => {
+    let c = hero('2024', 'monk', 1);
+    c = applyLevelUp(c, draft(c));
+    c = applyLevelUp(c, draft(c));
+    const focus = c.features.find((f) => f.name === "Monk's Focus")!;
+    expect(focus).toMatchObject({ usesMax: 3, recharge: 'short' });
+    const old = { ...c, features: c.features.map((f) => (f === focus ? { ...f, usesMax: 0, recharge: 'long' as const } : f)) };
+    expect(repairLevels(old).features.find((f) => f.name === "Monk's Focus")).toMatchObject({ usesMax: 3, recharge: 'short' });
+  });
+  it('every use count in the level tables has its feature', () => {
+    for (const ed of ['2014', '2024'] as const) for (const cls of SRD[ed].classes) {
+      const names = new Set(cls.levels.flatMap((l) => Object.entries(l.uses).filter(([, n]) => n > 0).map(([n]) => n)));
+      const feats = cls.levels.flatMap((l) => l.features.map((f) => f.name));
+      for (const n of names) expect(feats.some((f) => f === n || f.startsWith(`${n} (`) || f.startsWith(`${n}:`)), `${ed} ${cls.id} ${n}`).toBe(true);
+    }
   });
 });
 

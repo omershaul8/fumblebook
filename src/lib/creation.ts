@@ -60,6 +60,8 @@ export function newDraft(edition: Edition = '2024'): Draft {
 
 export const srdFor = (d: Draft): Srd => SRD[d.edition];
 export const classOf = (d: Draft): SrdClass | null => srdFor(d).classes.find((c) => c.id === d.classId) ?? null;
+/** Does the class cast spells at level 1? 2014 paladins and rangers start at level 2. */
+export const castsAtFirst = (cls: SrdClass | null): boolean => !!cls?.spellcasting && (cls.spellcasting.slots1 > 0 || cls.spellcasting.cantrips > 0);
 export const speciesOf = (d: Draft): SrdSpecies | null => srdFor(d).species.find((s) => s.id === d.speciesId) ?? null;
 export const subraceOf = (d: Draft): SrdSubrace | null => speciesOf(d)?.subraces.find((s) => s.id === d.subraceId) ?? null;
 export const backgroundOf = (d: Draft) => srdFor(d).backgrounds.find((b) => b.id === d.backgroundId) ?? null;
@@ -637,7 +639,7 @@ export function buildCharacter(d: Draft): Character {
   }
   if (d.classChoices.invocation?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain', classAbility);
   c.spells = spells;
-  if (cls.spellcasting) {
+  if (cls.spellcasting && castsAtFirst(cls)) {
     c.spellcasting.ability = cls.spellcasting.ability;
     if (cls.spellcasting.pact) c.spellcasting.pact = { level: 1, max: cls.spellcasting.slots1, used: 0 };
     else c.spellcasting.slots[0] = { max: cls.spellcasting.slots1, used: 0 };

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { parseSaveFile, toSaveFile } from '../lib/character';
 import { APP_LOOKS, useAppLook } from './appLook';
 import { Die, useDiceLook } from './dice/Dice';
+import { repairLevels } from '../lib/levelup';
 import { storageAvailable } from '../lib/storage';
 import type { Character } from '../lib/types';
 import { DATABASE_LICENSE, SRD_ATTRIBUTION } from '../lib/srd';
@@ -22,7 +23,7 @@ export function Settings(props: {
 
   const doImport = (text: string) => {
     try {
-      const incoming = parseSaveFile(text);
+      const incoming = parseSaveFile(text).map(repairLevels);
       const byId = new Map(characters.map((c) => [c.id, c]));
       for (const c of incoming) byId.set(c.id, c);
       onSave([...byId.values()]);
