@@ -70,7 +70,12 @@ export function App() {
     saveCharacters(list);
   };
   const open = (id: string) => {
-    save(characters.map((x) => (x.id === id ? { ...x, openedAt: Date.now() } : x)));
+    // Work on the latest list: a character just made (creator or blank sheet) is saved right before this runs.
+    setCharacters((list) => {
+      const next = list.map((x) => (x.id === id ? { ...x, openedAt: Date.now() } : x));
+      saveCharacters(next);
+      return next;
+    });
     setPrefs((p) => ({ ...p, openId: id }));
     go('sheet');
   };

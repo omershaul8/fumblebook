@@ -234,6 +234,8 @@ artifact build, Pages workflow, version = commit count).
   ribbon and order use `lastSeen` (latest of opened/changed); item card notes are ruled lines in Turning Pages.
 - v1.85: Turning Pages radio choices (creator equipment etc.) are inked circles with a red ink dot; no native radio and
   no focus underline under them (Omer's screenshot).
+- v1.86: fix (Omer): finishing the creator or a blank sheet dropped the new character (v1.84's `open` saved a stale
+  list over it); `open` now updates the latest list with a functional state update.
 
 ## Backlog / ideas raised
 
