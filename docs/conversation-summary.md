@@ -236,6 +236,8 @@ artifact build, Pages workflow, version = commit count).
   no focus underline under them (Omer's screenshot).
 - v1.86: fix (Omer): finishing the creator or a blank sheet dropped the new character (v1.84's `open` saved a stale
   list over it); `open` now updates the latest list with a functional state update.
+- v1.87: the creator's "i" info opens as a centred pop-up card (`InfoPop` in `create/parts.tsx`, portalled to body over
+  a dim scrim); tapping outside, Escape or × closes it without pressing what's underneath.
 
 ## Backlog / ideas raised
 

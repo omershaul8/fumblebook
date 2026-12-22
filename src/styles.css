@@ -850,3 +850,11 @@ html, body { touch-action: pan-x pan-y; }
 /* v1.84: Level up title stays on one line; the name shrinks with an ellipsis */
 .lv-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; }
 .lv-title small { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 14px; }
+
+/* v1.87: creator "i" info opens as a centred pop-up */
+.scrim.info-scrim { align-items: center; padding: 20px; z-index: 60; }
+.info-pop { width: min(420px, 100%); max-height: 75vh; overflow-y: auto; background: var(--card-2); border: 1px solid var(--line-strong); border-radius: 18px; padding: 12px 16px 16px; box-shadow: 0 16px 40px rgb(0 0 0 / .55); animation: pop-in .16s ease-out; }
+.info-pop h3 { margin: 0; }
+.info-body { font-size: 15px; }
+@keyframes pop-in { from { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .info-pop { animation: none; } }

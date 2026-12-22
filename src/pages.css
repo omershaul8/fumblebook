@@ -635,3 +635,6 @@
 :root[data-look='pages'] input[type='radio']:checked::after { content: ''; position: absolute; inset: 3px; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; background: radial-gradient(circle at 40% 35%, #c0392b, #8e1a0e 70%); }
 :root[data-look='pages'] input[type='radio']:focus, :root[data-look='pages'] input[type='radio']:focus-visible { outline: none; background: transparent; }
 :root[data-look='pages'] input[type='radio']:focus-visible { box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .25) !important; }
+:root[data-look='pages'] .info-pop { background: var(--parchment); border: 1px solid rgb(var(--accent-rgb) / .45); border-radius: 6px; box-shadow: 0 18px 40px rgb(30 15 5 / .6); color: var(--ink); }
+:root[data-look='pages'] .info-pop h3 { font: 400 21px var(--round); color: var(--accent); }
+:root[data-look='pages'] .info-body { font: 17px/1.45 var(--text); }

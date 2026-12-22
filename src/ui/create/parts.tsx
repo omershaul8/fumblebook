@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 /** Pick one card from a list; the chosen card shows its details underneath. */
 export function CardChoice<T extends { id: string; name: string }>(props: {
@@ -58,7 +59,7 @@ export function ChipPick(props: {
           );
         })}
       </div>
-      {open && props.detail && <div className="detail">{props.detail(open)}</div>}
+      {open && props.detail && <InfoPop title={props.name ? props.name(open) : open} onClose={() => setOpen(null)}>{props.detail(open)}</InfoPop>}
     </div>
   );
 }
@@ -73,5 +74,24 @@ export function Rule(props: { name: string; desc: string }) {
         <p className="rule-text">{props.desc}</p>
       </details>
     </li>
+  );
+}
+
+/** A centred pop-up card over a dimmed page. Tapping outside (or Escape, or ×) closes it without touching what's under it. */
+export function InfoPop({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onClose]);
+  const outside = (e: React.SyntheticEvent) => { if (e.target === e.currentTarget) { e.preventDefault(); e.stopPropagation(); onClose(); } };
+  return createPortal(
+    <div className="scrim info-scrim" onClick={outside}>
+      <div className="info-pop" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="row"><h3 className="grow">{title}</h3><button type="button" className="mini" aria-label="Close" onClick={onClose}>×</button></div>
+        <div className="info-body">{children}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }
