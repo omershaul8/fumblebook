@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { buildCharacter, cleanDraft, stepIssues, stepName, steps, type Draft, type StepId } from '../../lib/creation';
-import { ABILITIES, attackDamage, attackToHit, initiative, modifier, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
+import { ABILITIES, acBreakdown, attackDamage, attackToHit, initiative, modifier, saveBonus, signed, SKILLS, skillBonus } from '../../lib/rules';
 import { SRD_CREDIT } from '../../lib/srd';
 import type { Character } from '../../lib/types';
 import { AbilitiesStep, BackgroundStep, BasicsStep, ClassStep, EquipmentStep, ProficienciesStep, SpeciesStep, SpellsStep, type StepProps } from './Steps';
@@ -92,7 +92,7 @@ function Review({ d }: { d: Draft }) {
           <div className="stat"><span>Init</span><b>{signed(initiative(c))}</b></div>
           <div className="stat"><span>Speed</span><b>{c.speed}</b></div>
         </div>
-        <p className="hint">AC: {c.defenses.acNotes}{c.defenses.resistances ? ` · Resistant to ${c.defenses.resistances}` : ''}</p>
+        <p className="hint">AC: {acBreakdown(c).parts.map((x) => `${x.label} ${x.value}`).join(', ')}{c.defenses.resistances ? ` · Resistant to ${c.defenses.resistances}` : ''}</p>
         <div className="abilities">
           {ABILITIES.map((a) => (
             <div key={a.id} className="ability">

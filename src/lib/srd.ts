@@ -3,19 +3,42 @@
 import srd2014 from '../data/srd-2014.json';
 import srd2024 from '../data/srd-2024.json';
 import { invocationList, invocationText } from './invocations';
-import type { Ability, Edition } from './types';
+import type { Ability, Edition, Item, ItemModifier, UnarmoredDefense, UsesRule } from './types';
 
-export interface Named { name: string; desc: string }
+/** What a feature from a Library book changes on the sheet, besides its text. */
+export interface FeatureFx {
+  uses?: UsesRule;
+  modifiers?: ItemModifier[];
+  when?: string;
+  hpPerLevel?: number;
+  unarmored?: UnarmoredDefense;
+  spells?: { level: number; id: string }[];
+  grants?: { skills?: string[]; armor?: string[]; weapons?: string[]; tools?: string[]; languages?: string[] };
+}
+export interface Named { name: string; desc: string; fx?: FeatureFx }
+/** Which Library book an element comes from; none for the free rules. */
+export interface FromBook { book?: string; page?: number }
+/** Spells picked from a class list when a feature arrives. `level` 0 = cantrips, else up to the highest castable level. */
+export interface SpellPick { key: string; label: string; count: number; list: string; cantrips: boolean }
 /** `cantripsFrom`: the extra cantrips come from this class's list. `skill`: the skill the option gives. */
 export interface OptionNamed extends Named { profs?: string[]; cantrips?: number; cantripsFrom?: string; skill?: string }
-export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language'; count: number; options?: OptionNamed[];
+export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool'; count: number; options?: OptionNamed[];
   /** Level up only asks for this since v1.102, so older sheets may still have to choose. */
   late?: boolean }
 export interface Pick { label: string; from: string[]; count: number }
 export interface EquipOption { label: string; items: { id: string; name: string; qty: number }[]; gold: number; picks: Pick[] }
 export interface EquipGroup { desc: string; options: EquipOption[] }
 
-export interface SrdClass {
+export interface SrdClass extends FromBook {
+  /** The built-in class whose special rules this one follows (a book's own Warlock still gets invocations). */
+  key?: string;
+  caster?: 'full' | 'half' | 'third' | 'pact';
+  /** Class id whose spells it learns, when not its own. */
+  spellList?: string;
+  /** 2014 classes that prepare by formula: ability modifier + level, or + half level. */
+  preparedBy?: 'level' | 'half';
+  /** Spells added to the spellbook each level. */
+  bookPerLevel?: number;
   id: string; name: string; hitDie: number; saves: Ability[];
   armor: string[]; weapons: string[]; weaponProfIds: string[]; tools: string[];
   skillChoice: { choose: number; from: string[] };
@@ -52,16 +75,24 @@ export interface SrdClassLevel {
   uses: Record<string, number>;
   masteries: number;
   invocations: number;
+  spellPicks?: SpellPick[];
 }
 
-export interface SrdSubclass { id: string; name: string; desc: string; features: (Named & { level: number })[];
+export interface SrdSubclass extends FromBook { id: string; name: string; desc: string; features: (Named & { level: number })[];
   /** Always-prepared spells; `land` ones only while that land is chosen (2024 Circle of the Land). */
   spells: { level: number; id: string; land?: string }[];
   /** The spells are only added to the class's spell list to choose from (2014 warlock patrons), not always prepared. */
   expandedList?: boolean;
   /** Options picked with a feature after level 1. */
-  choices: (ClassChoice & { level: number })[] }
-export interface SrdLevelFeat {
+  choices: (ClassChoice & { level: number })[];
+  fx?: FeatureFx;
+  spellPicks?: (SpellPick & { level: number })[];
+  /** Magic of its own, for a class without it (a third caster). 20 rows. */
+  casting?: { ability: Ability; caster: 'full' | 'half' | 'third' | 'pact'; list: string; preparedBy?: 'level' | 'half'; rows: { slots: number[]; cantrips: number; prepared: number | null }[] } }
+export interface SrdLevelFeat extends FromBook {
+  fx?: FeatureFx;
+  /** Need all of these scores. */
+  scoreAll?: { ability: Ability; min: number }[];
   id: string; name: string; type: string; desc: string; minLevel: number;
   /** Need at least one of these scores. */
   scoreAny: { ability: Ability; min: number }[];
@@ -88,36 +119,40 @@ export interface SpeciesBits {
   spellAbility?: Ability[];
 }
 export interface SrdSubrace extends SpeciesBits { id: string; name: string; bonuses: Partial<Record<Ability, number>>; hpPerLevel: number; damageType?: string | null }
-export interface SrdSpecies extends SpeciesBits {
+export interface SrdSpecies extends SpeciesBits, FromBook {
   id: string; name: string; size: string; speed: number;
   bonuses: Partial<Record<Ability, number>>;
   bonusChoice: { choose: number; amount: number; from: Ability[] } | null;
   languages: string[]; hpPerLevel?: number;
   subraces: SrdSubrace[];
 }
-export interface SrdBackground {
+export interface SrdBackground extends FromBook {
+  skillChoice?: { choose: number; from: string[] } | null;
+  toolChoice?: { choose: number; desc: string; from: string[] } | null;
   id: string; name: string; skills: string[]; tools: string[]; languageChoice: number;
   abilityOptions: Ability[];
   feat: { id: string; name: string; note: string } | null;
   equipment: EquipGroup[];
   feature: Named | null;
 }
-export interface SrdSpell {
+export interface SrdSpell extends FromBook {
   id: string; name: string; level: number; school: string; classes: string[];
   concentration: boolean; ritual: boolean; castingTime: string; range: string; duration: string; components: string; desc: string; higher: string; material: string;
 }
-export interface SrdWeapon { id: string; name: string; category: 'Simple' | 'Martial'; ranged: boolean; damage: string; damageType: string; versatile: string; properties: string[]; range: string; weight: number; mastery: string }
-export interface SrdArmor { id: string; name: string; category: 'Light' | 'Medium' | 'Heavy' | 'Shield'; base: number; dex: boolean; maxDex: number | null; weight: number; strMin: number; stealthDis: boolean }
-export interface SrdGear { id: string; name: string; weight: number; category: string; cost: string; desc: string; contents: { id: string; qty: number }[];
+export interface SrdWeapon extends FromBook { id: string; name: string; category: 'Simple' | 'Martial'; ranged: boolean; damage: string; damageType: string; versatile: string; properties: string[]; range: string; weight: number; mastery: string }
+export interface SrdArmor extends FromBook { id: string; name: string; category: 'Light' | 'Medium' | 'Heavy' | 'Shield'; base: number; dex: boolean; maxDex: number | null; weight: number; strMin: number; stealthDis: boolean }
+export interface SrdGear extends FromBook { id: string; name: string; weight: number; category: string; cost: string; desc: string; contents: { id: string; qty: number }[];
   /** Wrong values from earlier versions, to correct on sheets that still have them. */
-  was?: { weight?: number; cost?: string } }
+  was?: { weight?: number; cost?: string };
+  /** Magic items: rarity, attunement, bonuses, charges… copied onto the bag item. */
+  extra?: Partial<Item> }
 
 export interface Srd {
   edition: Edition;
   classes: SrdClass[];
   species: SrdSpecies[];
   backgrounds: SrdBackground[];
-  feats: { id: string; name: string; type: string; desc: string }[];
+  feats: ({ id: string; name: string; type: string; desc: string; fx?: FeatureFx } & FromBook)[];
   levelFeats: SrdLevelFeat[];
   spells: SrdSpell[];
   weapons: SrdWeapon[];
@@ -130,10 +165,38 @@ export interface Srd {
   masteryRules: Record<string, string>;
 }
 
-export const SRD: Record<Edition, Srd> = {
+/** The free rules alone. */
+export const BASE_SRD: Record<Edition, Srd> = {
   '2014': srd2014 as unknown as Srd,
   '2024': srd2024 as unknown as Srd,
 };
+/** What the app offers: the free rules plus every switched-on Library book (the Library replaces these entries). */
+export const SRD: Record<Edition, Srd> = { ...BASE_SRD };
+
+/** Ids from books are "SOURCE:id"; this is the part after the colon. */
+export const localId = (id: string): string => id.slice(id.lastIndexOf(':') + 1);
+/** The built-in class whose special rules a class follows. */
+export const keyOf = (cls: { id: string; key?: string } | null | undefined): string => cls?.key ?? cls?.id ?? '';
+const FULL = ['bard', 'cleric', 'druid', 'sorcerer', 'wizard'];
+const HALF = ['paladin', 'ranger'];
+export function casterOf(cls: SrdClass): 'full' | 'half' | 'third' | 'pact' | null {
+  if (cls.caster) return cls.caster;
+  if (cls.id.includes(':')) return null;
+  return FULL.includes(cls.id) ? 'full' : HALF.includes(cls.id) ? 'half' : cls.id === 'warlock' ? 'pact' : null;
+}
+/** Class id whose spell list the class learns from. */
+export const spellListOf = (cls: SrdClass): string => cls.spellList ?? cls.id;
+
+/** The class with the magic a subclass brings (Eldritch Knight style); the class itself for everyone else. */
+export function withSubclassMagic(cls: SrdClass, sub: SrdSubclass | null): SrdClass {
+  const m = sub?.casting;
+  if (!m || cls.spellcasting) return cls;
+  return {
+    ...cls, caster: m.caster, spellList: m.list, preparedBy: m.preparedBy,
+    spellcasting: { ability: m.ability, cantrips: m.rows[0].cantrips, prepared: m.rows[0].prepared, slots1: m.rows[0].slots.reduce((a, b) => a + b, 0), pact: m.caster === 'pact', spellbook: 0 },
+    levels: cls.levels.map((l, i) => ({ ...l, ...m.rows[i] })),
+  };
+}
 
 // The 2024 warlock picks one invocation at level 1: offer the real options (those with no prerequisite).
 for (const ch of SRD['2024'].classes.find((x) => x.id === 'warlock')?.choices ?? []) {

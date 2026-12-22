@@ -1,0 +1,403 @@
+{
+  "format": "palimpsest-data",
+  "version": 1,
+  "sources": [{"id": "TIDE", "name": "Tidewrack Coast", "rules": "2024", "publisher": "Example book"}],
+  "classes": [
+    {
+      "id": "tidecaller",
+      "name": "Tidecaller",
+      "source": "TIDE",
+      "page": 4,
+      "hitDie": 8,
+      "primaryAbility": ["wis"],
+      "saves": ["con", "wis"],
+      "skills": {"choose": 2, "from": ["arcana", "insight", "medicine", "nature", "perception", "survival"]},
+      "armor": ["light", "shields"],
+      "weapons": ["simple", "trident"],
+      "tools": {"label": "One kind of tool", "choose": 1, "from": ["Navigator's Tools", "Carpenter's Tools", "Weaver's Tools"]},
+      "equipment": [[{"items": [{"item": "leather-armor"}, {"item": "coral-blade"}, {"item": "explorers-pack"}], "gold": 12}, {"gold": 75}]],
+      "multiclass": {"requires": {"wis": 13}, "gains": ["light"]},
+      "spellcasting": {
+        "ability": "wis",
+        "slots": "full",
+        "cantrips": [2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+        "prepared": [4, 5, 6, 7, 9, 10, 11, 12, 14, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22]
+      },
+      "subclassLevel": 3,
+      "abilityIncreaseLevels": [4, 8, 12, 16],
+      "epicBoonLevel": 19,
+      "features": [
+        {
+          "level": 1,
+          "name": "Pull of the Moon",
+          "text": "As a Bonus Action, you move one willing or unsecured thing within 30 feet up to 10 feet.",
+          "uses": {"max": "wis", "recharge": "long rest"}
+        },
+        {
+          "level": 1,
+          "name": "Sea Chant",
+          "text": "You know chants that sailors pass down. You learn more as you gain levels.",
+          "choose": {"count": {"1": 1, "5": 2, "11": 3}, "options": "chant"}
+        },
+        {"level": 2, "name": "Old Harbors", "text": "You have learned from many ports.", "gives": {"languages": 1, "expertise": 1}},
+        {
+          "level": 5,
+          "name": "Undertow",
+          "text": "When you hit a creature with a spell attack, you can pull it 5 feet toward you.",
+          "uses": {"max": {"5": 2, "11": 3, "17": 4}, "recharge": "short rest"}
+        },
+        {"level": 7, "name": "Salt in the Blood", "text": "Cold water no longer harms you.", "gives": {"resistances": ["cold"]}},
+        {"level": 20, "name": "Spring Tide", "text": "When you roll Initiative and have no uses of Undertow left, you regain them all."}
+      ]
+    }
+  ],
+  "subclasses": [
+    {
+      "id": "wreckers-choir",
+      "name": "Wrecker's Choir",
+      "source": "TIDE",
+      "page": 9,
+      "class": "tidecaller",
+      "summary": "Sing the storm ashore",
+      "spells": [{"level": 3, "spell": "brine-lash"}, {"level": 3, "spell": "fog-cloud"}, {"level": 5, "spell": "sleet-storm"}],
+      "features": [
+        {"level": 3, "name": "Storm Voice", "text": "Your voice carries for a mile over open water.", "gives": {"skills": ["intimidation"]}},
+        {"level": 6, "name": "Break the Mast", "text": "Your spells deal double damage to objects."},
+        {"level": 10, "name": "Eye of the Gale", "text": "Wind and rain leave you dry.", "gives": {"resistances": ["lightning"]}},
+        {
+          "level": 14,
+          "name": "Final Verse",
+          "text": "Once per long rest, a spell you cast can't be ended early by others.",
+          "uses": {"max": 1, "recharge": "long rest"}
+        }
+      ]
+    },
+    {
+      "id": "circle-of-the-tides",
+      "name": "Circle of the Tides",
+      "source": "TIDE",
+      "page": 10,
+      "class": "druid",
+      "summary": "Rise and fall with the sea",
+      "spells": [
+        {"level": 3, "spell": "drowning-bell"},
+        {"level": 3, "spell": "fog-cloud"},
+        {"level": 5, "spell": "water-breathing"},
+        {"level": 7, "spell": "control-water"}
+      ],
+      "features": [
+        {
+          "level": 3,
+          "name": "Ebb and Flow",
+          "text": "When you cast a spell with a spell slot, you can move 10 feet without provoking Opportunity Attacks."
+        },
+        {
+          "level": 6,
+          "name": "Tidal Shelter",
+          "text": "You can breathe underwater, and so can creatures you choose within 10 feet.",
+          "gives": {"resistances": ["cold"]}
+        },
+        {"level": 10, "name": "Rip Current", "text": "Your Fog Cloud also pulls creatures 10 feet toward its center."},
+        {
+          "level": 14,
+          "name": "High Water",
+          "text": "Once per long rest, you regain a level 4 spell slot.",
+          "uses": {"max": 1, "recharge": "long rest"}
+        }
+      ]
+    }
+  ],
+  "species": [
+    {
+      "id": "shorefolk",
+      "name": "Shorefolk",
+      "source": "TIDE",
+      "page": 14,
+      "creatureType": "Humanoid",
+      "size": ["Medium", "Small"],
+      "speed": 30,
+      "darkvision": 60,
+      "skills": {"choose": 1, "from": ["athletics", "perception", "survival"]},
+      "spellAbility": ["int", "wis", "cha"],
+      "traits": [
+        {"name": "Strong Swimmer", "text": "You have a Swim Speed equal to your Speed."},
+        {"name": "Held Breath", "text": "You can hold your breath for one hour.", "uses": {"max": "proficiency", "recharge": "long rest"}}
+      ],
+      "lineages": [
+        {
+          "id": "reefborn",
+          "name": "Reefborn",
+          "gives": {"resistances": ["cold"]},
+          "spells": [{"level": 1, "spell": "light"}, {"level": 3, "spell": "fog-cloud"}, {"level": 5, "spell": "misty-step"}]
+        },
+        {
+          "id": "cliffborn",
+          "name": "Cliffborn",
+          "speed": 35,
+          "gives": {"hpPerLevel": 1},
+          "traits": [{"name": "Sure Grip", "text": "You have a Climb Speed equal to your Speed."}]
+        }
+      ]
+    }
+  ],
+  "backgrounds": [
+    {
+      "id": "reef-diver",
+      "name": "Reef Diver",
+      "source": "TIDE",
+      "page": 16,
+      "abilityScores": ["str", "con", "wis"],
+      "feat": "sea-legs",
+      "skills": ["athletics", "nature"],
+      "tools": ["Navigator's Tools"],
+      "equipment": [[{"items": [{"item": "dagger", "qty": 2}, {"item": "pouch"}], "gold": 18}, {"gold": 50}]]
+    }
+  ],
+  "feats": [
+    {
+      "id": "sea-legs",
+      "name": "Sea Legs",
+      "source": "TIDE",
+      "page": 17,
+      "category": "origin",
+      "text": "You add 1 to Initiative and never slip on a wet deck.",
+      "gives": {"bonuses": [{"to": "initiative", "amount": 1}]}
+    },
+    {
+      "id": "harpooner",
+      "name": "Harpooner",
+      "source": "TIDE",
+      "page": 17,
+      "category": "general",
+      "requires": {"level": 4, "anyScore": {"str": 13, "dex": 13}},
+      "abilityIncrease": {"choose": 1, "from": ["str", "dex"]},
+      "text": "Your thrown weapons return to your hand at the end of your turn."
+    },
+    {
+      "id": "boarding-style",
+      "name": "Boarding Style",
+      "source": "TIDE",
+      "page": 17,
+      "category": "fighting-style",
+      "text": "After you move at least 10 feet, your next melee weapon attack deals 1 extra damage."
+    }
+  ],
+  "spells": [
+    {
+      "id": "brine-lash",
+      "name": "Brine Lash",
+      "source": "TIDE",
+      "page": 20,
+      "level": 1,
+      "school": "Evocation",
+      "classes": ["tidecaller", "druid", "sorcerer"],
+      "castingTime": "Action",
+      "range": "30 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "text": "A whip of salt water strikes one creature you can see. Make a ranged spell attack. On a hit, the target takes 2d8 cold damage and moves 5 feet in a direction you choose.",
+      "higherLevels": "The damage increases by 1d8 for each spell slot level above 1."
+    },
+    {
+      "id": "drowning-bell",
+      "name": "Drowning Bell",
+      "source": "TIDE",
+      "page": 20,
+      "level": 2,
+      "school": "Enchantment",
+      "classes": ["tidecaller", "druid", "bard"],
+      "castingTime": "Action",
+      "range": "60 feet",
+      "components": "V, S, M",
+      "material": "a small brass bell",
+      "duration": "up to 1 minute",
+      "concentration": true,
+      "text": "A bell tolls under the waves. One creature you can see must succeed on a Wisdom saving throw or have the Frightened condition until the spell ends."
+    },
+    {
+      "id": "glimmer",
+      "name": "Glimmer",
+      "source": "TIDE",
+      "page": 20,
+      "level": 0,
+      "school": "Illusion",
+      "classes": ["tidecaller", "druid"],
+      "castingTime": "Action",
+      "range": "60 feet",
+      "components": "S",
+      "duration": "1 minute",
+      "text": "Harmless lights drift in water or air where you point."
+    },
+    {
+      "id": "spray",
+      "name": "Spray",
+      "source": "TIDE",
+      "page": 21,
+      "level": 0,
+      "school": "Evocation",
+      "classes": ["tidecaller"],
+      "castingTime": "Action",
+      "range": "60 feet",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "text": "Make a ranged spell attack against one creature. On a hit, it takes 1d8 cold damage. The damage increases by 1d8 when you reach levels 5 (2d8), 11 (3d8), and 17 (4d8)."
+    },
+    {
+      "id": "tidal-ward",
+      "name": "Tidal Ward",
+      "source": "TIDE",
+      "page": 21,
+      "level": 1,
+      "school": "Abjuration",
+      "classes": ["tidecaller"],
+      "castingTime": "Bonus Action",
+      "range": "Self",
+      "components": "V",
+      "duration": "10 minutes",
+      "text": "Water circles you. The first time you take damage before the spell ends, reduce it by 1d10."
+    },
+    {
+      "id": "message-in-a-bottle",
+      "name": "Message in a Bottle",
+      "source": "TIDE",
+      "page": 21,
+      "level": 1,
+      "school": "Divination",
+      "classes": ["tidecaller"],
+      "castingTime": "1 minute",
+      "range": "Touch",
+      "components": "V, S, M",
+      "material": "a corked bottle",
+      "duration": "Instantaneous",
+      "ritual": true,
+      "text": "A bottle you throw into the sea finds the person you name by the next dawn."
+    },
+    {
+      "id": "soothing-swell",
+      "name": "Soothing Swell",
+      "source": "TIDE",
+      "page": 21,
+      "level": 1,
+      "school": "Abjuration",
+      "classes": ["tidecaller"],
+      "castingTime": "Action",
+      "range": "Touch",
+      "components": "V, S",
+      "duration": "Instantaneous",
+      "text": "A creature you touch regains 2d4 Hit Points plus your spellcasting ability modifier.",
+      "higherLevels": "The healing increases by 2d4 for each spell slot level above 1."
+    }
+  ],
+  "items": [
+    {
+      "id": "coral-blade",
+      "name": "Coral Blade",
+      "source": "TIDE",
+      "page": 24,
+      "kind": "weapon",
+      "cost": "20 gp",
+      "weight": 2,
+      "weapon": {"category": "simple", "type": "melee", "damage": "1d6", "damageType": "slashing", "properties": ["Light", "Finesse"], "mastery": "Nick"}
+    },
+    {
+      "id": "kelp-hauberk",
+      "name": "Kelp Hauberk",
+      "source": "TIDE",
+      "page": 24,
+      "kind": "armor",
+      "cost": "60 gp",
+      "weight": 18,
+      "armor": {"category": "medium", "ac": 14, "maxDex": 2}
+    },
+    {
+      "id": "pearl-of-breath",
+      "name": "Pearl of Breath",
+      "source": "TIDE",
+      "page": 25,
+      "kind": "wondrous",
+      "rarity": "uncommon",
+      "attunement": true,
+      "bonuses": [{"to": "save:con", "amount": 1}, {"to": "resist:cold"}],
+      "charges": {"max": 3, "regain": "1d3", "when": "dawn"},
+      "text": "While holding this pearl, you can spend 1 charge to breathe underwater for an hour."
+    },
+    {
+      "id": "divers-pack",
+      "name": "Diver's Pack",
+      "source": "TIDE",
+      "page": 25,
+      "kind": "gear",
+      "cost": "9 gp",
+      "weight": 12,
+      "contents": [{"item": "rope"}, {"item": "dagger"}, {"item": "waterskin", "qty": 2}]
+    }
+  ],
+  "creatures": [
+    {
+      "id": "lantern-eel",
+      "name": "Lantern Eel",
+      "source": "TIDE",
+      "page": 28,
+      "size": "Small",
+      "type": "beast",
+      "alignment": "unaligned",
+      "ac": 12,
+      "hp": 9,
+      "hitDice": "2d6 + 2",
+      "speed": "5 ft., swim 40 ft.",
+      "scores": {"str": 8, "dex": 15, "con": 12, "int": 2, "wis": 11, "cha": 7},
+      "skills": {"stealth": 4},
+      "senses": "darkvision 60 ft., Passive Perception 10",
+      "languages": "None",
+      "cr": "1/8",
+      "xp": 25,
+      "proficiencyBonus": 2,
+      "traits": [{"name": "Glow", "text": "The eel sheds Dim Light in a 10-foot radius."}],
+      "actions": [
+        {
+          "name": "Shock",
+          "text": "Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Lightning damage.",
+          "attack": 4,
+          "damage": "1d4+2",
+          "damageType": "lightning"
+        }
+      ]
+    }
+  ],
+  "options": [
+    {
+      "id": "hauling-chant",
+      "name": "Hauling Chant",
+      "source": "TIDE",
+      "page": 5,
+      "kind": "chant",
+      "text": "You and your allies count as one size larger for lifting and pulling."
+    },
+    {
+      "id": "reefing-chant",
+      "name": "Reefing Chant",
+      "source": "TIDE",
+      "page": 5,
+      "kind": "chant",
+      "text": "Allies within 30 feet can't be moved against their will."
+    },
+    {
+      "id": "calling-chant",
+      "name": "Calling Chant",
+      "source": "TIDE",
+      "page": 5,
+      "kind": "chant",
+      "requires": {"level": 5},
+      "text": "Beasts of the sea within a mile hear you and may answer."
+    },
+    {
+      "id": "salt-pact-whispers",
+      "name": "Whispers of the Deep",
+      "source": "TIDE",
+      "page": 6,
+      "kind": "invocation",
+      "requires": {"class": "warlock", "level": 2},
+      "text": "You can cast Speak with Animals at will, but only with creatures of the sea."
+    }
+  ]
+}

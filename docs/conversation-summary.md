@@ -21,7 +21,7 @@ artifact build, Pages workflow, version = commit count).
 
 ## Current state
 
-- Repo public, Pages on. Artifact preview: https://claude.ai/artifact/TRxu5QxsuQ3gU8ABTqnWPw
+- Repo public, Pages on. Artifact preview: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R
 - Layout: Characters list / Character sheet / Settings. Sheet = tabs (Abilities, Combat, Spells, Inventory, Features,
   Notes) under a pinned header. Player-only. Both 5e 2014 and 2024 rules, chosen per character. Data in localStorage
   with backup/restore in Settings.
@@ -315,10 +315,22 @@ artifact build, Pages workflow, version = commit count).
   tiefling) on Level up and on load, each with a "Free casting: X" feature (`Feature.spellId`, cast slot key "free").
   2014 Circle of the Land asks for the land at level 3 (`Circle Land: …`) and its bonus cantrip; the 2014 Fiend list is
   `expandedList` on the subclass: added to the warlock's options in the creator, Level up and "Only Warlock spells".
+- v1.104: book import (Omer chose option A, whole book from one JSON file; mockups in project files `custom-data/`). Settings ›
+  Library (`src/ui/library/Library.tsx`, route `#library`): shelf with on/off per book, import (file or paste), check screen
+  (each entry ✓ / ! with Fix = edit its JSON, leave out, add to or replace a book), book page, template, format guide.
+  Format: `docs/book-format.md` (shown in the app); every element has a `source`, one book per source. `src/lib/bookFile.ts`
+  reads and checks, `compileBooks.ts` joins switched-on books with the free rules (ids "SOURCE:id"), `library.ts` keeps books
+  in IndexedDB (`palimpsest.library.v1`) and swaps `SRD[edition]` (`BASE_SRD` = free rules only); `main.tsx` loads it before
+  the first render. Feature effects from books (`gives`) are applied by `effects.ts`. The engine goes by `keyOf`/`casterOf`
+  instead of class names; third casters and level 1 subclass picks work. `BookTag.tsx`: book tags, source menu, grouping by
+  book in the creator. A character whose class/subclass book is off can't level up (`missingBooks`). Backups include books.
+  Test book: `src/data/template-book.json` (made up, "Tidewrack Coast"); don't add text from published books to the repo.
 
 ## Backlog / ideas raised
 
-- Custom content (Omer: "later"): own classes/subclasses, species, backgrounds, feats, spells, items beyond the SRD.
+- Book import gaps: picks inside feats, feats raising more than one score, bonuses with a condition, and multiclass minimums
+  other than 13 are not worked out (the check screen says so).
+- SRD magic items aren't in the app's own list yet (task row #54); a book file could hold them.
 - Level up gaps: 2014 known casters can't swap a spell in the wizard (nor swap an invocation); Lessons of the
   First Ones doesn't ask for its origin feat.
 - Follower gaps: 2014 Find Steed and familiars keep their beast type (not changed to celestial/fey/fiend); no other summon

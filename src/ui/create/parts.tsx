@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { byBook } from '../library/BookTag';
 
 /** Pick one card from a list; the chosen card shows its details underneath. */
-export function CardChoice<T extends { id: string; name: string }>(props: {
+export function CardChoice<T extends { id: string; name: string; book?: string }>(props: {
   items: T[];
   selected: string | null;
   onSelect: (id: string) => void;
   sub?: (item: T) => React.ReactNode;
 }) {
-  return (
+  const groups = byBook(props.items, (x) => x.book);
+  const grid = (items: T[]) => (
     <div className="choice-grid">
-      {props.items.map((it) => (
+      {items.map((it) => (
         <button key={it.id} type="button" className={props.selected === it.id ? 'choice on' : 'choice'} onClick={() => props.onSelect(it.id)} aria-pressed={props.selected === it.id}>
           <b>{it.name}</b>
           {props.sub && <small>{props.sub(it)}</small>}
@@ -18,6 +20,8 @@ export function CardChoice<T extends { id: string; name: string }>(props: {
       ))}
     </div>
   );
+  // With books on the shelf, the cards stand under the name of their book.
+  return groups.length < 2 ? grid(props.items) : <>{groups.map((g) => <div key={g.book} className="by-book"><h4>{g.name}</h4>{grid(g.items)}</div>)}</>;
 }
 
 /** Pick up to `count` options shown as chips. */
@@ -30,6 +34,8 @@ export function ChipPick(props: {
   name?: (o: string) => string;
   hint?: string;
   detail?: (o: string) => React.ReactNode;
+  /** The Library book an option comes from; options then stand under their book's name. */
+  book?: (o: string) => string | undefined;
 }) {
   const { count, options, selected, onChange } = props;
   const valid = selected.filter((s) => options.includes(s));
@@ -46,8 +52,10 @@ export function ChipPick(props: {
         <span className={valid.length === Math.min(count, options.length) ? 'count done' : 'count'}>{valid.length} / {Math.min(count, options.length)}</span>
       </div>
       {props.hint && <p className="hint">{props.hint}</p>}
-      <div className="chips-wrap">
-        {options.map((o) => {
+      {byBook(options, (o) => props.book?.(o)).map((g, _i, all) => (
+      <div key={g.book} className="chips-wrap">
+        {all.length > 1 && <h4 className="chips-book">{g.name}</h4>}
+        {g.items.map((o) => {
           const on = valid.includes(o);
           return (
             <span key={o} className="chip-wrap">
@@ -59,6 +67,7 @@ export function ChipPick(props: {
           );
         })}
       </div>
+      ))}
       {open && props.detail && <InfoPop title={props.name ? props.name(open) : open} onClose={() => setOpen(null)}>{props.detail(open)}</InfoPop>}
     </div>
   );

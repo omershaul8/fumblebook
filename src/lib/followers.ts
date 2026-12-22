@@ -5,11 +5,17 @@ import m2014 from '../data/monsters-2014.json';
 import m2024 from '../data/monsters-2024.json';
 
 /** An SRD creature: a stat block with its id and XP. */
-export type Monster = StatBlock & { id: string; xp: number };
+export type Monster = StatBlock & { id: string; xp: number; book?: string };
 
-const MONSTERS: Record<Edition, Monster[]> = {
+const BASE: Record<Edition, Monster[]> = {
   '2014': m2014 as unknown as Monster[],
   '2024': m2024 as unknown as Monster[],
+};
+
+let MONSTERS = BASE;
+/** Creatures from switched-on Library books join the free ones. */
+export const setBookMonsters = (lists: Record<Edition, Monster[]>): void => {
+  MONSTERS = { '2014': [...BASE['2014'], ...lists['2014']], '2024': [...BASE['2024'], ...lists['2024']] };
 };
 
 export const monsters = (edition: Edition): Monster[] => MONSTERS[edition];
@@ -34,20 +40,21 @@ export function monsterTypes(edition: Edition): string[] {
   return [...new Set(MONSTERS[edition].map((m) => baseType(m.type)))].sort();
 }
 
-export interface MonsterFilter { q?: string; type?: string; maxCr?: number }
+export interface MonsterFilter { q?: string; type?: string; maxCr?: number; book?: string | null }
 
 /** Search SRD creatures by name, main type and highest CR; sorted by CR then name. */
 export function findMonsters(edition: Edition, f: MonsterFilter = {}): Monster[] {
   const q = (f.q ?? '').trim().toLowerCase();
   return MONSTERS[edition]
     .filter((m) => !q || m.name.toLowerCase().includes(q))
+    .filter((m) => f.book === undefined || f.book === null || (m.book ?? '') === f.book)
     .filter((m) => !f.type || baseType(m.type) === f.type)
     .filter((m) => f.maxCr === undefined || crValue(m.cr) <= f.maxCr)
     .sort((a, b) => crValue(a.cr) - crValue(b.cr) || a.name.localeCompare(b.name));
 }
 
 const blockOf = (m: Monster): StatBlock => {
-  const { id: _id, xp: _xp, ...block } = m;
+  const { id: _id, xp: _xp, book: _book, ...block } = m;
   return structuredClone(block);
 };
 

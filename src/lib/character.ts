@@ -74,10 +74,12 @@ export interface SaveFile {
   app: 'fumblebook';
   version: 1;
   characters: Character[];
+  /** Library books, checked again when they are restored. */
+  books?: unknown[];
 }
 
-export const toSaveFile = (characters: Character[]): string =>
-  JSON.stringify({ app: 'fumblebook', version: 1, characters } satisfies SaveFile, null, 2);
+export const toSaveFile = (characters: Character[], books: unknown[] = []): string =>
+  JSON.stringify({ app: 'fumblebook', version: 1, characters, ...(books.length ? { books } : {}) } satisfies SaveFile, null, 2);
 
 /** Accepts a full save file, a list of characters, or one character. */
 export function parseSaveFile(text: string): Character[] {

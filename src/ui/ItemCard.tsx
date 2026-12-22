@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
 import { canEquip, modText, useCharges } from '../lib/items';
+import { bookLine } from './library/BookTag';
 import { Check, NumInput, Pips } from './fields';
 import { scrimClose } from './outside';
 
@@ -85,7 +86,9 @@ export function ItemCard(props: {
           </div>
         )}
         {gear?.desc && <p className="rule-text">{gear.desc}</p>}
-        {item.description && <p className="rule-text">{item.description}</p>}
+        {item.description && item.description !== gear?.desc && <p className="rule-text">{item.description}</p>}
+
+        {gear?.book && <p className="hint">From {bookLine(gear)}</p>}
 
         <div className="row wrap item-controls">
           <label className="small">Quantity <NumInput value={item.qty} min={0} width={48} label="Quantity" onChange={(v) => onChange((it) => { it.qty = v; })} /></label>

@@ -4,8 +4,9 @@ import {
   type Part, proficiencyBonus, signed, speedBreakdown, totalLevel,
 } from '../lib/rules';
 import { RollButton, useDice } from './dice/Dice';
-import { canLevelUp, undoLevelUp } from '../lib/levelup';
+import { canLevelUp, missingBooks, undoLevelUp } from '../lib/levelup';
 import { gainTempHp, hpFraction, type PadKey, pressKey } from '../lib/hpPad';
+import { bookName, libraryBooks } from '../lib/library';
 import { NumInput, Pips } from './fields';
 import { NameField } from './Pages';
 import { Icon } from './icons';
@@ -29,6 +30,8 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const react = useHpReaction(c.hp.current);
   const stage = healthStage(c);
   const stunned = !!c.portrait?.effects && c.conditions.includes('Stunned');
+
+  const missing = c.locked ? missingBooks(c) : [];
 
   return (
     <header className="hero">
@@ -84,6 +87,12 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           : <label className="pill"><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /><small>Speed</small></label>}
         <div className="pill"><b>{signed(proficiencyBonus(totalLevel(c)))}</b><small>Prof</small></div>
       </div>
+
+      {missing.map((m) => (
+        <p key={m.name} className="hint missing-book">{libraryBooks().some((b) => b.id === m.book)
+          ? `${m.name} comes from “${bookName(m.book)}”, which is switched off. Switch it on under Settings › Library to level up.`
+          : `${m.name} comes from the book “${m.book}”, which isn’t in your library. Import it under Settings › Library to level up.`}</p>
+      ))}
 
       {explain && (
         <Breakdown

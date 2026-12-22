@@ -910,3 +910,37 @@ html, body { touch-action: pan-x pan-y; }
 .missed { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .missed + .missed { margin-top: 12px; }
 .missed .pick { width: 100%; }
+
+/* ---------- Library ---------- */
+.lib-top { flex-wrap: nowrap; }
+.shelf, .lib-list { list-style: none; margin: 0; padding: 0; }
+.shelf li, .lib-list li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.shelf .grow, .lib-list .grow { display: flex; flex-direction: column; min-width: 0; }
+.shelf b, .lib-list b { font: 600 17px var(--round); overflow-wrap: anywhere; }
+.shelf small, .lib-list small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.shelf li.off .spine, .shelf li.off .grow { opacity: .55; }
+.shelf-open { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; background: none; border: 0; border-radius: 0; text-align: left; box-shadow: none; }
+.spine { flex: none; width: 14px; height: 42px; border-radius: 2px; background: linear-gradient(90deg, rgb(0 0 0 / .35), transparent 35%, rgb(0 0 0 / .3)), hsl(var(--hue) 45% 34%); border-block: 3px double #d9b65c; }
+.spine.free { background: linear-gradient(90deg, rgb(0 0 0 / .35), transparent 35%, rgb(0 0 0 / .3)), #5a452c; }
+.lib-list li { flex-wrap: wrap; align-items: flex-start; }
+.lib-list li > .grow { flex: 1 1 0; }
+.lib-list .mark { flex: none; width: 20px; text-align: center; font-weight: 700; line-height: 1.5; }
+.mark.ok { color: var(--good); } .mark.bad { color: var(--bad); } .mark.note { color: var(--gold); }
+.lib-list .bad-line { color: var(--bad-ink); }
+.lib-fix { background: transparent; padding: 3px 12px; align-self: center; }
+.lib-edit { flex: 1 0 100%; display: flex; flex-direction: column; gap: 8px; }
+.lib-json { width: 100%; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace !important; white-space: pre; overflow: auto; box-sizing: border-box; }
+.lib-file { align-self: flex-start; cursor: pointer; position: relative; overflow: hidden; }
+label.lib-file { background: var(--accent); color: var(--accent-ink); border-radius: 12px; padding: 9px 16px; font-weight: 700; }
+.lib-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.lib-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lib-said { color: var(--good); margin: 0; }
+.lib-check { display: flex; flex-direction: column; gap: 4px; }
+.lib-have { border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; margin: 6px 0; }
+.lib-have p { margin: 0 0 6px; }
+.lib-kind summary { cursor: pointer; font: 600 16px var(--round); padding: 8px 0; }
+.book-tag { color: var(--accent); border-color: var(--accent); max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.source-filter { width: 100%; box-sizing: border-box; }
+.by-book { display: flex; flex-direction: column; gap: 6px; }
+.chips-wrap .chips-book { flex: 1 0 100%; margin: 6px 0 0; }
+.missing-book { margin: 0; }

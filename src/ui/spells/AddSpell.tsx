@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { classIds, findSpells, hasSpell, LEVEL_LABEL, spellLine } from '../../lib/spells';
 import { SRD } from '../../lib/srd';
 import type { Character } from '../../lib/types';
+import { BookTag, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 
 /** Bottom sheet: search the rules spells and add one, or start a custom spell. */
@@ -13,8 +14,9 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
   const [q, setQ] = useState('');
   const [level, setLevel] = useState<number | null>(null);
   const [mineOnly, setMineOnly] = useState(mine.some((k) => srd.spells.some((s) => s.classes.includes(k))));
+  const [book, setBook] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
-  const shown = useMemo(() => findSpells(srd, c, { q, level, mineOnly }), [srd, c, q, level, mineOnly]);
+  const shown = useMemo(() => findSpells(srd, c, { q, level, mineOnly, book }), [srd, c, q, level, mineOnly, book]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -39,6 +41,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
             <span className={mineOnly ? 'toggle on' : 'toggle'} /><span>Only {className} spells</span>
           </button>
         )}
+        <SourceFilter edition={c.edition} value={book} onChange={setBook} />
         <ul className="catalog">
           {shown.length === 0 && <li className="hint">Nothing matches. Make it a custom spell below.</li>}
           {shown.map((s) => {
@@ -47,6 +50,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
               <li key={s.id}>
                 <button type="button" className="cat-row" disabled={known} onClick={() => { props.onPick(s.id); setAdded(s.name); }}>
                   <span className="grow"><span className="cat-name">{s.name}</span><small>{spellLine(s, c.edition)} · {s.castingTime} · {s.range}</small></span>
+                  <BookTag book={s.book} />
                   {s.concentration && <span className="tag" title="Concentration">C</span>}
                   {s.ritual && <span className="tag" title="Ritual">R</span>}
                   {known && <span className="tag teal">Known</span>}

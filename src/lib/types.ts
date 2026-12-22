@@ -160,7 +160,19 @@ export interface Feature {
   /** A free casting of this rules spell (species spells), at `spellLevel` when it is cast above its own level. */
   spellId?: string;
   spellLevel?: number;
+  /** From a book in the Library, kept on the sheet so it still works when the book is switched off: */
+  uses?: UsesRule;
+  /** Bonuses, resistances and immunities it gives (same targets as items). */
+  modifiers?: ItemModifier[];
+  /** The modifiers only count sometimes, e.g. "while raging": shown, never added to numbers. */
+  when?: string;
+  hpPerLevel?: number;
+  /** Rules spells it teaches, by character level. */
+  spells?: { level: number; id: string }[];
 }
+
+/** How often a feature can be used: a number, the proficiency bonus, an ability modifier, or numbers by level. */
+export interface UsesRule { max: number | 'proficiency' | 'unlimited' | Ability | Record<string, number | 'unlimited'>; recharge: Recharge }
 
 export interface Slot {
   max: number;
@@ -222,6 +234,9 @@ export interface Character {
    * "weapon:Martial Weapons", "tool:Thieves' Tools", "language:Elvish".
    */
   profSources?: Record<string, string[]>;
+  /** Rules ids of the species and lineage (created characters since v1.104). */
+  speciesId?: string;
+  subraceId?: string;
   /** The sheet as it was before the last level up, so it can be undone. */
   levelUndo?: { label: string; before: Character } | null;
   /** Last 50 dice rolls, newest first. */

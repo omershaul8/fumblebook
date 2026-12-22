@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { loadLibrary } from './lib/library';
 import './styles.css';
 import './pages.css';
 import { applyAppLook } from './ui/appLook';
@@ -13,8 +14,9 @@ window.addEventListener('resize', setAppHeight);
 window.visualViewport?.addEventListener('resize', setAppHeight);
 applyAppLook();
 
-createRoot(document.getElementById('root')!).render(
+// Imported books come first, so characters made with them open with their rules in place.
+void loadLibrary().then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
   </StrictMode>,
-);
+));

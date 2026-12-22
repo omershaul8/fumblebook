@@ -5,14 +5,15 @@ import { newDraft, type Draft, type StepId } from './lib/creation';
 import { CharacterList } from './ui/CharacterList';
 import { Wizard } from './ui/create/Wizard';
 import { Icon } from './ui/icons';
+import { Library } from './ui/library/Library';
 import { Settings } from './ui/Settings';
 import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 import { InkFilters } from './ui/Pages';
 import { Splash } from './ui/Splash';
 
-type Route = 'characters' | 'sheet' | 'settings' | 'create';
-const ROUTES: Route[] = ['characters', 'sheet', 'settings', 'create'];
+type Route = 'characters' | 'sheet' | 'settings' | 'create' | 'library';
+const ROUTES: Route[] = ['characters', 'sheet', 'settings', 'create', 'library'];
 const PREFS = 'fumblebook.prefs.v1';
 const DRAFT = 'fumblebook.draft.v1';
 
@@ -96,7 +97,7 @@ export function App() {
     <div className="app">
       <InkFilters />
       <Splash />
-      {shown !== 'sheet' && shown !== 'create' && (
+      {shown !== 'sheet' && shown !== 'create' && shown !== 'library' && (
         <header className="topbar">
           {shown === 'settings' && <button type="button" className="back" onClick={() => go('characters')}>‹ Characters</button>}
           <h1>{shown === 'settings' ? 'Settings' : 'Palimpsest'} <small>v{APP_VERSION}</small></h1>
@@ -119,7 +120,8 @@ export function App() {
           onCreate={(c) => { setWizard(null); blankSheet(c); }}
         />
       )}
-      {shown === 'settings' && <Settings characters={characters} onSave={save} />}
+      {shown === 'settings' && <Settings characters={characters} onSave={save} onLibrary={() => go('library')} />}
+      {shown === 'library' && <Library onBack={() => go('settings')} />}
       {shown === 'sheet' && current && (
         <Sheet
           key={current.id}

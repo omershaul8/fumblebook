@@ -3,10 +3,11 @@ import {
   abilityBonuses, abilityName, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
   castsAtFirst, proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, lineageAbilities, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
-  subraceOf, type Draft,
+  subraceOf, firstSubclass, firstSubclasses, type Draft,
 } from '../../lib/creation';
 import { ABILITIES, modifier, signed } from '../../lib/rules';
 import type { Ability, Edition } from '../../lib/types';
+import { bookLine } from '../library/BookTag';
 import { CardChoice, ChipPick, Rule } from './parts';
 import { Cropper, PickImage } from '../Portrait';
 
@@ -61,11 +62,12 @@ export function ClassStep({ d, set }: StepProps) {
   return (
     <div className="step">
       <CardChoice items={srd.classes} selected={d.classId}
-        onSelect={(id) => set({ ...d, classId: id, classChoices: {}, equipment: Object.fromEntries(Object.entries(d.equipment).filter(([k]) => !k.startsWith('class-'))) })}
+        onSelect={(id) => set({ ...d, classId: id, subclassId: null, classChoices: {}, equipment: Object.fromEntries(Object.entries(d.equipment).filter(([k]) => !k.startsWith('class-'))) })}
         sub={(c) => `d${c.hitDie} · ${c.saves.map(ab).join('/')}${c.spellcasting ? ' · Spells' : ''}`} />
       {cls && (
         <section className="card">
           <h3>{cls.name}</h3>
+          {cls.book && <p className="hint">From {bookLine(cls)}</p>}
           <dl className="facts">
             <dt>Hit points</dt><dd>d{cls.hitDie} per level · {cls.hitDie} + CON at level 1</dd>
             <dt>Saving throws</dt><dd>{cls.saves.map(abilityName).join(', ')}</dd>
@@ -75,8 +77,14 @@ export function ClassStep({ d, set }: StepProps) {
             <dt>Skills</dt><dd>Choose {cls.skillChoice.choose} from {cls.skillChoice.from.length === 18 ? 'any skill' : cls.skillChoice.from.map(skillName).join(', ')}</dd>
             {cls.spellcasting && !castsAtFirst(cls) && <><dt>Spellcasting</dt><dd>{abilityName(cls.spellcasting.ability)} · from level 2</dd></>}
             {cls.spellcasting && castsAtFirst(cls) && <><dt>Spellcasting</dt><dd>{abilityName(cls.spellcasting.ability)}{cls.spellcasting.cantrips ? ` · ${cls.spellcasting.cantrips} cantrips` : ''} · {cls.spellcasting.slots1} {cls.spellcasting.pact ? 'pact slot' : 'level 1 slots'}</dd></>}
-            {cls.subclass && <><dt>Subclass</dt><dd>{cls.subclass.name} (the one in the free rules)</dd></>}
+            {cls.subclass && firstSubclasses(d).length < 2 && <><dt>Subclass</dt><dd>{cls.subclass.name} ({cls.book ? 'the only one in your books' : 'the one in the free rules'})</dd></>}
           </dl>
+          {firstSubclasses(d).length > 1 && (
+            <>
+              <h4>Subclass</h4>
+              <CardChoice items={firstSubclasses(d)} selected={firstSubclass(d)?.id ?? null} onSelect={(id) => set({ ...d, subclassId: id })} />
+            </>
+          )}
           <h4>Level 1 features</h4>
           <ul className="rules">
             {cls.features.map((f) => <Rule key={f.name} {...f} />)}
@@ -110,6 +118,7 @@ export function SpeciesStep({ d, set }: StepProps) {
       {sp && (
         <section className="card">
           <h3>{sp.name}</h3>
+          {sp.book && <p className="hint">From {bookLine(sp)}</p>}
           <dl className="facts">
             <dt>Size</dt><dd>{sp.size}</dd>
             <dt>Speed</dt><dd>{sub?.speedOverride ?? sp.speedOverride ?? sp.speed} ft</dd>
@@ -144,7 +153,7 @@ export function SpeciesStep({ d, set }: StepProps) {
           {sp.featChoice && (
             <ChipPick label="Versatile: origin feat" count={1} options={srd.feats.map((f) => f.id)} name={(id) => srd.feats.find((f) => f.id === id)?.name ?? id}
               selected={d.speciesFeat ? [d.speciesFeat] : []} onChange={(v) => set({ ...d, speciesFeat: v[0] ?? null })}
-              detail={(id) => srd.feats.find((f) => f.id === id)?.desc} hint="Skilled is recommended." />
+              detail={(id) => srd.feats.find((f) => f.id === id)?.desc} book={(id) => srd.feats.find((f) => f.id === id)?.book} hint="Skilled is recommended." />
           )}
         </section>
       )}
@@ -161,14 +170,16 @@ export function BackgroundStep({ d, set }: StepProps) {
     <div className="step">
       <CardChoice items={srd.backgrounds} selected={d.backgroundId}
         onSelect={(id) => set({ ...d, backgroundId: id, bgPlus1: null, bgPlus2: null, equipment: Object.fromEntries(Object.entries(d.equipment).filter(([k]) => !k.startsWith('bg-'))) })}
-        sub={(b) => b.skills.map(skillName).join(', ')} />
-      {d.edition === '2014' && <p className="hint">The free 2014 rules include only the Acolyte. Adding your own backgrounds is planned.</p>}
+        sub={(b) => (b.skillChoice ? `${b.skillChoice.choose} skills of your choice` : b.skills.map(skillName).join(', '))} />
+      {d.edition === '2014' && <p className="hint">The free 2014 rules include only the Acolyte. Add more by importing a book under Settings › Library.</p>}
       {bg && (
         <section className="card">
           <h3>{bg.name}</h3>
+          {bg.book && <p className="hint">From {bookLine(bg)}</p>}
           <dl className="facts">
-            <dt>Skills</dt><dd>{bg.skills.map(skillName).join(', ')}</dd>
+            <dt>Skills</dt><dd>{bg.skillChoice ? `Choose ${bg.skillChoice.choose} from ${bg.skillChoice.from.map(skillName).join(', ')}` : bg.skills.map(skillName).join(', ')}</dd>
             {bg.tools.length > 0 && <><dt>Tools</dt><dd>{bg.tools.join(', ')}</dd></>}
+            {bg.toolChoice && <><dt>Tools</dt><dd>{bg.toolChoice.desc}</dd></>}
             {bg.languageChoice > 0 && <><dt>Languages</dt><dd>{bg.languageChoice} of your choice</dd></>}
             {bg.feat && <><dt>Origin feat</dt><dd>{bg.feat.name}{bg.feat.note ? ` (${bg.feat.note})` : ''}</dd></>}
           </dl>
@@ -333,7 +344,7 @@ export function SpellsStep({ d, set }: StepProps) {
     <div className="step">
       {granted.length > 0 && <p className="hint">You also get: {granted.map((g) => `${spell(g.id)?.name ?? g.id} (${g.from})`).join(', ')}.</p>}
       {spellGroups(d).map((g) => (
-        <ChipPick key={g.key} label={g.label} count={g.count} options={spellGroupOptions(d, g)} selected={d.spellPicks[g.key] ?? []} hint={g.hint}
+        <ChipPick key={g.key} label={g.label} count={g.count} options={spellGroupOptions(d, g)} selected={d.spellPicks[g.key] ?? []} hint={g.hint} book={(id) => spell(id)?.book}
           name={(id) => { const s = spell(id); return s ? `${s.name}${s.concentration ? ' ©' : ''}${s.ritual ? ' ®' : ''}` : id; }}
           onChange={(v) => set({ ...d, spellPicks: { ...d.spellPicks, [g.key]: v } })}
           detail={(id) => { const s = spell(id); return s && (
@@ -341,6 +352,7 @@ export function SpellsStep({ d, set }: StepProps) {
               <b>{s.name}</b> <small>{s.level === 0 ? `${s.school} cantrip` : `Level ${s.level} ${s.school.toLowerCase()}`}</small>
               <div className="small">{s.castingTime} · {s.range} · {s.components} · {s.duration}</div>
               <p className="rule-text">{s.desc}</p>
+              {s.book && <p className="hint">{bookLine(s)}</p>}
             </>
           ); }} />
       ))}

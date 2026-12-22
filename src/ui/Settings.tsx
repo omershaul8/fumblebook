@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { parseSaveFile, toSaveFile } from '../lib/character';
 import { APP_LOOKS, useAppLook } from './appLook';
 import { Die, useDiceLook } from './dice/Dice';
+import { bookEntries, booksFromBackup, libraryBooks, saveLibrary } from '../lib/library';
 import { repairLevels } from '../lib/levelup';
 import { storageAvailable } from '../lib/storage';
 import type { Character } from '../lib/types';
@@ -13,6 +14,7 @@ const inFrame = (() => { try { return window.self !== window.top; } catch { retu
 export function Settings(props: {
   characters: Character[];
   onSave: (list: Character[]) => void;
+  onLibrary: () => void;
 }) {
   const { characters, onSave } = props;
   const [exportText, setExportText] = useState<string | null>(null);
@@ -21,13 +23,18 @@ export function Settings(props: {
   const [look, setLook] = useDiceLook();
   const [appLook, setAppLook] = useAppLook();
 
-  const doImport = (text: string) => {
+  const books = libraryBooks();
+
+  const doImport = async (text: string) => {
     try {
+      // Books first: characters made with them are checked against their rules.
+      const read = booksFromBackup(JSON.parse(text)?.books);
+      if (read.length) await saveLibrary([...libraryBooks().filter((b) => !read.some((x) => x.id === b.id)), ...read]);
       const incoming = parseSaveFile(text).map(repairLevels);
       const byId = new Map(characters.map((c) => [c.id, c]));
       for (const c of incoming) byId.set(c.id, c);
       onSave([...byId.values()]);
-      setMessage(`Imported ${incoming.length} character${incoming.length === 1 ? '' : 's'}. Ones with the same id were replaced.`);
+      setMessage(`Imported ${incoming.length} character${incoming.length === 1 ? '' : 's'}. Ones with the same id were replaced.${read.length ? ` Library: ${read.map((b) => b.name).join(', ')}.` : ''}`);
       setImportText('');
     } catch (e) {
       setMessage(`Could not read that backup: ${(e as Error).message}`);
@@ -35,7 +42,7 @@ export function Settings(props: {
   };
 
   const download = () => {
-    const blob = new Blob([toSaveFile(characters)], { type: 'application/json' });
+    const blob = new Blob([toSaveFile(characters, libraryBooks())], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `palimpsest-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -73,12 +80,19 @@ export function Settings(props: {
       </section>
 
       <section className="card">
+        <h3>Library</h3>
+        <p className="hint">Import books with your own classes, species, spells, items and more, next to the free rules.</p>
+        {books.length > 0 && <p>{books.map((b) => `${b.name}${b.on ? '' : ' (off)'}`).join(', ')} <span className="muted">· {books.reduce((n, b) => n + bookEntries(b).reduce((m, x) => m + x.list.length, 0), 0)} entries</span></p>}
+        <div className="row"><button type="button" onClick={props.onLibrary}>Open the library</button></div>
+      </section>
+
+      <section className="card">
         <h3>Backup</h3>
         {!storageAvailable && <p className="warn">This page can't save to the browser here, so changes are lost when it closes. Export a backup to keep them.</p>}
-        <p className="hint">Characters are saved in this browser. Export a backup to move them or keep them safe.</p>
+        <p className="hint">Characters{books.length ? ' and your books' : ''} are saved in this browser. Export a backup to move them or keep them safe.</p>
         <div className="row wrap">
           {!inFrame && <button type="button" onClick={download}>Download backup file</button>}
-          <button type="button" className="ghost" onClick={() => setExportText(toSaveFile(characters))}>Show backup as text</button>
+          <button type="button" className="ghost" onClick={() => setExportText(toSaveFile(characters, libraryBooks()))}>Show backup as text</button>
         </div>
         {exportText !== null && (
           <>
@@ -104,6 +118,7 @@ export function Settings(props: {
         <h3>Credits</h3>
         <p className="hint">Palimpsest is an unofficial, fan-made tool, compatible with fifth edition.</p>
         {SRD_ATTRIBUTION.map((a) => <p key={a.id} className="credit-text">{linkify(a.text)}</p>)}
+        {[...new Set(books.flatMap((b) => b.credits ?? []))].map((x) => <p key={x} className="credit-text">{linkify(x)}</p>)}
         <p className="credit-text">Rules data adapted from {linkify('https://github.com/5e-bits/5e-database')} (5e-bits), used under the MIT License below. The 2024 Eldritch Invocations come from the SRD 5.2.1 text.</p>
         <details>
           <summary>MIT License (5e-database)</summary>

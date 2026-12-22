@@ -16,13 +16,17 @@ export interface Invocation {
   /** 2024: kind of Warlock cantrip it needs; shown, not checked. */
   cantrip?: string;
   repeatable?: boolean;
+  book?: string;
 }
 
 const LISTS = data as unknown as Record<Edition, Invocation[]>;
 export const PREFIX = 'Eldritch Invocation: ';
 
-export const invocationList = (ed: Edition): Invocation[] => LISTS[ed];
-export const findInvocation = (ed: Edition, name: string): Invocation | undefined => LISTS[ed].find((x) => x.name === name);
+let extra: Record<Edition, Invocation[]> = { '2014': [], '2024': [] };
+/** Invocations from switched-on Library books. */
+export const setBookInvocations = (lists: Record<Edition, Invocation[]>): void => { extra = lists; };
+export const invocationList = (ed: Edition): Invocation[] => (extra[ed].length ? [...LISTS[ed], ...extra[ed]] : LISTS[ed]);
+export const findInvocation = (ed: Edition, name: string): Invocation | undefined => invocationList(ed).find((x) => x.name === name);
 
 /** Invocation names the character has, from features named "Eldritch Invocation: X". */
 export function knownInvocations(c: Pick<Character, 'features'>): string[] {

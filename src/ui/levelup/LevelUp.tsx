@@ -10,6 +10,7 @@ import { LEVEL_LABEL } from '../../lib/spells';
 import { SRD, SRD_CREDIT } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
 import { ChipPick, Rule } from '../create/parts';
+import { bookLine, BookTag } from '../library/BookTag';
 import { findInvocation, invocationText } from '../../lib/invocations';
 
 interface StepProps { c: Character; d: LevelDraft; set: (d: LevelDraft) => void }
@@ -89,6 +90,7 @@ function ClassStep({ c, d, set }: StepProps) {
         aria-pressed={d.classId === o.cls.id} onClick={() => set({ ...newLevelDraft(c), classId: o.cls.id, hp: d.hp })}>
         <span className="row">
           <b className="grow">{o.cls.name} {o.current ? `${o.level - 1} → ${o.level}` : 1}</b>
+          <BookTag book={o.cls.book} />
           <span className="tag teal">d{o.cls.hitDie}</span>
           {!o.current && <span className={o.ok ? 'tag' : 'tag bad'}>{o.need}</span>}
         </span>
@@ -162,11 +164,11 @@ function FeaturesStep({ c, d, set }: StepProps) {
         <>
           {subs.map((s) => (
             <button key={s.id} type="button" className={d.subclassId === s.id ? 'lv-card on' : 'lv-card'} aria-pressed={d.subclassId === s.id} onClick={() => set({ ...d, subclassId: s.id })}>
-              <span className="row"><b className="grow">{s.name}</b><span className="tag purple">SRD subclass</span></span>
+              <span className="row"><b className="grow">{s.name}</b>{s.book ? <BookTag book={s.book} /> : <span className="tag purple">SRD subclass</span>}</span>
               {s.desc && <small>{s.desc}</small>}
             </button>
           ))}
-          <div className="lv-card off"><b>More subclasses</b><small>Come with custom content later</small></div>
+          <p className="hint">More subclasses come from books you import under Settings › Library.</p>
         </>
       )}
       {(features.length > 0 || subFeatures.length > 0 || profs.length > 0 || granted.length > 0 || species.length > 0) && (
@@ -190,7 +192,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
             : <ChipPick key={ch.id} label={ch.label} count={ch.count} options={choiceOptions(c, ch)} selected={d.choices[ch.id] ?? []}
                 onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} detail={ch.options?.some((x) => x.desc) ? (o) => <p className="rule-text">{ch.options?.find((x) => x.name === o)?.desc}</p> : undefined} />)}
           {ex > 0 && <ChipPick label="Expertise" count={ex} options={expertiseOptions(c, d)} name={skillName} selected={d.expertise} onChange={(v) => set({ ...d, expertise: v })} hint="Double your proficiency bonus for these skills." />}
-          {inv > 0 && <ChipPick label="Eldritch Invocations" count={inv} options={levelInvocationOptions(c, d).map((x) => x.name)} selected={d.invocations}
+          {inv > 0 && <ChipPick label="Eldritch Invocations" count={inv} options={levelInvocationOptions(c, d).map((x) => x.name)} selected={d.invocations} book={(o) => findInvocation(c.edition, o)?.book}
             onChange={(v) => set({ ...d, invocations: v })} hint="Only invocations you qualify for are listed. Tap i for the rules."
             detail={(o) => { const x = findInvocation(c.edition, o); return x && <p className="rule-text">{invocationText(x)}</p>; }} />}
           {mg > 0 && <ChipPick label="Weapon Mastery" count={mg} options={masteryOptions(c, d).map((w) => w.id)} selected={d.masteries ?? []}
@@ -284,7 +286,7 @@ function AsiStep({ c, d, set }: StepProps) {
           {feats.map(({ feat, ok, need }) => (
             <button key={feat.id} type="button" className={`lv-card ${d.asi.featId === feat.id ? 'on' : ''} ${ok ? '' : 'off'}`} disabled={!ok} aria-pressed={d.asi.featId === feat.id}
               onClick={() => setAsi({ featId: feat.id, featAbility: feat.increase.length === 1 ? feat.increase[0] : null })}>
-              <span className="row"><b className="grow">{feat.name}</b>{feat.type === 'epic-boon' && <span className="tag gold">Epic Boon</span>}{!ok && <span className="tag bad">needs {need}</span>}</span>
+              <span className="row"><b className="grow">{feat.name}</b><BookTag book={feat.book} />{feat.type === 'epic-boon' && <span className="tag gold">Epic Boon</span>}{!ok && <span className="tag bad">needs {need}</span>}</span>
               <small className="clamp">{feat.desc}</small>
             </button>
           ))}
@@ -293,7 +295,7 @@ function AsiStep({ c, d, set }: StepProps) {
               selected={d.asi.featAbility ? [d.asi.featAbility] : []} onChange={(v) => setAsi({ featAbility: (v[0] as Ability) ?? null })} />
           )}
           {chosen && <section className="card"><p className="rule-text">{chosen.feat.desc}</p></section>}
-          <p className="hint">These are the free SRD feats. More feats come with custom content later.</p>
+          <p className="hint">More feats come from books you import under Settings › Library.</p>
         </>
       )}
     </div>
@@ -309,9 +311,9 @@ function SpellsStep({ c, d, set }: StepProps) {
         <section key={g.key} className="card">
           <ChipPick label={`${g.label}: pick ${g.count}`} count={g.count} hint={g.hint}
             options={[...(d.spells[g.key] ?? []), ...spellGroupOptions(c, d, g).filter((o) => !(d.spells[g.key] ?? []).includes(o))].sort((a, b) => g.options.indexOf(a) - g.options.indexOf(b))}
-            selected={d.spells[g.key] ?? []}
+            selected={d.spells[g.key] ?? []} book={(id) => spell(id)?.book}
             name={(id) => { const s = spell(id); return s ? `${s.name}${s.level ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
-            detail={(id) => { const s = spell(id); return s ? <><p className="small muted">{LEVEL_LABEL[s.level]} {s.school} · {s.castingTime} · {s.range} · {s.duration}</p><p className="rule-text">{s.desc}</p></> : null; }}
+            detail={(id) => { const s = spell(id); return s ? <><p className="small muted">{LEVEL_LABEL[s.level]} {s.school} · {s.castingTime} · {s.range} · {s.duration}</p><p className="rule-text">{s.desc}</p>{s.book && <p className="hint">{bookLine(s)}</p>}</> : null; }}
             onChange={(v) => set({ ...d, spells: { ...d.spells, [g.key]: v } })} />
         </section>
       ))}

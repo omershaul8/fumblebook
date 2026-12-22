@@ -8,6 +8,10 @@ import type { Ability, Character } from './types';
 
 /** The rules species and lineage of a sheet. The lineage of a 2024 character only shows as the source of its traits. */
 export function speciesOfSheet(c: Character): { species: SrdSpecies; sub: SrdSubrace | null } | null {
+  if (c.speciesId) {
+    const species = SRD[c.edition].species.find((s) => s.id === c.speciesId);
+    return species ? { species, sub: species.subraces.find((s) => s.id === c.subraceId) ?? null } : null;
+  }
   for (const species of SRD[c.edition].species) {
     const sub = species.subraces.find((s) => s.name === c.species) ?? null;
     if (sub) return { species, sub };

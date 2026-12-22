@@ -1,5 +1,5 @@
 import { newId } from './character';
-import type { Srd, SrdSpell } from './srd';
+import { spellListOf, withSubclassMagic, type Srd, type SrdSpell } from './srd';
 import type { Character, Spell } from './types';
 
 export const SCHOOLS = ['Abjuration', 'Conjuration', 'Divination', 'Enchantment', 'Evocation', 'Illusion', 'Necromancy', 'Transmutation'] as const;
@@ -16,19 +16,21 @@ export function srdSpell(s: SrdSpell): Omit<Spell, 'id'> {
 
 /** Class ids of the character's classes, matched by name ("Fighter" → "fighter"). */
 export const classIds = (c: Character): string[] =>
-  c.classes.map((k) => k.name.trim().toLowerCase().replace(/\s+/g, '-')).filter(Boolean);
+  c.classes.map((k) => (k.classId?.includes(':') ? k.classId : k.name.trim().toLowerCase().replace(/\s+/g, '-'))).filter(Boolean);
 
-export interface SpellFilter { q: string; level: number | null; mineOnly: boolean }
+export interface SpellFilter { q: string; level: number | null; mineOnly: boolean; book?: string | null }
 
 /** Rules spells for the picker: search by name, level, and the character's classes. */
 export function findSpells(srd: Srd, c: Character, f: SpellFilter): SrdSpell[] {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
-  const mine = classIds(c);
+  // A class or subclass can learn from another class's list.
+  const own = c.classes.flatMap((k) => srd.classes.filter((x) => x.id === k.classId).map((x) => withSubclassMagic(x, x.subclasses.find((s) => s.id === k.subclassId) ?? null)));
+  const mine = [...classIds(c), ...own.map(spellListOf)];
   // A 2014 patron's expanded list counts as warlock spells.
   const extra = new Set(srd.classes.filter((k) => mine.includes(k.id)).flatMap((k) => k.subclasses)
     .filter((s) => s.expandedList && c.classes.some((k) => k.subclassId === s.id || k.subclass === s.name)).flatMap((s) => s.spells.map((x) => x.id)));
   return srd.spells
-    .filter((s) => (f.level === null || s.level === f.level)
+    .filter((s) => (f.book === undefined || f.book === null || (s.book ?? '') === f.book) && (f.level === null || s.level === f.level)
       && (!f.mineOnly || !mine.length || s.classes.some((k) => mine.includes(k)) || extra.has(s.id))
       && words.every((w) => s.name.toLowerCase().includes(w)))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));

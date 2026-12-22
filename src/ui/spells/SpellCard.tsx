@@ -5,6 +5,8 @@ import { spellLine } from '../../lib/spells';
 import type { Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
 import { SpellSourceFields } from './SpellForm';
+import { SRD } from '../../lib/srd';
+import { bookLine } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { CastBlock } from './Sorcery';
 import type { Replace } from '../types';
@@ -22,6 +24,7 @@ export function SpellCard(props: {
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
   }, [onClose]);
+  const rules = s.srdId ? SRD[c.edition].spells.find((x) => x.id === s.srdId) : undefined;
   const concentrating = c.spellcasting.concentration === s.name;
 
   return (
@@ -43,6 +46,7 @@ export function SpellCard(props: {
         {s.description && <p className="rule-text">{s.description}</p>}
         {s.higher && <p className="rule-text"><b>{s.level === 0 ? 'Cantrip upgrade.' : c.edition === '2024' ? 'Using a higher-level spell slot.' : 'At higher levels.'}</b> {s.higher}</p>}
         {!s.description && !s.srdId && <p className="hint">No description yet. Tap Edit spell to add one.</p>}
+        {rules?.book && <p className="hint">From {bookLine(rules)}</p>}
         <div className="row wrap item-controls">
           {s.level > 0 && <Toggle checked={s.prepared} label="Prepared" onChange={(v) => onChange((x) => { x.prepared = v; })} />}
           {s.concentration && (

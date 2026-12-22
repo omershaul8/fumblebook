@@ -12,6 +12,7 @@ import { Area, NumInput, TextInput } from '../fields';
 import { Icon } from '../icons';
 import { Cropper, PickImage } from '../Portrait';
 import type { Edit, TabProps } from '../types';
+import { BookTag, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 
 type FEdit = (fn: (f: Follower) => void) => void;
@@ -382,8 +383,9 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
   const [type, setType] = useState('');
   const [maxCr, setMaxCr] = useState<number | ''>('');
   const [kind, setKind] = useState<FollowerKind>('companion');
+  const [book, setBook] = useState<string | null>(null);
   const types = useMemo(() => monsterTypes(c.edition), [c.edition]);
-  const shown: Monster[] = findMonsters(c.edition, { q, type: type || undefined, maxCr: maxCr === '' ? undefined : maxCr });
+  const shown: Monster[] = findMonsters(c.edition, { q, type: type || undefined, maxCr: maxCr === '' ? undefined : maxCr, book });
   return (
     <>
       <input className="search" type="search" placeholder="Search creatures" aria-label="Search creatures" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -400,6 +402,7 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
           {FOLLOWER_KINDS.filter((k) => k !== 'hireling').map((k) => <option key={k} value={k}>As {KIND_NAMES[k].toLowerCase()}</option>)}
         </select>
       </div>
+      <SourceFilter edition={c.edition} value={book} onChange={setBook} />
       <ul className="catalog">
         {shown.length === 0 && <li className="hint">Nothing matches. Try the Custom tab.</li>}
         {shown.slice(0, 200).map((m) => (
@@ -407,12 +410,13 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
             <button type="button" className="cat-row" onClick={() => onAdd(fromMonster(m, kind))}>
               <span className="ally-av sm" aria-hidden>{avatarFor({ srdId: m.id, block: m })}</span>
               <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size} {m.type} · AC {m.ac} · {m.hp} HP</small></span>
+              <BookTag book={m.book} />
               <span className="tag gold">CR {m.cr}</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="hint">{shown.length} of the {c.edition} SRD creatures{shown.length > 200 ? ' (first 200 shown, search to narrow)' : ''}. Tap one to add it.</p>
+      <p className="hint">{shown.length} {shown.length === 1 ? 'creature' : 'creatures'} for the {c.edition} rules{shown.length > 200 ? ' (first 200 shown, search to narrow)' : ''}. Tap one to add it.</p>
     </>
   );
 }

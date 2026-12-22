@@ -1,4 +1,4 @@
-import type { Ability, Character, Edition, Item, ProfLevel } from './types';
+import type { Ability, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
 export interface Part { label: string; value: number }
 
@@ -54,16 +54,20 @@ export const proficiencyBonus = (level: number): number => 2 + Math.floor((Math.
 export const activeItems = (c: Character): Item[] =>
   (c.items ?? []).filter((i) => i.equipped && (!i.requiresAttunement || i.attuned) && i.modifiers?.length);
 
-/** Each item bonus to a target, for breakdowns. */
+/** Active items and features from Library books that change numbers (not the ones that only count sometimes). */
+const modifierSources = (c: Character): { name: string; modifiers?: ItemModifier[] }[] =>
+  [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && !f.when)];
+
+/** Each item or feature bonus to a target, for breakdowns. */
 export const itemBonusParts = (c: Character, target: string): Part[] =>
-  activeItems(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set).map((m) => ({ label: i.name, value: m.amount })));
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set).map((m) => ({ label: i.name, value: m.amount })));
 
 export const itemBonus = (c: Character, ...targets: string[]): number =>
   targets.reduce((n, t) => n + itemBonusParts(c, t).reduce((x, p) => x + p.value, 0), 0);
 
 /** Ability score after items: "set" items raise it to their number, then bonuses add. Max 30. */
 export function abilityScore(c: Character, a: Ability): number {
-  const sets = activeItems(c).flatMap((i) => i.modifiers!.filter((m) => m.target === `score:${a}` && m.set).map((m) => m.amount));
+  const sets = modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === `score:${a}` && m.set).map((m) => m.amount));
   return Math.min(30, Math.max(c.abilities[a], ...sets) + itemBonus(c, `score:${a}`));
 }
 

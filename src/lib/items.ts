@@ -31,6 +31,8 @@ export function srdItem(srd: Srd, srdId: string, qty = 1): Omit<Item, 'id'> | nu
     kind: g ? kindOf(g.category) : w ? 'weapon' : a?.category === 'Shield' ? 'shield' : 'armor',
     rarity: 'mundane',
     cost: g ? parseCost(g.cost) : null,
+    ...(g?.desc && g.book ? { description: g.desc } : {}),
+    ...(g?.extra ?? {}),
     ...(a ? { armor: { category: a.category, base: a.base, dex: a.dex, maxDex: a.maxDex, strMin: a.strMin, stealthDis: a.stealthDis } } : {}),
     ...(w ? { weapon: { category: w.category, ranged: w.ranged, damage: w.damage, damageType: w.damageType, versatile: w.versatile ?? '', range: w.range, properties: [...w.properties], mastery: w.mastery } } : {}),
   };
@@ -117,8 +119,8 @@ export function useCharges(item: Item, n = 1): Item {
   return { ...item, charges: { ...item.charges, used } };
 }
 
-export type CatalogGroup = 'weapon' | 'armor' | 'gear' | 'tool' | 'ammunition' | 'focus' | 'pack';
-export interface CatalogEntry { id: string; name: string; group: CatalogGroup; detail: string; cost: string; weight: number }
+export type CatalogGroup = 'magic' | 'weapon' | 'armor' | 'gear' | 'tool' | 'ammunition' | 'focus' | 'pack';
+export interface CatalogEntry { id: string; name: string; group: CatalogGroup; detail: string; cost: string; weight: number; book?: string }
 
 /** Every rules item for the Add item picker, with a one-line summary. */
 export function catalog(srd: Srd): CatalogEntry[] {
@@ -127,10 +129,11 @@ export function catalog(srd: Srd): CatalogEntry[] {
     const a = srd.armor.find((x) => x.id === g.id);
     let group: CatalogGroup = g.contents.length ? 'pack' : /foci/i.test(g.category) ? 'focus' : (kindOf(g.category) === 'shield' ? 'armor' : kindOf(g.category)) as CatalogGroup;
     if (group === ('other' as CatalogGroup)) group = 'gear';
-    let detail = g.category;
+    if (g.extra?.rarity && g.extra.rarity !== 'mundane') group = 'magic';
+    let detail = g.extra?.rarity && g.extra.rarity !== 'mundane' ? `${g.category} · ${g.extra.rarity}` : g.category;
     if (w) detail = [`${w.category}${w.ranged ? ' ranged' : ''}`, `${w.damage} ${w.damageType.toLowerCase()}`, w.versatile ? `Versatile (${w.versatile})` : '', w.ranged || w.properties.includes('Thrown') ? w.range : ''].filter(Boolean).join(' · ');
     if (a) detail = a.category === 'Shield' ? `Shield · +${a.base} AC` : `${a.category} · AC ${a.base}${a.dex ? (a.maxDex === null ? ' + DEX' : ` + DEX (max ${a.maxDex})`) : ''}`;
-    return { id: g.id, name: g.name, group, detail, cost: g.cost, weight: g.weight };
+    return { id: g.id, name: g.name, group, detail, cost: g.cost, weight: g.weight, ...(g.book ? { book: g.book } : {}) };
   }).sort((x, y) => x.name.localeCompare(y.name));
 }
 

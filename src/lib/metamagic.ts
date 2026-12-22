@@ -2,12 +2,16 @@
 // points, the Metamagic options a sorcerer knows, and casting a spell with metamagic. Pure logic, no React.
 import DATA from '../data/metamagic.json';
 import { abilityMod, totalLevel } from './rules';
+import { localId } from './srd';
 import type { Character, Edition, Spell } from './types';
 
 export interface MetaOption { name: string; cost: number | 'level'; desc: string }
 
 const LIST = DATA as Record<Edition, MetaOption[]>;
-export const metamagicList = (edition: Edition): MetaOption[] => LIST[edition];
+let extra: Record<Edition, MetaOption[]> = { '2014': [], '2024': [] };
+/** Metamagic from switched-on Library books. */
+export const setBookMetamagic = (lists: Record<Edition, MetaOption[]>): void => { extra = lists; };
+export const metamagicList = (edition: Edition): MetaOption[] => (extra[edition].length ? [...LIST[edition], ...extra[edition]] : LIST[edition]);
 
 /** Options that can join another option on the same spell. */
 export const STACKS = ['Empowered Spell', 'Seeking Spell'];
@@ -19,7 +23,7 @@ export function metamagicGain(edition: Edition, sorcererLevel: number): number {
 }
 
 export const sorcererLevel = (c: Character): number =>
-  c.classes.filter((k) => (k.classId ?? k.name.trim().toLowerCase()) === 'sorcerer').reduce((n, k) => n + k.level, 0);
+  c.classes.filter((k) => localId(k.classId ?? k.name.trim().toLowerCase()) === 'sorcerer').reduce((n, k) => n + k.level, 0);
 
 // ---------- sorcery points ----------
 
@@ -125,7 +129,7 @@ export function knownMetamagic(c: Character): MetaOption[] {
   for (const f of c.features) {
     const name = f.name.match(KNOWN)?.[1]?.trim();
     if (!name || out.some((o) => o.name === name)) continue;
-    out.push(LIST[c.edition].find((o) => o.name.toLowerCase() === name.toLowerCase()) ?? { name, cost: 1, desc: f.description });
+    out.push(metamagicList(c.edition).find((o) => o.name.toLowerCase() === name.toLowerCase()) ?? { name, cost: 1, desc: f.description });
   }
   return out;
 }
