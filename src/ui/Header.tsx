@@ -125,7 +125,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
         {c.conditions.map((k) => (
           <button key={k} type="button" className="chip cond" onClick={() => edit((d) => { d.conditions = d.conditions.filter((x) => x !== k); })} title="Remove">{k} ×</button>
         ))}
-        <button type="button" className="chip add" onClick={() => setShowConditions((s) => !s)}>{showConditions ? 'Done' : '+ Condition'}</button>
+        <button type="button" className={showConditions ? 'chip add cond-done' : 'chip add'} onClick={() => setShowConditions((s) => !s)}>{showConditions ? '✓ Done' : '+ Condition'}</button>
       </div>
       {effects.length > 0 && <div className="effects">{effects.join(' · ')}</div>}
       {showConditions && (

@@ -741,3 +741,4 @@ html, body { touch-action: pan-x pan-y; }
 .def-pop { display: flex; flex-direction: column; gap: 3px; max-width: 240px; }
 .def-pop b { color: var(--rose, #f43f5e); }
 .def-pop .link { align-self: flex-start; margin-top: 4px; }
+.chip.add.cond-done { font-weight: 600; }
