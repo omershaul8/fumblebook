@@ -189,6 +189,13 @@ artifact build, Pages workflow, version = commit count).
   address bar, so short pages ran past the screen).
 - v1.69: Turning Pages: every page is the same size (Omer): the leaf (`.app` holding the sheet) and `.sheet` are exactly
   one screen tall and longer pages scroll inside the leaf (`.sheet` is the scroll box; turning a page scrolls it to the top).
+- v1.70: Defenses worked out, not just typed (Omer chose A "inked chips + footnotes" from `ui-redesign/fantasy/defenses/`).
+  `src/lib/defenses.ts` `defenseList`: species/class features by name (Damage Resistance: X, 2014 dragonborn ancestry,
+  Dwarven Resilience, Hellish Resistance, Rage and Mindless Rage "only while raging", Purity of Body, Divine Health,
+  Nature's Ward), active items' new bonus targets `resist:/immune:/vuln:<type or condition>` (item form group
+  "Resistances and immunities", no amount), Petrified condition, and hand entries (the old comma text fields; creator
+  repeats skipped). Combat › Defenses: Resistant/Immune/Vulnerable chip rows, numbered source footnotes, tap a chip for
+  its source (Remove for hand entries), "+ Add one by hand". AC notes field only on blank sheets.
 
 ## Backlog / ideas raised
 

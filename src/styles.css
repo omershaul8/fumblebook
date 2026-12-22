@@ -724,3 +724,20 @@ html, body { touch-action: pan-x pan-y; }
 /* v1.65: read-only spellcasting values on rules-made characters */
 .field .locked-val { display: block; padding: 6px 2px; font-size: 1.05rem; }
 .slots .slot-max { display: inline-block; min-width: 36px; text-align: center; }
+
+/* v1.70: Defenses as chips with footnotes (Omer chose A from ui-redesign/fantasy/defenses/) */
+.defenses h4 { margin: 10px 0 5px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.defenses .def-group:first-child h4 { margin-top: 2px; }
+.def-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.def-chip { border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 3px 10px; font-size: 15px; background: none; color: inherit; min-height: 0; }
+.def-chip sup { color: var(--rose, #f43f5e); font-size: 11px; margin-left: 2px; }
+.def-chip.sometimes { opacity: .62; }
+.def-none { font-style: italic; color: var(--muted); font-size: 14px; }
+.def-notes { margin: 12px 0 6px; padding-left: 20px; font-size: 13px; color: var(--muted); }
+.def-notes li::marker { color: var(--rose, #f43f5e); }
+.def-add-btn { margin-top: 4px; }
+.def-add { gap: 8px; margin-top: 6px; }
+.def-add input { flex: 1 1 140px; min-width: 0; }
+.def-pop { display: flex; flex-direction: column; gap: 3px; max-width: 240px; }
+.def-pop b { color: var(--rose, #f43f5e); }
+.def-pop .link { align-self: flex-start; margin-top: 4px; }

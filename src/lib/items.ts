@@ -1,3 +1,4 @@
+import { defenseTargets, isDefenseTarget } from './defenses';
 import { newId } from './character';
 import { ABILITIES, SKILLS, weaponKey } from './rules';
 import type { Srd } from './srd';
@@ -157,6 +158,7 @@ export function modTargets(): { group: string; options: { id: string; label: str
     { group: 'Ability scores', options: ab.map((a) => ({ id: `score:${a.id}`, label: `${a.name} score` })) },
     { group: 'Checks and skills', options: [{ id: 'checks', label: 'All ability checks' }, ...SKILLS.map((k) => ({ id: `skill:${k.id}`, label: k.name }))] },
     { group: 'Attacks and spells', options: [{ id: 'attack', label: 'Attack rolls' }, { id: 'damage', label: 'Damage rolls' }, { id: 'spell-attack', label: 'Spell attack' }, { id: 'spell-dc', label: 'Spell save DC' }] },
+    { group: 'Resistances and immunities', options: defenseTargets() },
   ];
 }
 
@@ -165,4 +167,4 @@ export const modTargetLabel = (id: string): string =>
 
 /** "+1 Armor Class", "Strength score 19". */
 export const modText = (m: ItemModifier): string =>
-  m.set ? `${modTargetLabel(m.target)} ${m.amount}` : `${m.amount >= 0 ? '+' : ''}${m.amount} ${modTargetLabel(m.target)}`;
+  isDefenseTarget(m.target) ? modTargetLabel(m.target) : m.set ? `${modTargetLabel(m.target)} ${m.amount}` : `${m.amount >= 0 ? '+' : ''}${m.amount} ${modTargetLabel(m.target)}`;

@@ -6,13 +6,9 @@ import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '..
 import type { Ability, Attack, Character, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
+import { Popover } from '../Popover';
+import { addHandDefense, DEFENSE_KINDS, defenseList, defenseNotes, removeHandDefense, type DefenseEntry, type DefenseKind } from '../../lib/defenses';
 
-const DEFENSES = [
-  ['resistances', 'Resistances', 'e.g. fire, poison'],
-  ['immunities', 'Immunities', 'e.g. charmed'],
-  ['vulnerabilities', 'Vulnerabilities', 'None'],
-  ['acNotes', 'AC notes', 'e.g. +2 shield, half cover'],
-] as const;
 
 export function CombatTab({ c, edit }: TabProps) {
   const is2024 = c.edition === '2024';
@@ -62,13 +58,12 @@ export function CombatTab({ c, edit }: TabProps) {
       </Section>
 
       <Section title="Defenses">
-        <div className="grid2">
-          {DEFENSES.filter(([k]) => !(c.locked && k === 'acNotes')).map(([k, name, hint]) => (
-            <label key={k} className="field"><span>{name}</span>
-              <TextInput value={c.defenses[k]} label={name} placeholder={hint} onChange={(v) => edit((d) => { d.defenses[k] = v; })} />
-            </label>
-          ))}
-        </div>
+        <Defenses c={c} edit={edit} />
+        {!c.locked && (
+          <label className="field"><span>AC notes</span>
+            <TextInput value={c.defenses.acNotes} label="AC notes" placeholder="e.g. +2 shield, half cover" onChange={(v) => edit((d) => { d.defenses.acNotes = v; })} />
+          </label>
+        )}
       </Section>
 
       <Section title="This turn" actions={<button type="button" className="ghost" onClick={() => edit((d) => { d.turn = { action: false, bonus: false, reaction: false, movement: false }; })}>New turn</button>}>
@@ -133,5 +128,61 @@ function AttackRolls({ c, a }: { c: Character; a: Attack }) {
       <RollButton className="tohit" label={`Roll ${a.name} attack`} onTap={() => roll({ kind: 'attack', label: a.name, bonus: toHit, ability: a.ability, damage: dmg, damageType: a.damageType })}>{signed(toHit)}</RollButton>
       <RollButton className="dmg" label={`Roll ${a.name} damage`} onTap={() => roll({ kind: 'damage', label: `${a.name} damage`, damage: dmg, damageType: a.damageType })}>{dmg} {a.damageType}</RollButton>
     </>
+  );
+}
+
+/** Resistances, immunities and vulnerabilities as ink chips with footnotes; tap a chip for its source. */
+function Defenses({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
+  const list = defenseList(c);
+  const notes = defenseNotes(list);
+  const noteNo = (e: DefenseEntry) => notes.findIndex((n) => n.key === `${e.source}|${e.when ?? ''}`) + 1;
+  const [open, setOpen] = useState<{ e: DefenseEntry; el: HTMLElement } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [kind, setKind] = useState<DefenseKind>('resist');
+  const [name, setName] = useState('');
+  const add = () => { if (name.trim()) edit((d) => addHandDefense(d, kind, name)); setName(''); setAdding(false); };
+  return (
+    <div className="defenses">
+      {DEFENSE_KINDS.map((k) => {
+        const mine = list.filter((e) => e.kind === k.id);
+        return (
+          <div key={k.id} className="def-group">
+            <h4>{k.title}</h4>
+            <div className="def-chips">
+              {mine.length === 0 && <span className="def-none">— none —</span>}
+              {mine.map((e, i) => (
+                <button key={i} type="button" className={`def-chip${e.when ? ' sometimes' : ''}`} aria-label={`${e.name} ${k.one}: ${e.source}${e.when ? `, ${e.when}` : ''}`}
+                  onClick={(ev) => setOpen({ e, el: ev.currentTarget })}>
+                  {e.name}<sup>{noteNo(e)}</sup>
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {notes.length > 0 && <ol className="def-notes">{notes.map((n) => <li key={n.key}>{n.text}</li>)}</ol>}
+      {adding ? (
+        <div className="row wrap def-add">
+          <select aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value as DefenseKind)}>
+            {DEFENSE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.one.charAt(0).toUpperCase() + k.one.slice(1)}</option>)}
+          </select>
+          <input aria-label="Damage type or condition" value={name} placeholder="e.g. cold, charmed" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add(); }} />
+          <button type="button" className="primary" onClick={add}>Add</button>
+          <button type="button" className="ghost" onClick={() => { setAdding(false); setName(''); }}>Cancel</button>
+        </div>
+      ) : (
+        <button type="button" className="add def-add-btn" onClick={() => setAdding(true)}>+ Add one by hand (a spell, a blessing…)</button>
+      )}
+      {open && (
+        <Popover anchor={open.el} onClose={() => setOpen(null)}>
+          <div className="def-pop">
+            <div><b>{open.e.name}</b> {DEFENSE_KINDS.find((k) => k.id === open.e.kind)!.one}</div>
+            <div><span className="muted">from</span> {open.e.source}</div>
+            {open.e.when && <div className="muted small">{open.e.when}</div>}
+            {open.e.hand && <button type="button" className="link danger" onClick={() => { edit((d) => removeHandDefense(d, open.e.kind, open.e.name)); setOpen(null); }}>Remove</button>}
+          </div>
+        </Popover>
+      )}
+    </div>
   );
 }

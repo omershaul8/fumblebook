@@ -566,3 +566,11 @@
 /* v1.69: every page is the same size, one screen tall; longer pages scroll inside the leaf (Omer) */
 :root[data-look='pages'] .app:has(> .sheet) { height: calc(var(--app-h, 100dvh) - 20px); min-height: 0; overflow: hidden; }
 :root[data-look='pages'] .sheet { height: calc(var(--app-h, 100dvh) - 20px); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* v1.70: Defenses written in ink */
+:root[data-look='pages'] .defenses h4 { font: 400 13px var(--round); letter-spacing: .08em; color: rgb(var(--line-rgb) / .65); }
+:root[data-look='pages'] .def-chip { border-color: rgb(var(--line-rgb) / .55); border-radius: 14px 10px 13px 11px; font-size: 16px; }
+:root[data-look='pages'] .def-chip sup, :root[data-look='pages'] .def-notes li::marker, :root[data-look='pages'] .def-pop b { color: #9b1f12; }
+:root[data-look='pages'] .def-notes { font-style: italic; color: rgb(var(--line-rgb) / .7); }
+:root[data-look='pages'] .def-none { color: rgb(var(--line-rgb) / .5); }
+:root[data-look='pages'] .def-add-btn { font-style: italic; font-size: 14px; }

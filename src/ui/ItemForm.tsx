@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { addItem, kindHas, modTargets } from '../lib/items';
+import { isDefenseTarget } from '../lib/defenses';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
 import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type RechargeTime, type WeaponInfo } from '../lib/types';
 import type { Character } from '../lib/types';
@@ -206,7 +207,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
             <p className="hint">Count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
             {(it.modifiers ?? []).map((m, i) => (
               <div key={i} className="mod-row">
-                <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, set: e.target.value.startsWith('score:') ? m.set : undefined })}>
+                <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(isDefenseTarget(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
                   {modTargets().map((g) => (
                     <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
                   ))}
@@ -216,9 +217,9 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
                     <option value="add">Add</option><option value="set">Set to</option>
                   </select>
                 )}
-                <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
+                {!isDefenseTarget(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
                   {(m.set ? SCORE_RANGE : BONUS_RANGE.filter((n) => n !== 0)).map((n) => <option key={n} value={n}>{m.set ? n : signed(n)}</option>)}
-                </select>
+                </select>}
                 <button type="button" className="mini" aria-label="Remove bonus" onClick={() => set({ modifiers: it.modifiers!.filter((_, k) => k !== i) })}>×</button>
               </div>
             ))}
