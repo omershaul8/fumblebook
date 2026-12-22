@@ -112,6 +112,20 @@ describe('casting', () => {
     const tr = metamagicList('2024').find((o) => o.name === 'Transmuted Spell')!;
     expect(metaFits(tr, spell('2024', 'Fireball'), '2024')).toBeNull();
   });
+  it('upcasting spends the chosen higher slot and rolls more dice', () => {
+    const c = newCharacter('2014', 'Wren');
+    c.classes = [{ name: 'Wizard', classId: 'wizard', level: 5, hitDie: 6, hitDiceUsed: 0 }];
+    c.spellcasting.slots[0] = { max: 4, used: 0 };
+    c.spellcasting.slots[2] = { max: 2, used: 1 };
+    const bh = spell('2014', 'Burning Hands');
+    expect(castSlots(c, bh).map((s) => s.key)).toEqual(['1', '3']);
+    const n = castSpell(c, bh, '3', [])!;
+    expect(n.spellcasting.slots[0].used).toBe(0);
+    expect(n.spellcasting.slots[2].used).toBe(2);
+    expect(castSlots(n, bh).map((s) => s.key)).toEqual(['1']);
+    expect(castSpell(n, bh, '3', [])).toBeNull();
+    expect(spellDamage(bh, 3, 5)).toBe('5d6');
+  });
   it('works out damage dice with upcasting and cantrip steps', () => {
     expect(spellDamage(spell('2024', 'Fireball'), 3, 5)).toBe('8d6');
     expect(spellDamage(spell('2024', 'Fireball'), 5, 9)).toBe('10d6');
