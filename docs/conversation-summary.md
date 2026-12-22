@@ -297,6 +297,7 @@ artifact build, Pages workflow, version = commit count).
   `spellcasting` in the data (`slots1: 0`, `castsAtFirst`), so from level 2 Level up gives slots, ability and spells;
   2024 "Monk's Focus" uses are set (apostrophe mismatch). `repairLevels` (on load, backup import, undo) fixes sheets
   levelled before; missing spells must be added by hand.
+- v1.101: the 2024 wizard's creator step asks for 6 spellbook spells, then 4 prepared from them (was only 4 prepared).
 
 ## Backlog / ideas raised
 
@@ -308,5 +309,4 @@ artifact build, Pages workflow, version = commit count).
 - Metamagic gaps: Transmuted Spell's new damage type and Twinned/Heightened targets aren't tracked (just spent);
   2024 Arcane Apotheosis (free option during Innate Sorcery) not handled; blank sheets get points only with a
   "Font of Magic"/"Sorcery Points" feature that has uses.
-- 2024 wizard: the creator asks for 4 prepared spells but not the 6-spell spellbook.
 - Creator gaps: 2014 Fiend expanded spells not asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.

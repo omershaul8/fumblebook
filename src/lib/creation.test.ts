@@ -232,6 +232,18 @@ describe('building the sheet', () => {
 });
 
 describe('2024 gaps: invocations, masteries, lineage ability', () => {
+  it('a 2024 wizard writes 6 spells in the spellbook and prepares 4 of them', () => {
+    const srd = SRD['2024'];
+    const sage = srd.backgrounds.find((b) => b.id === 'sage')!;
+    const d = autofill(draft('2024', { classId: 'wizard', speciesId: 'dwarf', backgroundId: 'sage', bgPlus2: sage.abilityOptions[1], bgPlus1: sage.abilityOptions[0],
+      base: { str: 8, dex: 14, con: 13, int: 15, wis: 12, cha: 10 }, featAbility: { background: 'int' } }));
+    const groups = spellGroups(d).filter((g) => g.key.startsWith('class-'));
+    expect(groups.map((g) => [g.key, g.count])).toEqual([['class-cantrips', 3], ['class-spellbook', 6], ['class-prepared', 4]]);
+    expect(stepIssues(d, 'spells')).toEqual([]);
+    const level1 = buildCharacter(d).spells.filter((s) => s.level === 1 && s.source === 'Wizard');
+    expect(level1).toHaveLength(6);
+    expect(level1.filter((s) => s.prepared)).toHaveLength(4);
+  });
   it('a 2024 warlock picks a real invocation at level 1', () => {
     const ch = SRD['2024'].classes.find((c) => c.id === 'warlock')!.choices.find((x) => x.id === 'invocation')!;
     expect(ch.kind).toBe('option');

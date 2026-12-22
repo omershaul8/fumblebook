@@ -168,7 +168,7 @@ function build(ed) {
         prepared,
         slots1: sc.spell_slots_level_1 ?? 0,
         pact: c.index === 'warlock',
-        spellbook: c.index === 'wizard' && ed === '2014' ? 6 : 0,
+        spellbook: c.index === 'wizard' ? 6 : 0,
       } : null,
       features: feats1.map(featureOut),
       choices,
