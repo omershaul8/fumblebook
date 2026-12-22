@@ -157,6 +157,9 @@ export interface Feature {
   unlimited?: boolean;
   /** A pool of points spent in any amount (Lay on Hands): shown as a number instead of pips. */
   pool?: boolean;
+  /** A free casting of this rules spell (species spells), at `spellLevel` when it is cast above its own level. */
+  spellId?: string;
+  spellLevel?: number;
 }
 
 export interface Slot {

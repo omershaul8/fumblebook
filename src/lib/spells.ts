@@ -24,9 +24,12 @@ export interface SpellFilter { q: string; level: number | null; mineOnly: boolea
 export function findSpells(srd: Srd, c: Character, f: SpellFilter): SrdSpell[] {
   const words = f.q.toLowerCase().split(/\s+/).filter(Boolean);
   const mine = classIds(c);
+  // A 2014 patron's expanded list counts as warlock spells.
+  const extra = new Set(srd.classes.filter((k) => mine.includes(k.id)).flatMap((k) => k.subclasses)
+    .filter((s) => s.expandedList && c.classes.some((k) => k.subclassId === s.id || k.subclass === s.name)).flatMap((s) => s.spells.map((x) => x.id)));
   return srd.spells
     .filter((s) => (f.level === null || s.level === f.level)
-      && (!f.mineOnly || !mine.length || s.classes.some((k) => mine.includes(k)))
+      && (!f.mineOnly || !mine.length || s.classes.some((k) => mine.includes(k)) || extra.has(s.id))
       && words.every((w) => s.name.toLowerCase().includes(w)))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
 }

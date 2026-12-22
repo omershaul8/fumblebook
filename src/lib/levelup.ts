@@ -9,6 +9,7 @@ import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, p
 import { parseCost, srdItem, syncItemAttack } from './items';
 import { costText, knownMetamagic, metamagicGain, metamagicList } from './metamagic';
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
+import { addSpeciesSpells, speciesSpellsGained } from './speciesSpells';
 import { srdSpell } from './spells';
 import { SRD, type ClassChoice, type Named, type Srd, type SrdClass, type SrdClassLevel, type SrdLevelFeat, type SrdSubclass, type SrdWeapon } from './srd';
 import type { Ability, Character, ClassEntry } from './types';
@@ -300,7 +301,10 @@ export function multiclassProfs(c: Character, d: LevelDraft): string[] {
 const hasFeatureStep = (c: Character, d: LevelDraft) =>
   newClassFeatures(c, d).length > 0 || subclassChoices(c, d).length > 0 || newSubclassFeatures(c, d).length > 0
   || levelChoices(c, d).length > 0 || expertiseCount(c, d) > 0 || invocationCount(c, d) > 0 || masteryGain(c, d) > 0 || !!multiclassSkills(c, d) || multiclassProfs(c, d).length > 0
-  || !!metaSwapOptions(c, d);
+  || !!metaSwapOptions(c, d) || newSpeciesSpells(c, d).length > 0;
+
+/** Species spells this character level brings (2024 lineages, 2014 tiefling). */
+export const newSpeciesSpells = (c: Character, d: LevelDraft): string[] => (d.classId ? speciesSpellsGained(c, totalLevel(c) + 1).map((s) => s.id) : []);
 
 // ---------- step 4: ASI or feat ----------
 
@@ -362,7 +366,10 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
   if (!row) return [];
   const max = maxSpellLevel(cls, level);
   const owned = new Set(c.spells.map((s) => s.srdId).filter(Boolean));
-  const list = (from: number, to: number) => srd.spells.filter((s) => s.classes.includes(cls.id) && s.level >= from && s.level <= to && !owned.has(s.id))
+  // A 2014 patron adds spells to the list the warlock learns from.
+  const sub = chosenSubclass(c, d);
+  const extra = new Set(sub?.expandedList ? sub.spells.map((s) => s.id) : []);
+  const list = (from: number, to: number) => srd.spells.filter((s) => (s.classes.includes(cls.id) || (s.level > 0 && extra.has(s.id))) && s.level >= from && s.level <= to && !owned.has(s.id))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
   const groups: LevelSpellGroup[] = [];
   const cantrips = row.cantrips - (prev?.cantrips ?? 0);
@@ -374,6 +381,8 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
     groups.push({ key: `cantrips-${ch.id}`, label: `${o.name} cantrips`, count: o.cantrips, prepared: true,
       options: srd.spells.filter((s) => s.level === 0 && s.classes.includes(from) && !owned.has(s.id)).map((s) => s.id) });
   }
+  // 2014 Circle of the Land: one more druid cantrip.
+  if (newSubclassFeatures(c, d).some((f) => f.name === 'Bonus Cantrip')) groups.push({ key: 'bonus-cantrip', label: 'Bonus Cantrip', count: 1, options: list(0, 0), prepared: true });
   if (max === 0 || !cls.spellcasting) return groups;
   if (cls.id === 'wizard') {
     groups.push({ key: 'spellbook', label: 'Spellbook', count: level === 1 ? 6 : 2, options: list(1, max), prepared: false,
@@ -408,7 +417,7 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
 /** Spells a subclass always has (2014 domain and oath spells) that this level adds. */
 export function subclassSpells(c: Character, d: LevelDraft): string[] {
   const sub = chosenSubclass(c, d);
-  if (!sub || !alwaysPrepared(c, d.classId ?? '')) return [];
+  if (!sub || sub.expandedList) return [];
   const level = newClassLevel(c, d);
   const picking = subclassChoices(c, d).length > 0;
   const land = d.choices.land?.[0] ?? knownLand(c);
@@ -416,11 +425,8 @@ export function subclassSpells(c: Character, d: LevelDraft): string[] {
   return sub.spells.filter((s) => (picking ? s.level <= level : s.level === level) && (!s.land || s.land === land) && !owned.has(s.id)).map((s) => s.id);
 }
 
-/** Classes whose subclass spells are always prepared. (2014 Land and Fiend lists work differently: see the backlog.) */
-const alwaysPrepared = (c: Character, classId: string) => (c.edition === '2024' ? ['cleric', 'paladin', 'sorcerer', 'warlock', 'druid'] : ['cleric', 'paladin']).includes(classId);
-
 const LAND = 'Circle Land: ';
-/** 2024 Circle of the Land: the land chosen now. */
+/** Circle of the Land: the land chosen (2024: chosen again after each long rest). */
 export const knownLand = (c: Character): string | null => c.features.find((f) => f.name.startsWith(LAND))?.name.slice(LAND.length) ?? null;
 
 /** The lands to choose from after a long rest, or null for everyone else. */
@@ -452,7 +458,7 @@ function addSubclassSpells(c: Character): Character {
   for (const k of c.classes) {
     const cls = classOfEntry(c, k);
     const sub = cls && subclassOf(c, k);
-    if (!cls || !sub || !alwaysPrepared(c, cls.id)) continue;
+    if (!cls || !sub || sub.expandedList) continue;
     for (const x of sub.spells) {
       if (x.level > k.level || (x.land && x.land !== knownLand(c)) || spells.some((s) => s.srdId === x.id)) continue;
       const s = srdOf(c).spells.find((y) => y.id === x.id);
@@ -690,7 +696,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   }
 
   n.levelUndo = { label: `${cls.name} ${level}`, before };
-  return setFeatureLimits(n);
+  return addSpeciesSpells(setFeatureLimits(n));
 }
 
 /** Skills, languages and proficiencies an option gives, with where they come from. */
@@ -821,7 +827,7 @@ export function repairLevels(c: Character): Character {
       out = { ...out, spellcasting: { ...out.spellcasting, ability: out.spellcasting.ability || cls.spellcasting!.ability, slots: computeSlots(c).slots.map((max) => ({ max, used: 0 })) } };
     }
   }
-  return setFeatureLimits(addSubclassSpells(refreshRules(mergeGrown(out))));
+  return addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(mergeGrown(out)))));
 }
 
 /** "Bardic Inspiration (d6)" and "(d8)" are one feature: keep the first with the newest name and text. */

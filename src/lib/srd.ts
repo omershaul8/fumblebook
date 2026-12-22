@@ -57,6 +57,8 @@ export interface SrdClassLevel {
 export interface SrdSubclass { id: string; name: string; desc: string; features: (Named & { level: number })[];
   /** Always-prepared spells; `land` ones only while that land is chosen (2024 Circle of the Land). */
   spells: { level: number; id: string; land?: string }[];
+  /** The spells are only added to the class's spell list to choose from (2014 warlock patrons), not always prepared. */
+  expandedList?: boolean;
   /** Options picked with a feature after level 1. */
   choices: (ClassChoice & { level: number })[] }
 export interface SrdLevelFeat {
@@ -78,6 +80,12 @@ export interface SpeciesBits {
   spells: string[];
   featChoice: 'origin' | null;
   speedOverride: number | null;
+  /** Spells that arrive at a later character level; each can also be cast once per long rest without a slot. */
+  laterSpells?: { level: number; id: string; castLevel?: number }[];
+  /** `spells` that can be cast without a slot as often as the proficiency bonus. */
+  profCasts?: string[];
+  /** Abilities the species spells can be cast with (the player chooses when there are several). */
+  spellAbility?: Ability[];
 }
 export interface SrdSubrace extends SpeciesBits { id: string; name: string; bonuses: Partial<Record<Ability, number>>; hpPerLevel: number; damageType?: string | null }
 export interface SrdSpecies extends SpeciesBits {

@@ -3,7 +3,7 @@ import {
   applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions,
   hpGain, invocationCount, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelChanges, levelChoices, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
   multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices,
-  subclassSpells, type LevelDraft, type LevelStep,
+  subclassSpells, newSpeciesSpells, type LevelDraft, type LevelStep,
 } from '../../lib/levelup';
 import { ABILITIES, modifier, signed, SKILLS, totalLevel } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
@@ -154,6 +154,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
   const profs = multiclassProfs(c, d);
   const granted = subclassSpells(c, d);
   const sw = metaSwapOptions(c, d);
+  const species = newSpeciesSpells(c, d);
   const srd = SRD[c.edition];
   return (
     <div className="step">
@@ -168,7 +169,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
           <div className="lv-card off"><b>More subclasses</b><small>Come with custom content later</small></div>
         </>
       )}
-      {(features.length > 0 || subFeatures.length > 0 || profs.length > 0 || granted.length > 0) && (
+      {(features.length > 0 || subFeatures.length > 0 || profs.length > 0 || granted.length > 0 || species.length > 0) && (
         <section className="card">
           <h3>You gain</h3>
           <ul className="plain rules">
@@ -176,6 +177,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
             {subFeatures.map((f) => <Rule key={f.name} name={`${f.name} (${(subs.find((s) => s.id === d.subclassId) ?? { name: c.classes.find((k) => k.classId === cls.id)?.subclass ?? '' }).name} ${f.level})`} desc={f.desc} />)}
             {profs.length > 0 && <li><b>Proficiencies:</b> {profs.join(', ').replace(/Tool: /g, '')}</li>}
             {granted.length > 0 && <li><b>Always-prepared spells:</b> {granted.map((id) => srd.spells.find((s) => s.id === id)?.name ?? id).join(', ')}</li>}
+            {species.length > 0 && <li><b>{c.species} spells:</b> {species.map((id) => srd.spells.find((s) => s.id === id)?.name ?? id).join(', ')} (once per long rest without a slot)</li>}
           </ul>
         </section>
       )}

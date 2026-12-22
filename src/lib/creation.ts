@@ -3,6 +3,7 @@
 import { newCharacter, newId } from './character';
 import { setFeatureLimits } from './featureUses';
 import { srdItem } from './items';
+import { speciesAbilities, addSpeciesSpells } from './speciesSpells';
 import { srdSpell } from './spells';
 import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS, weaponKey } from './rules';
 import { SRD, type ClassChoice, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
@@ -282,8 +283,11 @@ export function chosenEquipment(d: Draft): { items: { id: string; name: string; 
 
 export interface SpellGroup { key: string; label: string; count: number; options: string[]; fixed?: boolean; hint?: string }
 
-const spellsOf = (d: Draft, cls: string, level: number) =>
-  srdFor(d).spells.filter((s) => s.classes.includes(cls) && s.level === level).map((s) => s.id);
+const spellsOf = (d: Draft, cls: string, level: number) => {
+  // A 2014 warlock patron adds spells to the list.
+  const extra = classOf(d)?.id === cls && level > 0 && classOf(d)?.subclass ? classOf(d)!.subclasses.find((s) => s.expandedList)?.spells.map((s) => s.id) ?? [] : [];
+  return srdFor(d).spells.filter((s) => (s.classes.includes(cls) || extra.includes(s.id)) && s.level === level).map((s) => s.id);
+};
 
 /** How many level-1 spells a 2014 prepared caster prepares: ability modifier + level (min 1). */
 function preparedCount(d: Draft): number {
@@ -293,18 +297,15 @@ function preparedCount(d: Draft): number {
   return Math.max(1, modifier(finalScores(d)[sc.ability]) + 1);
 }
 
-/** 2024 Elf, Gnome and Tiefling lineages cast their spells with Intelligence, Wisdom or Charisma (player's choice). */
-export function lineageCasting(d: Draft): boolean {
-  return d.edition === '2024' && ['elf', 'gnome', 'tiefling'].includes(d.speciesId ?? '') && !!subraceOf(d)?.spells.length;
-}
-export const LINEAGE_ABILITIES: Ability[] = ['int', 'wis', 'cha'];
+/** Species spells and the abilities they can use: 2024 Elf, Gnome and Tiefling lineages cast their spells with Intelligence, Wisdom or Charisma (player's choice). */
+export const lineageAbilities = (d: Draft): Ability[] => (speciesOf(d) && (subraceOf(d) || !speciesOf(d)!.subraces.length) ? speciesAbilities(speciesOf(d)!, subraceOf(d)) : []);
+export const lineageCasting = (d: Draft): boolean => lineageAbilities(d).length > 1;
 
 /** Always-prepared or granted spells that need no choice. */
 export function grantedSpells(d: Draft): { id: string; from: string }[] {
   const out: { id: string; from: string }[] = [];
   const sp = speciesOf(d);
   for (const id of [...(sp?.spells ?? []), ...(subraceOf(d)?.spells ?? [])]) out.push({ id, from: subraceOf(d)?.name ?? sp!.name });
-  if (d.edition === '2014' && d.speciesId === 'tiefling') out.push({ id: 'thaumaturgy', from: 'Infernal Legacy' });
   if (d.edition === '2014' && classOf(d)?.subclass?.name === 'Life') for (const id of ['bless', 'cure-wounds']) out.push({ id, from: 'Life Domain' });
   return out;
 }
@@ -616,10 +617,10 @@ export function buildCharacter(d: Draft): Character {
     const ability = g.key.startsWith('class-') ? classAbility : miFeat ? d.featAbility[miFeat.source] ?? null : null;
     for (const id of d.spellPicks[g.key] ?? []) addSpell(id, g.key === 'class-spellbook' ? prepared.has(id) : true, source, ability);
   }
-  const lineage = lineageCasting(d) ? d.featAbility.lineage ?? null : null;
+  const lineage = lineageCasting(d) ? d.featAbility.lineage ?? null : lineageAbilities(d)[0] ?? null;
   const speciesSpells = new Set([...(speciesOf(d)?.spells ?? []), ...(subraceOf(d)?.spells ?? [])]);
   for (const s of grantedSpells(d)) {
-    const fromSpecies = speciesSpells.has(s.id) || s.from === 'Infernal Legacy';
+    const fromSpecies = speciesSpells.has(s.id);
     addSpell(s.id, true, fromSpecies ? sp.name : s.from, fromSpecies ? lineage : null);
   }
   if (d.classChoices.invocation?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain', classAbility);
@@ -666,5 +667,5 @@ export function buildCharacter(d: Draft): Character {
   }
   c.features = features;
   c.ac = acBreakdown(c).total;
-  return setFeatureLimits(c);
+  return addSpeciesSpells(setFeatureLimits(c));
 }

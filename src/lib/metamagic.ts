@@ -206,11 +206,16 @@ export function arcanumLeft(c: Character, s: Spell): number {
   return f ? Math.max(0, f.usesMax - f.usesUsed) : 0;
 }
 
+/** A species spell's own castings without a slot. */
+const freeIndex = (c: Character, s: Spell): number => (s.srdId ? c.features.findIndex((f) => f.spellId === s.srdId && f.usesUsed < f.usesMax) : -1);
+
 /** Slot choices to cast a spell: levels at or above the spell's with a slot left, and the pact slot. */
 export function castSlots(c: Character, s: Spell): { key: string; level: number; label: string }[] {
   if (s.level === 0) return [];
   const out: { key: string; level: number; label: string }[] = [];
   if (arcanumLeft(c, s) > 0) out.push({ key: 'arcanum', level: s.level, label: 'Arcanum' });
+  const free = c.features[freeIndex(c, s)];
+  if (free) out.push({ key: 'free', level: free.spellLevel ?? s.level, label: 'Free' });
   for (let l = s.level; l <= 9; l++) if (slotsLeft(c, l) > 0) out.push({ key: String(l), level: l, label: ORD[l] });
   const p = c.spellcasting.pact;
   if (p.max > p.used && p.level >= s.level) out.push({ key: 'pact', level: p.level, label: `Pact ${ORD[p.level]}` });
@@ -227,6 +232,11 @@ export function castSpell(c: Character, s: Spell, slotKey: string | null, metas:
     if (slotKey === 'arcanum') {
       if (arcanumLeft(c, s) <= 0) return null;
       const at = arcanumIndex(c, s);
+      next = { ...next, features: c.features.map((f, i) => (i === at ? { ...f, usesUsed: f.usesUsed + 1 } : f)) };
+    } else if (slotKey === 'free') {
+      const at = freeIndex(c, s);
+      if (at < 0) return null;
+      level = c.features[at].spellLevel ?? s.level;
       next = { ...next, features: c.features.map((f, i) => (i === at ? { ...f, usesUsed: f.usesUsed + 1 } : f)) };
     } else if (slotKey === 'pact') {
       if (sc.pact.used >= sc.pact.max) return null;

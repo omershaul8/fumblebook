@@ -63,6 +63,31 @@ function optionsIn(desc, names) {
 }
 const feature = (list, name) => need(list.find((f) => f.name === name), name);
 
+/** 2014 Circle of the Land: the spells arrive two per level for each land, in this order in the source. */
+const LANDS_2014 = ['Arctic', 'Coast', 'Desert', 'Forest', 'Grassland', 'Mountain', 'Swamp'];
+
+function fix2014(data, sub) {
+  const name = (key) => byId(data.spells, key).name;
+  const land = sub('druid', 'land');
+  if (land.spells.length !== LANDS_2014.length * 8) throw new Error('srd-fixes: 2014 land spells changed');
+  land.spells = land.spells.map((s, i) => ({ ...s, land: LANDS_2014[Math.floor(i / 8)] }));
+  if (!land.features.some((f) => f.name === 'Circle Spells')) land.features.push({ name: 'Circle Spells', level: 3,
+    desc: "Your mystical connection to the land infuses you with the ability to cast certain spells. At 3rd, 5th, 7th, and 9th level you gain access to circle spells connected to the land where you became a druid.\nOnce you gain access to a circle spell, you always have it prepared, and it doesn't count against the number of spells you can prepare each day. If you gain access to a spell that doesn't appear on the druid spell list, the spell is nonetheless a druid spell for you." });
+  land.features.sort((a, b) => a.level - b.level);
+  land.choices = [{ id: 'land', label: 'Circle Land', kind: 'option', count: 1, level: 3, late: true,
+    options: LANDS_2014.map((l) => ({ name: l, desc: [3, 5, 7, 9].map((n) => `Druid level ${n}: ${land.spells.filter((s) => s.land === l && s.level === n).map((s) => name(s.id)).join(', ')}`).join('\n') })) }];
+  sub('warlock', 'fiend').expandedList = true;
+  Object.assign(byId(data.species, 'tiefling'), { spells: ['thaumaturgy'], spellAbility: ['cha'], laterSpells: [{ level: 3, id: 'hellish-rebuke', castLevel: 2 }, { level: 5, id: 'darkness' }] });
+}
+
+/** 2024 lineage spells: known from level 1, and those that arrive at character levels 3 and 5. */
+const LINEAGE_SPELLS = {
+  'elven-lineage-drow': ['Dancing Lights', 'Faerie Fire', 'Darkness'], 'elven-lineage-high-elf': ['Prestidigitation', 'Detect Magic', 'Misty Step'],
+  'elven-lineage-wood-elf': ['Druidcraft', 'Longstrider', 'Pass without Trace'],
+  'fiendish-legacy-abyssal': ['Poison Spray', 'Ray of Sickness', 'Hold Person'], 'fiendish-legacy-chthonic': ['Chill Touch', 'False Life', 'Ray of Enfeeblement'],
+  'fiendish-legacy-infernal': ['Fire Bolt', 'Hellish Rebuke', 'Darkness'],
+};
+
 export function fixSrd(data, { skillNames }) {
   const cls = (key) => byId(data.classes, key);
   const sub = (c, key) => byId(cls(c).subclasses, key);
@@ -76,7 +101,7 @@ export function fixSrd(data, { skillNames }) {
   const lore = cls('bard').subclasses[0];
   lore.choices = [{ ...skillChoice('lore-skills', 'Bonus Proficiencies', 3, allSkills), level: 3 }];
 
-  if (data.edition !== '2024') return data;
+  if (data.edition !== '2024') { fix2014(data, sub); return data; }
 
   // ---------- classes ----------
   cls('druid').levels.forEach((l) => { l.cantrips = l.level >= 10 ? 4 : l.level >= 4 ? 3 : 2; });
@@ -126,6 +151,22 @@ export function fixSrd(data, { skillNames }) {
   for (const s of data.species) {
     if (s.id === 'human') s.size = 'Medium or Small';
     if (s.size === 'Medium or Small') s.traitChoices.push({ id: 'size', label: 'Size', kind: 'option', count: 1, options: [{ name: 'Size: Medium', desc: 'You are Medium.' }, { name: 'Size: Small', desc: 'You are Small.' }] });
+  }
+
+  for (const s of data.species) {
+    if (['elf', 'gnome', 'tiefling'].includes(s.id)) s.spellAbility = ['int', 'wis', 'cha'];
+    if (s.id === 'tiefling') s.spells = ['thaumaturgy'];
+    for (const r of s.subraces) {
+      if (r.id === 'gnomish-lineage-forest-gnome') r.profCasts = ['speak-with-animals'];
+      const list = LINEAGE_SPELLS[r.id];
+      if (!list) continue;
+      r.spells = [spellId(list[0])];
+      r.laterSpells = [{ level: 3, id: spellId(list[1]) }, { level: 5, id: spellId(list[2]) }];
+      // The spells themselves are on the Spells page from the level they arrive, so no "You know the spell…" traits for them.
+      const before = r.traits.length;
+      r.traits = r.traits.filter((t) => !list.slice(1).includes(t.name));
+      if (before - r.traits.length !== 2) throw new Error(`srd-fixes: ${r.id} traits changed`);
+    }
   }
 
   // ---------- spells ----------

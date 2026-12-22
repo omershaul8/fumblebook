@@ -310,15 +310,20 @@ artifact build, Pages workflow, version = commit count).
   recharge, `shortRegain`, `unlimited`, `pool` = number field for Lay on Hands); applied by creator, Level up and on load.
   Circle land chips on the Spells page (`setLand`). `repairLevels` corrects older sheets on load; the Features page shows
   "Choices to make" (`src/ui/MissedChoices.tsx`) for missed picks. 2024 rogues pick a third language.
+- v1.103: later species spells and 2014 subclass lists. Species/lineage data has `laterSpells` (level, id, castLevel),
+  `profCasts`, `spellAbility`; `src/lib/speciesSpells.ts` adds them at character levels 3/5 (2024 elf, tiefling; 2014
+  tiefling) on Level up and on load, each with a "Free casting: X" feature (`Feature.spellId`, cast slot key "free").
+  2014 Circle of the Land asks for the land at level 3 (`Circle Land: …`) and its bonus cantrip; the 2014 Fiend list is
+  `expandedList` on the subclass: added to the warlock's options in the creator, Level up and "Only Warlock spells".
 
 ## Backlog / ideas raised
 
 - Custom content (Omer: "later"): own classes/subclasses, species, backgrounds, feats, spells, items beyond the SRD.
-- Level up gaps: 2014 known casters can't swap a spell in the wizard (nor swap an invocation); 2014 Land/Fiend subclass
-  spell lists only as text; Lessons of the First Ones doesn't ask for its origin feat; later lineage spells (level 3/5) not added.
+- Level up gaps: 2014 known casters can't swap a spell in the wizard (nor swap an invocation); Lessons of the
+  First Ones doesn't ask for its origin feat.
 - Follower gaps: 2014 Find Steed and familiars keep their beast type (not changed to celestial/fey/fiend); no other summon
   spells in the SRD beyond these; custom creatures get one attack (more text in notes).
 - Metamagic gaps: Transmuted Spell's new damage type and Twinned/Heightened targets aren't tracked (just spent);
   2024 Arcane Apotheosis (free option during Innate Sorcery) not handled; blank sheets get points only with a
   "Font of Magic"/"Sorcery Points" feature that has uses.
-- Creator gaps: 2014 Fiend expanded spells not asked; equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.
+- Creator gaps: equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.

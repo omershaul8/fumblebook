@@ -94,7 +94,7 @@ function FontSheet({ c, replace, onClose }: { c: Character; replace: Replace; on
 
 /** How many casts a slot choice has left ("2 left"), for the chips. */
 function slotCount(c: Character, key: string): string {
-  if (key === 'ritual' || key === 'arcanum') return '';
+  if (key === 'ritual' || key === 'arcanum' || key === 'free') return '';
   const n = key === 'pact' ? c.spellcasting.pact.max - c.spellcasting.pact.used : slotsLeft(c, Number(key));
   return String(n);
 }

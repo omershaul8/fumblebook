@@ -3,10 +3,11 @@ import { newCharacter } from './character';
 import {
   applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, repairLevels, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
   levelSteps, newLevelDraft, subclassChoices, undoLevelUp, levelInvocationOptions, masteryGain, masteryOptions, type LevelDraft,
-  landOptions, levelChoices, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, setLand, spellGroupOptions, subclassSpells, choiceOptions, expertiseCount, epicBoonDue, asiDue, invocationCount,
+  landOptions, levelChoices, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, setLand, spellGroupOptions, subclassSpells, choiceOptions, expertiseCount, epicBoonDue, asiDue, invocationCount, newSpeciesSpells,
 } from './levelup';
 import { longRest, shortRest } from './rules';
 import { castSlots, castSpell } from './metamagic';
+import { findSpells } from './spells';
 import { SRD } from './srd';
 import type { Character, Edition } from './types';
 
@@ -279,7 +280,7 @@ describe('rules data corrections (v1.102)', () => {
       if (cls.spellcasting && !(ed === '2014' && cls.id === 'bard')) expect(own - extra, `${ed} ${cls.id} cantrips`).toBe(last.cantrips);
     }
   });
-  const classExtraCantrips = (c: Character) => (c.features.some((f) => /: (Magician|Thaumaturge)$/.test(f.name)) ? 1 : 0) + (c.features.some((f) => /: (Blessed|Druidic) Warrior$/.test(f.name)) ? 2 : 0) + (c.features.some((f) => /^(Magical Discoveries|Additional Magical Secrets)$/.test(f.name)) ? 2 : 0);
+  const classExtraCantrips = (c: Character) => (c.features.some((f) => /: (Magician|Thaumaturge)$/.test(f.name)) ? 1 : 0) + (c.features.some((f) => /: (Blessed|Druidic) Warrior$/.test(f.name)) ? 2 : 0) + (c.features.some((f) => f.name === 'Bonus Cantrip') ? 1 : 0) + (c.features.some((f) => /^(Magical Discoveries|Additional Magical Secrets)$/.test(f.name)) ? 2 : 0);
 
   it('2024 subclasses bring their always-prepared spells', () => {
     const life = climb('2024', 'cleric', 5).spells.filter((s) => s.source === 'Life Domain' || ['aid', 'bless', 'cure-wounds'].includes(s.srdId!)).map((s) => s.srdId);
@@ -360,5 +361,73 @@ describe('rules data corrections (v1.102)', () => {
     const g = levelSpellGroups(c, draft(c)).find((x) => x.key === 'spells')!;
     expect(g.options).toContain('fireball');
     expect(subclassSpells(c, draft(c))).toEqual([]);
+  });
+});
+
+describe('later species spells and 2014 subclass lists (v1.103)', () => {
+  const elf = (lineage: string, over: Partial<Character> = {}): Character => ({
+    ...hero('2024', 'fighter', 1), species: 'Elf',
+    features: [{ id: 'l', name: 'Lineage', source: lineage, description: '', usesMax: 0, usesUsed: 0, recharge: 'long' }], ...over,
+  });
+  const ids = (c: Character) => c.spells.map((s) => s.srdId);
+  const up = (c: Character, to: number) => { let x = c; while (x.classes[0].level < to) x = applyLevelUp(x, draft(x, { subclassId: 'champion' })); return x; };
+
+  it('a high elf learns Detect Magic at 3 and Misty Step at 5, each with one free casting', () => {
+    const c = elf('Elven Lineage: High Elf', { spells: [{ id: 'p', srdId: 'prestidigitation', name: 'Prestidigitation', level: 0, concentration: false, ritual: false, prepared: true, source: 'Elf', ability: 'cha' }] });
+    expect(newSpeciesSpells(up(c, 2), draft(up(c, 2)))).toEqual(['detect-magic']);
+    expect(ids(up(c, 2))).toEqual(['prestidigitation']);
+    expect(ids(up(c, 4))).toEqual(['prestidigitation', 'detect-magic']);
+    const five = up(c, 5);
+    const misty = five.spells.find((s) => s.srdId === 'misty-step')!;
+    expect(misty).toMatchObject({ ability: 'cha', source: 'Elf' });
+    expect(castSlots(five, misty).map((s) => s.key)).toEqual(['free']);
+    const cast = castSpell(five, misty, 'free', [])!;
+    expect(castSlots(cast, misty)).toEqual([]);
+    expect(castSlots(longRest(cast), misty)).toHaveLength(1);
+    const again = repairLevels(five); // fills in the stub cantrip above
+    expect(ids(again)).toEqual(ids(five));
+    expect(again.features).toEqual(five.features);
+    expect(repairLevels(again)).toBe(again);
+    expect(ids(undoLevelUp(five))).not.toContain('misty-step');
+  });
+  it('repairs an older sheet: missing spells added, early "You know the spell" traits gone', () => {
+    const trait = (name: string) => ({ id: name, name, source: 'Elven Lineage: Drow', description: `You know the spell ${name}.`, usesMax: 0, usesUsed: 0, recharge: 'long' as const });
+    const old = elf('Elven Lineage: Drow', { features: [trait('Dancing Lights'), trait('Faerie Fire'), trait('Darkness')], abilities: { str: 10, dex: 10, con: 10, int: 8, wis: 14, cha: 12 } });
+    old.classes[0].level = 3;
+    const r = repairLevels(old);
+    expect(ids(r)).toEqual(['dancing-lights', 'faerie-fire']);
+    expect(r.spells[0].ability).toBe('wis');
+    expect(r.features.map((f) => f.name)).toEqual(['Dancing Lights', 'Free casting: Faerie Fire']);
+  });
+  it('every lineage spell exists, and a 2014 tiefling casts Hellish Rebuke at 2nd level', () => {
+    for (const ed of ['2014', '2024'] as const) for (const s of SRD[ed].species) for (const b of [s, ...s.subraces]) {
+      for (const x of [...b.spells, ...(b.laterSpells ?? []).map((l) => l.id)]) expect(SRD[ed].spells.some((q) => q.id === x), x).toBe(true);
+    }
+    const t = repairLevels({ ...hero('2014', 'fighter', 5), species: 'Tiefling' });
+    expect(ids(t)).toEqual(['thaumaturgy', 'hellish-rebuke', 'darkness']);
+    expect(castSlots(t, t.spells[1])).toEqual([{ key: 'free', level: 2, label: 'Free' }]);
+  });
+  it('a 2014 Land druid picks a land at level 3 and gets its spells', () => {
+    const two = climb('2014', 'druid', 2);
+    expect(two.features.some((f) => f.name.startsWith('Circle Land'))).toBe(false);
+    expect(levelChoices(two, draft(two)).find((x) => x.id === 'land')!.options!.map((o) => o.name)).toEqual(['Arctic', 'Coast', 'Desert', 'Forest', 'Grassland', 'Mountain', 'Swamp']);
+    const c = climb('2014', 'druid', 9);
+    const land = c.spells.filter((s) => s.source === 'Land').map((s) => s.srdId);
+    for (const id of ['hold-person', 'spike-growth', 'sleet-storm', 'slow', 'cone-of-cold']) expect(ids(c)).toContain(id);
+    expect(land).not.toContain('mirror-image');
+    expect(landOptions(c)).toBeNull();
+    // An older sheet is asked for its land.
+    const old = { ...c, features: c.features.filter((f) => !f.name.startsWith('Circle Land')), spells: c.spells.filter((s) => s.source !== 'Land') };
+    const m = missedChoices(old);
+    expect(m.map((x) => x.choice.label)).toEqual(['Circle Land']);
+    expect(ids(pickMissed(old, m[0], ['Coast']))).toContain('misty-step');
+  });
+  it('a 2014 Fiend warlock can learn the patron’s spells but doesn’t get them for free', () => {
+    const c = climb('2014', 'warlock', 4);
+    const g = levelSpellGroups(c, draft(c)).find((x) => x.key === 'spells')!;
+    expect(g.options).toContain('fireball');
+    expect(g.options).not.toContain('wall-of-fire');
+    expect(subclassSpells(c, draft(c))).toEqual([]);
+    expect(findSpells(SRD['2014'], c, { q: 'fireball', level: null, mineOnly: true })).toHaveLength(1);
   });
 });
