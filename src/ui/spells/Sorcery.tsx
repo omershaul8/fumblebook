@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
-  setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack,
+  setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack, spellBeams,
 } from '../../lib/metamagic';
 import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Character, Spell } from '../../lib/types';
@@ -124,6 +124,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
   const dmgType = spellDamageType(s);
   const save = spellSave(s);
   const attack = isSpellAttack(s);
+  const beams = spellBeams(s, charLevel(c));
   const incarnate = meta && c.edition === '2024' && c.features.some((f) => /^Sorcery Incarnate/.test(f.name));
   const toggle = (name: string) => {
     const next = picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name];
@@ -140,14 +141,15 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     // Attack spells roll to hit first (with Seeking ready), then damage.
     if (attack) {
       const pts2 = sorceryPoints(next);
-      roll({ kind: 'attack', label: `${s.name}${tag}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && (pts2?.left ?? 0) > 0 });
+      roll({ kind: 'attack', label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && (pts2?.left ?? 0) > 0 });
     } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower });
     onCast();
   };
   const facts = [
     save ? `${compact ? save.slice(0, 3).toUpperCase() : save} save DC ${spellSaveDC(c, s.ability)}` : '',
     attack ? `${signed(spellAttack(c, s.ability) ?? 0)} to hit` : '',
-    dmg ? `${dmg}${dmgType ? ` ${dmgType}` : ''}` : '',
+    dmg ? `${dmg}${dmgType ? ` ${dmgType}` : ''}${beams > 1 ? ' each' : ''}` : '',
+    beams > 1 ? `${beams} beams: Roll again for each` : '',
   ].filter(Boolean).join(' · ');
   const unfit = known.map((o) => ({ o, why: metaFits(o, s, c.edition) }));
   const button = (

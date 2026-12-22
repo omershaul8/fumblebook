@@ -143,9 +143,15 @@ export function metaFits(o: MetaOption, s: Spell, edition: Edition): string | nu
     case 'Distant Spell': return /^self\b/i.test(s.range ?? '') ? 'not for range Self' : null;
     case 'Extended Spell': return /instantaneous/i.test(s.duration ?? '') || /round/i.test(s.duration ?? '') ? 'needs a duration of 1 minute or more' : null;
     case 'Careful Spell': case 'Heightened Spell': return /saving throw|\bsave\b/i.test(text) ? null : 'needs a saving throw';
-    case 'Empowered Spell': case 'Transmuted Spell': return /\d+d\d+/.test(text) && /damage/i.test(text) ? null : 'needs damage dice';
+    case 'Empowered Spell': return /\d+d\d+/.test(text) && /damage/i.test(text) ? null : 'needs damage dice';
+    // 2024: only Acid, Cold, Fire, Lightning, Poison or Thunder damage can be swapped.
+    case 'Transmuted Spell': return /\d+d\d+[^.]*\b(acid|cold|fire|lightning|poison|thunder)\b/i.test(text) ? null : 'needs acid, cold, fire, lightning, poison or thunder damage';
+    case 'Twinned Spell': {
+      if (edition === '2024') return /additional creature|one additional/i.test(s.higher ?? '') || /additional creature for each slot level/i.test(text) ? null : 'needs a spell that targets one more creature with a higher slot';
+      if (/^self\b/i.test(s.range ?? '')) return 'not for range Self';
+      return /\b(two|three|more than one) (beams|rays)\b|each creature|creatures? (?:of your choice )?within|-foot[- ](?:radius|cone|cube|sphere|line|emanation)/i.test(text) ? 'can hit more than one creature' : null;
+    }
     case 'Seeking Spell': return /attack/i.test(text) ? null : 'needs an attack roll';
-    case 'Twinned Spell': return edition === '2014' && /^self\b/i.test(s.range ?? '') ? 'not for range Self' : null;
     default: return null;
   }
 }
@@ -179,6 +185,12 @@ export function spellDamage(s: Spell, slotLevel: number, charLevel: number): str
 
 /** Damage type named right after the dice ("8d6 fire damage"). */
 export const spellDamageType = (s: Spell): string => (s.description ?? '').match(/\d+d\d+(?:\s*\+\s*\d+)?\s+(\w+)\s+damage/i)?.[1]?.toLowerCase() ?? '';
+
+/** Beams a cantrip makes at a character level (Eldritch Blast: 2 at 5, 3 at 11, 4 at 17); 1 for other spells. */
+export function spellBeams(s: Spell, charLevel: number): number {
+  if (s.level !== 0 || !/\b(?:two|more than one) beams?\b/i.test(`${s.description ?? ''} ${s.higher ?? ''}`)) return 1;
+  return 1 + [5, 11, 17].filter((l) => charLevel >= l).length;
+}
 
 /** Ability of the saving throw a spell asks for ("Dexterity"), or ''. */
 export const spellSave = (s: Spell): string => (s.description ?? '').match(/\b(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw/i)?.[1] ?? '';

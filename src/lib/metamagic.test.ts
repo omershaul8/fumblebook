@@ -3,7 +3,7 @@ import { newCharacter } from './character';
 import { applyLevelUp, cleanLevelDraft, levelChoices, levelStepIssues, metaSwapOptions, newLevelDraft } from './levelup';
 import {
   castSlots, castSpell, knownMetamagic, metaComboOk, metaCost, metaFits, metamagicGain, metamagicList, metaTotal, pointsToSlot,
-  restoreAmount, slotOptions, slotsLeft, slotToPoints, sorceryPoints, sorcerousRestoration, spellDamage, spellDamageType, spellSave, isSpellAttack,
+  restoreAmount, slotOptions, slotsLeft, slotToPoints, sorceryPoints, sorcerousRestoration, spellDamage, spellDamageType, spellSave, isSpellAttack, spellBeams,
 } from './metamagic';
 import { longRest } from './rules';
 import { shortRestAll } from './rest';
@@ -93,6 +93,24 @@ describe('casting', () => {
     expect(spellSave(spell('2024', 'Burning Hands'))).toBe('Dexterity');
     expect(isSpellAttack(spell('2024', 'Fire Bolt'))).toBe(true);
     expect(isSpellAttack(spell('2024', 'Burning Hands'))).toBe(false);
+  });
+  it('Eldritch Blast: beams by level, no Twinned, Careful, Heightened or Transmuted', () => {
+    for (const ed of ['2014', '2024'] as const) {
+      const eb = spell(ed, 'Eldritch Blast');
+      expect([1, 5, 11, 17].map((l) => spellBeams(eb, l))).toEqual([1, 2, 3, 4]);
+      const fits = Object.fromEntries(metamagicList(ed).map((o) => [o.name, !metaFits(o, eb, ed)]));
+      expect(fits['Twinned Spell']).toBe(false);
+      expect(fits['Careful Spell']).toBe(false);
+      expect(fits['Quickened Spell'] && fits['Empowered Spell'] && fits['Distant Spell'] && fits['Subtle Spell']).toBe(true);
+      if (ed === '2024') { expect(fits['Transmuted Spell']).toBe(false); expect(fits['Seeking Spell']).toBe(true); }
+    }
+    const tw = metamagicList('2024').find((o) => o.name === 'Twinned Spell')!;
+    expect(metaFits(tw, spell('2024', 'Charm Person'), '2024')).toBeNull();
+    const tw14 = metamagicList('2014').find((o) => o.name === 'Twinned Spell')!;
+    expect(metaFits(tw14, spell('2014', 'Fire Bolt'), '2014')).toBeNull();
+    expect(metaFits(tw14, spell('2014', 'Fireball'), '2014')).not.toBeNull();
+    const tr = metamagicList('2024').find((o) => o.name === 'Transmuted Spell')!;
+    expect(metaFits(tr, spell('2024', 'Fireball'), '2024')).toBeNull();
   });
   it('works out damage dice with upcasting and cantrip steps', () => {
     expect(spellDamage(spell('2024', 'Fireball'), 3, 5)).toBe('8d6');

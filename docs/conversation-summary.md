@@ -283,6 +283,10 @@ artifact build, Pages workflow, version = commit count).
   concentration and rolls the spell attack or damage; sorcerers keep the Metamagic ticks in the same block. Each spell row
   has "✦ cast" opening a compact slip under it (slot chips, Metamagic word chips with costs, unfit ones crossed out with why).
   `spellSave`/`isSpellAttack` in metamagic.ts.
+- v1.96: Metamagic fit fixes (Omer asked about Eldritch Blast): Twinned (2014) refuses Self, multi-beam/ray and area spells;
+  Twinned (2024) needs a spell whose higher slot targets an additional creature; Transmuted (2024) needs acid, cold, fire,
+  lightning, poison or thunder damage. Eldritch Blast beams by level (`spellBeams`); the Cast line says "2 beams: Roll again
+  for each" and the roll label shows the beam count.
 
 ## Backlog / ideas raised
 
