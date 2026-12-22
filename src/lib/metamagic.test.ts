@@ -3,7 +3,7 @@ import { newCharacter } from './character';
 import { applyLevelUp, cleanLevelDraft, levelChoices, levelStepIssues, metaSwapOptions, newLevelDraft } from './levelup';
 import {
   castSlots, castSpell, knownMetamagic, metaComboOk, metaCost, metaFits, metamagicGain, metamagicList, metaTotal, pointsToSlot,
-  restoreAmount, slotOptions, slotsLeft, slotToPoints, sorceryPoints, sorcerousRestoration, spellDamage, spellDamageType,
+  restoreAmount, slotOptions, slotsLeft, slotToPoints, sorceryPoints, sorcerousRestoration, spellDamage, spellDamageType, spellSave, isSpellAttack,
 } from './metamagic';
 import { longRest } from './rules';
 import { shortRestAll } from './rest';
@@ -78,6 +78,21 @@ describe('casting', () => {
     expect(castSpell(c, fb, '3', ['Quickened Spell', 'Quickened Spell', 'Twinned Spell', 'Empowered Spell'])).toBeNull(); // 5 points needed? 2+2+1+1 = 6 > 5
     expect(metaComboOk(['Quickened Spell', 'Empowered Spell'], 1)).toBe(true);
     expect(metaComboOk(['Quickened Spell', 'Twinned Spell'], 1)).toBe(false);
+  });
+  it('lets any caster cast: slot, pact slot or ritual, and concentration starts', () => {
+    const c = newCharacter('2024', 'Wren');
+    c.spellcasting.slots[0] = { max: 2, used: 0 };
+    c.spellcasting.pact = { level: 1, max: 1, used: 0 };
+    const det = spell('2024', 'Detect Magic');
+    expect(castSlots(c, det).map((s) => s.key)).toEqual(['1', 'pact', 'ritual']);
+    const r = castSpell(c, det, 'ritual', [])!;
+    expect(r.spellcasting.slots[0].used).toBe(0);
+    expect(r.spellcasting.concentration).toBe('Detect Magic');
+    const p = castSpell(c, spell('2024', 'Burning Hands'), 'pact', [])!;
+    expect(p.spellcasting.pact.used).toBe(1);
+    expect(spellSave(spell('2024', 'Burning Hands'))).toBe('Dexterity');
+    expect(isSpellAttack(spell('2024', 'Fire Bolt'))).toBe(true);
+    expect(isSpellAttack(spell('2024', 'Burning Hands'))).toBe(false);
   });
   it('works out damage dice with upcasting and cantrip steps', () => {
     expect(spellDamage(spell('2024', 'Fireball'), 3, 5)).toBe('8d6');

@@ -5,7 +5,8 @@ import { SRD } from '../../lib/srd';
 import { AddSpellSheet } from '../spells/AddSpell';
 import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
-import { SorcerySection } from '../spells/Sorcery';
+import { CastBlock, SorcerySection } from '../spells/Sorcery';
+import { Floating } from '../outside';
 import { knownMetamagic, madeSlots, sorceryPoints } from '../../lib/metamagic';
 import { RollButton, useDice } from '../dice/Dice';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
@@ -21,6 +22,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const [form, setForm] = useState<{ spell: Spell; isNew: boolean } | null>(null);
   const open = c.spells.find((s) => s.id === openId);
   /** A concentration spell waiting for "switch?" confirmation. */
+  const [castId, setCastId] = useState<string | null>(null);
   const [switchTo, setSwitchTo] = useState<string | null>(null);
   const conc = c.spellcasting.concentration;
   const concentrate = (name: string) => {
@@ -156,7 +158,8 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                 <div key={k} className="spell-group">
                   {bySource && <p className="spell-src">{groupLabel(rows.find(({ s }) => groupKey(s) === k)!.s)}</p>}
                   {rows.filter(({ s }) => groupKey(s) === k).map(({ s, i }) => (
-              <div key={s.id} className="row spell">
+              <div key={s.id}>
+              <div className="row spell">
                 {lvl > 0 && <Check label="Prepared" hideLabel checked={s.prepared} onChange={(v) => edit((d) => { d.spells[i].prepared = v; })} />}
                 <button type="button" className="item-name grow" onClick={() => setOpenId(s.id)}>
                   {s.name}{s.castingTime && <small className="muted"> · {s.castingTime}</small>}
@@ -166,6 +169,13 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                     title={conc === s.name ? 'Concentrating' : 'Concentrate on this spell'} onClick={() => concentrate(s.name)}>{conc === s.name ? 'C ◉' : 'C'}</button>
                 )}
                 {s.ritual && <span className="tag" title="Ritual">R</span>}
+                <button type="button" className="cast-word" aria-expanded={castId === s.id} onClick={() => setCastId(castId === s.id ? null : s.id)}>✦ cast</button>
+              </div>
+              {castId === s.id && (
+                <Floating className="cast-float" onClose={() => setCastId(null)} keep=".cast-word">
+                  <CastBlock compact c={c} spell={s} replace={replace} onCast={() => setCastId(null)} />
+                </Floating>
+              )}
               </div>
                   ))}
                 </div>
@@ -173,7 +183,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
             })()}
           </div>
         ))}
-        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell. R = ritual.</p>
+        <p className="hint">Tap a spell for its card. The checkbox marks it prepared. Tap C to concentrate on a spell, ✦ cast to cast it. R = ritual.</p>
       </Section>
       {open && (
         <SpellCard

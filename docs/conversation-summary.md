@@ -277,6 +277,12 @@ artifact build, Pages workflow, version = commit count).
   CHA-mod damage dice and reroll once; Seeking (2024) rerolls the d20 of a spell attack for 1 point. Level up: Metamagic
   picks for both editions (2014: 2/+1/+1 at 3/10/17; 2024: 2/+2/+2 at 2/10/17) and the 2024 optional swap. Rest:
   2024 Sorcerous Restoration "Use it" on a short rest (half sorcerer level, once per long rest), 2014 20th level +4.
+- v1.95: casting for every class (Omer chose A + B from mockups in project files `cast/`). The spell card's Cast block
+  (`CastBlock` in `spells/Sorcery.tsx`) now shows for all casters: save DC / to-hit and damage line, slot chips with how many
+  are left (spell slots, Pact, and "Ritual" for ritual spells, which spends nothing), Cast spends the slot, starts
+  concentration and rolls the spell attack or damage; sorcerers keep the Metamagic ticks in the same block. Each spell row
+  has "✦ cast" opening a compact slip under it (slot chips, Metamagic word chips with costs, unfit ones crossed out with why).
+  `spellSave`/`isSpellAttack` in metamagic.ts.
 
 ## Backlog / ideas raised
 

@@ -895,3 +895,10 @@ html, body { touch-action: pan-x pan-y; }
 .emp-row { gap: 10px; margin: 6px 0; align-items: center; }
 .meta-swap { margin-top: 12px; }
 .rest-restore { gap: 10px; align-items: center; margin: 10px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.cast-word { background: none; border: 0; padding: 2px 4px; font-size: 13px; color: var(--accent); white-space: nowrap; cursor: pointer; }
+.cast-float { margin: 2px 0 8px; }
+.cast-slip { background: var(--card-2); border: 1px solid var(--line-strong); border-radius: 14px; padding: 8px 12px; margin: 0; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.cast-slip .chips { margin: 4px 0; }
+.cast-slip-h { margin: 0 0 2px; }
+.cast-slip .hint { margin: 2px 0 6px; }
+.chip.meta-off { opacity: .4; text-decoration: line-through; }

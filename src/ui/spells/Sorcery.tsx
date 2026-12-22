@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
   castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
-  setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints,
+  setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack,
 } from '../../lib/metamagic';
-import { spellAttack } from '../../lib/rules';
+import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Character, Spell } from '../../lib/types';
 import { useDice } from '../dice/Dice';
 import { Pips, Section } from '../fields';
@@ -92,26 +92,39 @@ function FontSheet({ c, replace, onClose }: { c: Character; replace: Replace; on
   );
 }
 
-/** Spell card part for sorcerers: tick Metamagic, pick the slot, Cast spends both; damage spells roll with an Empowered reroll ready. */
-export function CastBlock({ c, spell: s, replace, onCast }: { c: Character; spell: Spell; replace: Replace; onCast: () => void }) {
+/** How many casts a slot choice has left ("2 left"), for the chips. */
+function slotCount(c: Character, key: string): string {
+  if (key === 'ritual') return '';
+  const n = key === 'pact' ? c.spellcasting.pact.max - c.spellcasting.pact.used : slotsLeft(c, Number(key));
+  return String(n);
+}
+
+/**
+ * Cast a spell (Omer chose A + B from project files cast/): pick the slot (or ritual), sorcerers also tick Metamagic,
+ * Cast spends both, starts concentration and rolls the spell attack or damage. `compact` is the slip under a spell row.
+ */
+export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Character; spell: Spell; replace: Replace; onCast: () => void; compact?: boolean }) {
   const pts = sorceryPoints(c);
   // Seeking Spell is used on the attack roll itself (the roll card offers it), not when casting.
-  const known = knownMetamagic(c).filter((o) => o.name !== 'Seeking Spell');
-  const seeking = known.length < knownMetamagic(c).length;
+  const known = pts ? knownMetamagic(c).filter((o) => o.name !== 'Seeking Spell') : [];
+  const seeking = !!pts && known.length < knownMetamagic(c).length;
+  const meta = !!pts && known.length > 0;
   const { roll } = useDice();
   const slots = castSlots(c, s);
   const [slotKey, setSlotKey] = useState<string>(() => slots[0]?.key ?? '');
   const [picked, setPicked] = useState<string[]>([]);
   const [innate, setInnate] = useState(false);
-  if (!pts || !known.length) return null;
   const slot = slots.find((x) => x.key === slotKey) ?? slots[0];
   const level = s.level === 0 ? 0 : slot?.level ?? s.level;
   const limit = metaLimit(c, innate);
-  const cost = metaTotal(c, s, level, picked);
-  const canPay = cost <= pts.left;
+  const cost = meta ? metaTotal(c, s, level, picked) : 0;
+  const canPay = !pts || cost <= pts.left;
   const needSlot = s.level > 0 && !slot;
   const dmg = spellDamage(s, level, charLevel(c));
-  const incarnate = c.edition === '2024' && c.features.some((f) => /^Sorcery Incarnate/.test(f.name));
+  const dmgType = spellDamageType(s);
+  const save = spellSave(s);
+  const attack = isSpellAttack(s);
+  const incarnate = meta && c.edition === '2024' && c.features.some((f) => /^Sorcery Incarnate/.test(f.name));
   const toggle = (name: string) => {
     const next = picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name];
     // Picking a second normal option replaces the first when only one is allowed.
@@ -125,44 +138,84 @@ export function CastBlock({ c, spell: s, replace, onCast }: { c: Character; spel
     const tag = picked.length ? ` (${picked.map((n) => n.replace(/ Spell$/, '')).join(', ')})` : '';
     const empower = picked.includes('Empowered Spell') ? empowerDice(c) : undefined;
     // Attack spells roll to hit first (with Seeking ready), then damage.
-    if (/spell attack/i.test(s.description ?? '')) {
+    if (attack) {
       const pts2 = sorceryPoints(next);
-      roll({ kind: 'attack', label: `${s.name}${tag}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: spellDamageType(s), empower, seeking: seeking && (pts2?.left ?? 0) > 0 });
-    } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: spellDamageType(s), empower });
+      roll({ kind: 'attack', label: `${s.name}${tag}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && (pts2?.left ?? 0) > 0 });
+    } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower });
     onCast();
   };
+  const facts = [
+    save ? `${compact ? save.slice(0, 3).toUpperCase() : save} save DC ${spellSaveDC(c, s.ability)}` : '',
+    attack ? `${signed(spellAttack(c, s.ability) ?? 0)} to hit` : '',
+    dmg ? `${dmg}${dmgType ? ` ${dmgType}` : ''}` : '',
+  ].filter(Boolean).join(' · ');
+  const unfit = known.map((o) => ({ o, why: metaFits(o, s, c.edition) }));
+  const button = (
+    <button type="button" className="primary" disabled={!canPay || needSlot} onClick={cast}>
+      Cast{s.level > 0 && slot ? ` · ${slot.label}` : ''}{cost ? ` + ${cost} pt${cost > 1 ? 's' : ''}` : ''}
+    </button>
+  );
+  const slotRow = s.level > 0 && (
+    <div className="row wrap chips">
+      <span className="muted">Slot</span>
+      {slots.length === 0 && <span className="muted small">none left</span>}
+      {slots.map((x) => {
+        const n = slotCount(c, x.key);
+        return <button key={x.key} type="button" className={slot?.key === x.key ? 'chip on' : 'chip'} aria-pressed={slot?.key === x.key} onClick={() => setSlotKey(x.key)}>{x.label}{n && ` · ${n}${compact ? '' : ' left'}`}</button>;
+      })}
+    </div>
+  );
+  if (compact) {
+    const off = unfit.filter((u) => u.why);
+    return (
+      <div className="cast-block cast-slip">
+        <p className="cast-slip-h"><b>{s.name}</b>{meta && <small className="muted"> · {pts!.left} point{pts!.left === 1 ? '' : 's'}</small>}</p>
+        {slotRow}
+        {meta && (
+          <div className="row wrap chips">
+            <span className="muted">✦</span>
+            {unfit.map(({ o, why }) => (
+              <button key={o.name} type="button" disabled={!!why} className={why ? 'chip meta-off' : picked.includes(o.name) ? 'chip on' : 'chip'} aria-pressed={picked.includes(o.name)} onClick={() => toggle(o.name)}>
+                {o.name.replace(/ Spell$/, '')}{!why && ` ${metaCost(o, c.edition === '2014' ? level : s.level)}`}
+              </button>
+            ))}
+          </div>
+        )}
+        {(facts || off.length > 0) && <p className="hint">{[facts, ...off.map((u) => `${u.o.name.replace(/ Spell$/, '')}: ${u.why}`)].filter(Boolean).join(' · ')}</p>}
+        {!canPay && <p className="hint">Needs {cost} points, you have {pts!.left}.</p>}
+        <div className="row"><span className="grow" />{button}</div>
+      </div>
+    );
+  }
   return (
     <div className="cast-block">
-      <h4 className="meta-h">✦ Metamagic <small className="muted">· {pts.left} point{pts.left === 1 ? '' : 's'}</small></h4>
-      <ul className="plain meta-list">
-        {known.map((o) => {
-          const why = metaFits(o, s, c.edition);
-          const on = picked.includes(o.name);
-          return (
-            <li key={o.name}>
-              <label className={why ? 'meta-tick off' : 'meta-tick'}>
-                <input type="checkbox" checked={on} disabled={!!why} onChange={() => toggle(o.name)} />
-                <span className="grow">{o.name}{why && <small className="muted"> ({why})</small>}</span>
-                <span className="meta-cost">{why ? '—' : metaCost(o, c.edition === '2014' ? level : s.level)}</span>
-              </label>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="hint">{limit > 1 ? 'Up to two options on this spell (Sorcery Incarnate); ' : 'One option per spell; '}Empowered can join another.{seeking ? ' Seeking Spell is offered on the spell attack roll.' : ''}</p>
-      {incarnate && <label className="meta-tick"><input type="checkbox" checked={innate} onChange={(e) => setInnate(e.target.checked)} /><span className="grow">Innate Sorcery is active</span></label>}
-      {s.level > 0 && (
-        <div className="row wrap chips">
-          <span className="muted">Slot</span>
-          {slots.length === 0 && <span className="muted small">none left</span>}
-          {slots.map((x) => <button key={x.key} type="button" className={slot?.key === x.key ? 'chip on' : 'chip'} aria-pressed={slot?.key === x.key} onClick={() => setSlotKey(x.key)}>{x.label}</button>)}
-        </div>
+      <h4 className="meta-h">Cast</h4>
+      {facts && <p className="hint">{facts}{s.level > 0 && /slot level above/i.test(s.higher ?? '') ? ' (more with a higher slot)' : ''}</p>}
+      {meta && (
+        <>
+          <h4 className="meta-h">✦ Metamagic <small className="muted">· {pts!.left} point{pts!.left === 1 ? '' : 's'}</small></h4>
+          <ul className="plain meta-list">
+            {unfit.map(({ o, why }) => {
+              const on = picked.includes(o.name);
+              return (
+                <li key={o.name}>
+                  <label className={why ? 'meta-tick off' : 'meta-tick'}>
+                    <input type="checkbox" checked={on} disabled={!!why} onChange={() => toggle(o.name)} />
+                    <span className="grow">{o.name}{why && <small className="muted"> ({why})</small>}</span>
+                    <span className="meta-cost">{why ? '—' : metaCost(o, c.edition === '2014' ? level : s.level)}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="hint">{limit > 1 ? 'Up to two options on this spell (Sorcery Incarnate); ' : 'One option per spell; '}Empowered can join another.{seeking ? ' Seeking Spell is offered on the spell attack roll.' : ''}</p>
+          {incarnate && <label className="meta-tick"><input type="checkbox" checked={innate} onChange={(e) => setInnate(e.target.checked)} /><span className="grow">Innate Sorcery is active</span></label>}
+        </>
       )}
+      {slotRow}
       <div className="row">
-        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : ''}</span>
-        <button type="button" className="primary" disabled={!canPay || needSlot} onClick={cast}>
-          Cast{s.level > 0 && slot ? ` · ${slot.label}` : ''}{cost ? ` + ${cost} pt${cost > 1 ? 's' : ''}` : ''}
-        </button>
+        <span className="grow muted small">{!canPay ? `Needs ${cost} points, you have ${pts!.left}.` : dmg ? `Rolls ${dmg}${picked.includes('Empowered Spell') ? `, reroll up to ${empowerDice(c)} dice` : ''}` : attack ? 'Rolls the spell attack' : s.level > 0 && slot && slot.key !== 'ritual' ? 'Spends the slot' : ''}</span>
+        {button}
       </div>
     </div>
   );

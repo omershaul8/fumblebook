@@ -660,3 +660,5 @@
 :root[data-look='pages'] .credits summary { font: italic 15px var(--text); color: var(--accent); }
 :root[data-look='pages'] .cast-src { font: italic 19px var(--text); color: var(--accent); margin: 10px 0 2px; }
 :root[data-look='pages'] .spell-src { font: italic 15px var(--text); color: var(--accent); margin: 8px 0 0; opacity: .9; }
+:root[data-look='pages'] .cast-word { font: italic 16px var(--text); color: var(--accent); }
+:root[data-look='pages'] .cast-slip { background: var(--parchment); border: 1px solid rgb(var(--line-rgb) / .35); border-radius: 6px; box-shadow: 0 12px 30px rgb(30 15 5 / .45); }
