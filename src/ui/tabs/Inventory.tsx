@@ -91,7 +91,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       {adding && (
         <AddItemSheet
           c={c}
-          onPick={(srdId, pick) => replace(addSrdItem(c, SRD[c.edition], srdId, 1, pick))}
+          onPick={(srdId, pick, qty) => replace(addSrdItem(c, SRD[c.edition], srdId, qty, pick))}
           onCustom={() => { setAdding(false); setForm({ item: { id: newId(), name: '', qty: 1, weight: 0, equipped: false, attuned: false, kind: 'gear', rarity: 'mundane' }, isNew: true }); }}
           onClose={() => setAdding(false)}
         />

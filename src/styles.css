@@ -330,7 +330,9 @@ input.search { width: 100%; padding: 10px 12px; border-radius: 14px; background:
 .cat-name { font-size: 15px; }
 .cat-ask { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 12px; }
 .cat-ask small { color: var(--muted); }
-.cat-ask .small-btn { align-self: flex-start; position: sticky; bottom: 6px; }
+.overlay.over-sheet { z-index: 35; }
+.item-add { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; background: var(--card-2); border-top: 1px solid var(--line); }
+.pack-list { margin: 4px 0 0; padding-left: 20px; }
 .sub-chips { margin-top: -4px; }
 .study { gap: 8px; margin: 6px 0; }
 .tag.gold { color: var(--gold); border-color: rgb(var(--gold-rgb) / .5); }

@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { catalog, itemQuestions, type CatalogGroup, type ItemPick } from '../lib/items';
+import { catalog, itemQuestions, srdItem, type CatalogGroup, type ItemPick } from '../lib/items';
 import { SRD } from '../lib/srd';
 import type { Character, ItemKind } from '../lib/types';
+import { NumInput } from './fields';
+import { ItemFacts } from './ItemCard';
 import { BookTag, SourceFilter } from './library/BookTag';
 import { scrimClose } from './outside';
 
@@ -18,8 +20,8 @@ const MAGIC: { label: string; kinds: ItemKind[] }[] = [
 /** Rows drawn at once; more come while scrolling, so the sheet opens fast with hundreds of items. */
 const PAGE = 60;
 
-/** Bottom sheet: search the rules items and add one, or start a custom item. */
-export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick?: ItemPick) => void; onCustom: () => void; onClose: () => void }) {
+/** Bottom sheet: search the rules items, tap one to read its page and add it from there, or start a custom item. */
+export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick: ItemPick, qty: number) => void; onCustom: () => void; onClose: () => void }) {
   const { c, onClose } = props;
   const list = useMemo(() => catalog(SRD[c.edition]), [c.edition]);
   const filters = FILTERS.filter((f) => f.key !== 'magic' || list.some((e) => e.group === 'magic'));
@@ -29,15 +31,15 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
   const [magic, setMagic] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [rows, setRows] = useState(PAGE);
-  /** The magic item whose weapon, armor or damage type is being picked. */
-  const [asking, setAsking] = useState<{ id: string; pick: ItemPick } | null>(null);
+  /** The item whose page is open, with the weapon, armor or damage type picked so far. */
+  const [viewing, setViewing] = useState<{ id: string; pick: ItemPick } | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (viewing) setViewing(null); else onClose(); } };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [onClose, viewing]);
 
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const kinds = filter === 'magic' ? MAGIC.find((m) => m.label === magic)?.kinds : undefined;
@@ -47,19 +49,15 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
     // "+1 longsword" also finds Weapon +1, after the items with the words in their name.
     return [...pool.filter(inName), ...(words.length ? pool.filter((e) => e.also && !inName(e) && words.every((w) => `${e.name} ${e.also}`.toLowerCase().includes(w))) : [])];
   }, [list, filter, book, magic, words.join(' ')]);
-  useEffect(() => { setRows(PAGE); setAsking(null); listRef.current?.scrollTo(0, 0); }, [shown]);
+  useEffect(() => { setRows(PAGE); listRef.current?.scrollTo(0, 0); }, [shown]);
 
-  const add = (id: string, name: string, pick?: ItemPick) => { props.onPick(id, pick); setAdded(name); setAsking(null); };
-  const tap = (id: string, name: string) => {
-    if (asking?.id === id) { setAsking(null); return; }
-    const asks = itemQuestions(SRD[c.edition], id);
-    if (!asks.length) { add(id, name); return; }
+  const open = (id: string) => {
     // Searching for "+1 longsword" already answers which weapon.
-    const said = asks.find((x) => x.key === 'base')?.options.find((o) => words.length > 0 && words.some((w) => o.name.toLowerCase() === w));
-    setAsking({ id, pick: said ? { base: said.id } : {} });
+    const said = itemQuestions(SRD[c.edition], id).find((x) => x.key === 'base')?.options.find((o) => words.some((w) => o.name.toLowerCase() === w));
+    setViewing({ id, pick: said ? { base: said.id } : {} });
   };
 
-  return (
+  return (<>
     <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add item">
         <div className="grab" />
@@ -82,40 +80,70 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
           {shown.length === 0 && <li className="hint">Nothing matches. Make it a custom item below.</li>}
           {shown.slice(0, rows).map((e) => (
             <li key={e.id}>
-              <button type="button" className="cat-row" aria-expanded={asking?.id === e.id || undefined} onClick={() => tap(e.id, e.name)}>
+              <button type="button" className="cat-row" aria-haspopup="dialog" onClick={() => open(e.id)}>
                 <span className="grow"><span className="cat-name">{e.name}</span><small>{e.group === 'pack' ? 'Pack: adds what is inside' : e.detail}</small></span>
                 <BookTag book={e.book} />
                 {e.cost && <span className="tag gold">{e.cost.toLowerCase()}</span>}
                 {e.weight > 0 && <span className="tag">{e.weight} lb</span>}
               </button>
-              {asking?.id === e.id && <Questions c={c} id={e.id} pick={asking.pick} onChange={(pick) => setAsking({ id: e.id, pick })} onAdd={(pick) => add(e.id, e.name, pick)} />}
             </li>
           ))}
         </ul>
-        <p className="hint">{added ? `Added ${added}. Tap another to add more.` : `Tap one to add it with all its rules (${c.edition} list).`}</p>
+        <p className="hint">{added ? `Added ${added}.` : `Tap one to read it and add it (${c.edition} list).`}</p>
         <button type="button" className="add wide" onClick={props.onCustom}>+ Custom item (not in the rules)</button>
       </div>
     </div>
-  );
+    {viewing && (
+      <ItemPage c={c} id={viewing.id} pick={viewing.pick} onChange={(pick) => setViewing({ id: viewing.id, pick })} onClose={() => setViewing(null)}
+        onAdd={(qty, name) => { props.onPick(viewing.id, viewing.pick, qty); setAdded(qty > 1 ? `${qty} × ${name}` : name); setViewing(null); }} />
+    )}
+  </>);
 }
 
-/** "Which weapon?" under a magic item that can be several: the item is added once everything is picked. */
-function Questions(props: { c: Character; id: string; pick: ItemPick; onChange: (p: ItemPick) => void; onAdd: (p: ItemPick) => void }) {
-  const asks = itemQuestions(SRD[props.c.edition], props.id);
-  const ready = asks.every((a) => props.pick[a.key]);
+/** A rules item's page before it's in the bag: what it does, "Which weapon?" for magic items that can be several, and Add. */
+function ItemPage(props: { c: Character; id: string; pick: ItemPick; onChange: (p: ItemPick) => void; onAdd: (qty: number, name: string) => void; onClose: () => void }) {
+  const { c, id, pick } = props;
+  const srd = SRD[c.edition];
+  const [qty, setQty] = useState(1);
+  const item = srdItem(srd, id, 1, pick);
+  if (!item) return null;
+  const inside = srd.gear.find((g) => g.id === id)?.contents ?? [];
+  const asks = itemQuestions(srd, id);
+  const missing = asks.filter((a) => !pick[a.key]);
   return (
-    <div className="cat-ask">
-      {asks.map((a) => (
-        <div key={a.key}>
-          <small>{a.label}</small>
-          <div className="row wrap filter-chips">
-            {a.options.map((o) => (
-              <button key={o.id} type="button" className={props.pick[a.key] === o.id ? 'chip on' : 'chip'} aria-pressed={props.pick[a.key] === o.id} onClick={() => props.onChange({ ...props.pick, [a.key]: o.id })}>{o.name}</button>
+    <div className="overlay over-sheet" {...scrimClose(props.onClose)}>
+      <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
+        <header className="row">
+          <h3 className="grow item-title">{item.name}{item.magicBonus ? ` +${item.magicBonus}` : ''}</h3>
+          <button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button>
+        </header>
+        <ItemFacts c={c} item={{ ...item, id: 'preview' }}>
+          {item.charges && <p className="small">Charges {item.charges.max}{item.charges.when !== 'never' && <small className="muted"> · regains {item.charges.regain === 'all' ? 'all' : item.charges.regain} at {item.charges.when}</small>}</p>}
+          {inside.length > 0 && (
+            <div><small className="muted">Adds what is inside:</small>
+              <ul className="pack-list">{inside.map((p) => <li key={p.id}>{srd.gear.find((g) => g.id === p.id)?.name ?? p.id}{p.qty > 1 ? ` × ${p.qty}` : ''}</li>)}</ul></div>
+          )}
+        </ItemFacts>
+        {asks.length > 0 && (
+          <div className="cat-ask">
+            {asks.map((a) => (
+              <div key={a.key}>
+                <small>{a.label}</small>
+                <div className="row wrap filter-chips">
+                  {a.options.map((o) => (
+                    <button key={o.id} type="button" className={pick[a.key] === o.id ? 'chip on' : 'chip'} aria-pressed={pick[a.key] === o.id} onClick={() => props.onChange({ ...pick, [a.key]: o.id })}>{o.name}</button>
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
+        )}
+        <div className="row item-add">
+          <label className="small">Quantity <NumInput value={qty} min={1} width={48} label="Quantity" onChange={(v) => setQty(Math.max(1, v))} /></label>
+          <span className="grow" />
+          <button type="button" className="primary" disabled={missing.length > 0} onClick={() => props.onAdd(qty, item.name)}>{missing.length ? 'Pick one above' : 'Add to bag'}</button>
         </div>
-      ))}
-      {ready && <button type="button" className="primary small-btn" onClick={() => props.onAdd(props.pick)}>Add to bag</button>}
+      </div>
     </div>
   );
 }

@@ -682,3 +682,4 @@
 :root[data-look='pages'] .lib-kind summary { font: 400 19px var(--round); color: var(--accent); }
 :root[data-look='pages'] .lib-said { font-style: italic; }
 :root[data-look='pages'] .lib-json { background: rgb(255 250 235 / .45); border: 1px solid var(--line-strong); }
+:root[data-look='pages'] .item-add { background: var(--parchment-slip); border-top: 1px solid rgb(var(--line-rgb) / .3); }
