@@ -12,9 +12,17 @@ describe('parsing and rolling', () => {
   it('rolls within range and doubles dice on a crit', () => {
     const r = rollDice('8d6', { rng: seq(0.99) });
     expect(r.total).toBe(48);
-    expect(rollDice('1d8+3', { crit: true, rng: seq(0) }).dice).toHaveLength(2);
-    expect(rollDice('1d8+3', { crit: true, rng: seq(0) }).total).toBe(5);
+    expect(rollDice('1d8+3', { crit: 'double', rng: seq(0) }).dice).toHaveLength(2);
+    expect(rollDice('1d8+3', { crit: 'double', rng: seq(0) }).total).toBe(5);
     expect(critText('1d4+3')).toBe('2d4 + 3');
+  });
+  it('can add the maximum of the dice on a crit instead', () => {
+    const r = rollDice('2d6+1d4+3', { crit: 'max', rng: seq(0) });
+    expect(r).toMatchObject({ max: 16, flat: 3, total: 22 });
+    expect(r.dice).toHaveLength(3);
+    expect(diceDetail(r)).toBe('16 max + 1 + 1 + 1 + 3');
+    expect(critText('1d8+3', 'max')).toBe('8 + 1d8 + 3');
+    expect(rollDice('5', { crit: 'max' })).toEqual({ dice: [], flat: 5, total: 5 });
     expect(diceDetail(rollDice('2d4+3', { rng: seq(0.5, 0.75) }))).toBe('3 + 4 + 3');
   });
 });

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { parseSaveFile, toSaveFile } from '../lib/character';
 import { APP_LOOKS, useAppLook } from './appLook';
-import { Die, useDiceLook } from './dice/Dice';
+import { Die, useCritRule, useDiceLook } from './dice/Dice';
 import { bookEntries, booksFromBackup, libraryBooks, saveLibrary } from '../lib/library';
 import { repairLevels } from '../lib/levelup';
 import { storageAvailable } from '../lib/storage';
@@ -21,6 +21,7 @@ export function Settings(props: {
   const [importText, setImportText] = useState('');
   const [message, setMessage] = useState('');
   const [look, setLook] = useDiceLook();
+  const [crit, setCrit] = useCritRule();
   const [appLook, setAppLook] = useAppLook();
 
   const books = libraryBooks();
@@ -74,6 +75,15 @@ export function Settings(props: {
               <Die sides={20} value={l === 'simple' ? 17 : ''} size={54} />
               <b>{l === 'simple' ? 'Simple' : '3D dice'}</b>
               <small>{l === 'simple' ? 'The number flips in place, about half a second' : 'Dice tumble across the screen, about 1 second'}</small>
+            </button>
+          ))}
+        </div>
+        <h4>Critical hits</h4>
+        <div className="look-opts" role="radiogroup" aria-label="Critical hits">
+          {(['double', 'max'] as const).map((r) => (
+            <button key={r} type="button" role="radio" aria-checked={crit === r} className={crit === r ? 'look-opt on' : 'look-opt'} onClick={() => setCrit(r)}>
+              <b>{r === 'max' ? 'Maximum dice' : 'Double dice'}</b>
+              <small>{r === 'max' ? 'House rule: 1d8 + 3 becomes 8 + 1d8 + 3' : 'By the rules: 1d8 + 3 becomes 2d8 + 3'}</small>
             </button>
           ))}
         </div>

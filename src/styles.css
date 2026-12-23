@@ -999,3 +999,5 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 .item-card, .form-body, .pad, .roll-card, .info-pop, .catalog, .add-scroll { overscroll-behavior: contain; }
 /* With a mouse the scrollbar takes room; keep that room so the page doesn't jump sideways when a pop-up opens. */
 @media (hover: hover) and (pointer: fine) { html:not(:has(.tomes-page)) { scrollbar-gutter: stable; } :root[data-look='pages'] .sheet { scrollbar-gutter: stable; } }
+.crit-max { color: var(--gold); font-weight: 700; font-size: 20px; }
+.crit-max small { font-size: 12px; font-weight: 400; }

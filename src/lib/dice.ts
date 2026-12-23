@@ -26,23 +26,31 @@ export function parseDice(expr: string): DiceExpr {
   return out;
 }
 
-export interface DiceRoll { dice: { sides: number; value: number; sign: 1 | -1 }[]; flat: number; total: number }
+/** How a critical hit adds damage: the rules roll every die twice, a common house rule adds each die's highest number. */
+export type CritRule = 'double' | 'max';
 
-/** Roll an expression; a critical hit rolls every damage die twice. */
-export function rollDice(expr: string | DiceExpr, opts: { crit?: boolean; rng?: Rng } = {}): DiceRoll {
+/** `max`: what a critical hit added without rolling (the dice's highest numbers). */
+export interface DiceRoll { dice: { sides: number; value: number; sign: 1 | -1 }[]; flat: number; max?: number; total: number }
+
+const highest = (e: DiceExpr): number => e.terms.reduce((n, t) => n + t.sign * t.count * t.sides, 0);
+
+/** Roll an expression; a critical hit rolls every damage die twice, or adds the dice's maximum. */
+export function rollDice(expr: string | DiceExpr, opts: { crit?: CritRule | false; rng?: Rng } = {}): DiceRoll {
   const e = typeof expr === 'string' ? parseDice(expr) : expr;
   const dice: DiceRoll['dice'] = [];
-  for (const t of e.terms) for (let i = 0; i < t.count * (opts.crit ? 2 : 1); i++) dice.push({ sides: t.sides, value: rollDie(t.sides, opts.rng), sign: t.sign });
+  for (const t of e.terms) for (let i = 0; i < t.count * (opts.crit === 'double' ? 2 : 1); i++) dice.push({ sides: t.sides, value: rollDie(t.sides, opts.rng), sign: t.sign });
   const total = dice.reduce((n, d) => n + d.sign * d.value, 0) + e.flat;
-  return { dice, flat: e.flat, total };
+  const max = opts.crit === 'max' ? highest(e) : 0;
+  return { dice, flat: e.flat, ...(max ? { max } : {}), total: total + max };
 }
 
 export const diceText = (e: DiceExpr): string =>
   [...e.terms.map((t, i) => `${t.sign < 0 ? '−' : i ? '+' : ''}${t.count}d${t.sides}`), e.flat ? `${e.flat > 0 && e.terms.length ? '+' : ''}${e.flat}` : ''].join('').replace(/\+/g, ' + ').replace(/−/g, ' − ').trim() || '0';
 
-/** Critical damage text: the dice doubled, "1d8+3" → "2d8+3". */
-export const critText = (expr: string): string => {
+/** Critical damage text: the dice doubled, "1d8+3" → "2d8 + 3", or with their maximum, "8 + 1d8 + 3". */
+export const critText = (expr: string, rule: CritRule = 'double'): string => {
   const e = parseDice(expr);
+  if (rule === 'max') return e.terms.length ? `${highest(e)} + ${diceText(e)}` : diceText(e);
   return diceText({ ...e, terms: e.terms.map((t) => ({ ...t, count: t.count * 2 })) });
 };
 
@@ -131,7 +139,8 @@ export function d20Detail(r: D20Result): string {
 }
 
 export function diceDetail(r: DiceRoll): string {
-  const parts = r.dice.map((d, i) => `${d.sign < 0 ? '− ' : i ? '+ ' : ''}${d.value}`);
+  const parts = r.dice.map((d, i) => `${d.sign < 0 ? '− ' : i || r.max ? '+ ' : ''}${d.value}`);
+  if (r.max) parts.unshift(`${r.max} max`);
   if (r.flat) parts.push(`${r.flat < 0 ? '−' : parts.length ? '+' : ''} ${Math.abs(r.flat)}`);
   return parts.join(' ').trim() || '0';
 }

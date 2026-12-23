@@ -401,6 +401,9 @@ artifact build, Pages workflow, version = commit count).
   (`ItemFacts` in `ItemCard.tsx`), a pack's contents, "Which weapon?" picks, quantity and "Add to bag" (then back to the list).
 - v1.123: the same for spells (Omer): `SpellPage` in `spells/AddSpell.tsx` with `SpellFacts` (shared with `SpellCard`) and "Add spell"; known spells can be
   opened to read too ("Already known"). A spell without a casting ability no longer says "save DC null".
+- v1.124: critical hits setting (Omer chose "setting, rules as default"): Settings › Dice › Critical hits, Double dice (the rules, default) or Maximum dice
+  (house rule: 8 + 1d8 + 3). `CritRule`/`DiceRoll.max`/`critText(expr, rule)` in dice.ts, `useCritRule` in Dice.tsx, localStorage `fumblebook.crit.v1`; also for extra
+  damage dice and followers. Extras of a natural 20 don't grow.
 
 ## Backlog / ideas raised
 

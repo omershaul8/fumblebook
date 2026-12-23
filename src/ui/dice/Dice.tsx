@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  addToLog, ago, critText, d20Detail, d20From, diceDetail, modeOf, rollDice, rollDie, rollEffects, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
+  addToLog, ago, critText, d20Detail, d20From, diceDetail, modeOf, rollDice, rollDie, rollEffects, type CritRule, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
 } from '../../lib/dice';
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
@@ -27,6 +27,23 @@ export function useDiceLook(): [DiceLook, (l: DiceLook) => void] {
     lookListeners.forEach((f) => f(l));
   };
   return [look, set];
+}
+
+// ---------- settings: critical hits ----------
+
+const CRIT_KEY = 'fumblebook.crit.v1';
+const readCrit = (): CritRule => { try { return localStorage.getItem(CRIT_KEY) === 'max' ? 'max' : 'double'; } catch { return 'double'; } };
+let critNow: CritRule = readCrit();
+
+/** What a critical hit does to damage on this device: the rules' double dice (the default) or maximum dice. */
+export function useCritRule(): [CritRule, (r: CritRule) => void] {
+  const [rule, setRule] = useState(critNow);
+  const set = (r: CritRule) => {
+    critNow = r;
+    try { localStorage.setItem(CRIT_KEY, r); } catch { /* preview may block storage */ }
+    setRule(r);
+  };
+  return [rule, set];
 }
 
 // ---------- tap to roll, long-press for more ----------
@@ -231,6 +248,7 @@ const MODE_NAME: Record<RollMode, string> = { normal: 'Normal', adv: 'Advantage'
 
 function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: RollRequest; onClose: () => void }) {
   const [look] = useDiceLook();
+  const [critRule] = useCritRule();
   const isD20 = req.kind !== 'damage';
   // What items do to this roll: some of it counts by itself, the rest is ticked below the dice.
   const { notes: itemNotes, options } = useMemo(() => (req.who ? { notes: [], options: [] } : rollSituations(c, req)),
@@ -242,10 +260,10 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const [mode, setMode] = useState<RollMode>(effects.mode);
   const dmgExpr = req.damage ?? '';
   const isCrit = (d20: number[], m: RollMode) => req.kind === 'attack' && d20From(d20, 0, m).kept === 20;
-  /** The weapon's dice, and those of every extra that can apply (shown and added when ticked). Extras of a natural 20 are never doubled. */
+  /** The weapon's dice, and those of every extra that can apply (shown and added when ticked). Extras of a natural 20 don't grow on a crit. */
   const rollDamage = (crit: boolean) => ({
-    dmg: dmgExpr ? rollDice(dmgExpr, { crit }) : null,
-    extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, rollDice(o.dice!, { crit: crit && !o.nat20 })])) as Record<string, DiceRoll>,
+    dmg: dmgExpr ? rollDice(dmgExpr, { crit: crit && critRule }) : null,
+    extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, rollDice(o.dice!, { crit: crit && !o.nat20 && critRule })])) as Record<string, DiceRoll>,
   });
   const [round, setRound] = useState(() => {
     const d20 = [rollDie(20), rollDie(20)];
@@ -309,7 +327,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const empower = () => {
     if (!round.dmg) return;
     const dice = round.dmg.dice.map((d, i) => (emp.sel.includes(i) ? { ...d, value: rollDie(d.sides) } : d));
-    setRound({ ...round, dmg: { ...round.dmg, dice, total: dice.reduce((n, d) => n + d.sign * d.value, 0) + round.dmg.flat } });
+    setRound({ ...round, dmg: { ...round.dmg, dice, total: dice.reduce((n, d) => n + d.sign * d.value, 0) + round.dmg.flat + (round.dmg.max ?? 0) } });
     setEmp({ sel: [], done: emp.sel });
   };
   // Seeking Spell: reroll the d20 that counts, once, for 1 sorcery point or as Arcane Apotheosis's free option.
@@ -341,7 +359,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
         <div className="row">
           <b className="roll-title grow">{req.label}</b>
           {isD20 && <span className="muted small">{signed(req.bonus ?? 0)}{req.kind === 'attack' ? ' to hit' : ''}</span>}
-          {!isD20 && <span className="muted small">{crit ? critText(dmgExpr) : dmgExpr} {req.damageType}</span>}
+          {!isD20 && <span className="muted small">{crit ? critText(dmgExpr, critRule) : dmgExpr} {req.damageType}</span>}
         </div>
         {req.notes?.map((n) => <div key={n} className="roll-note good">{n}</div>)}
         {effects.notes.map((n) => <div key={n.text} className={n.effect === 'adv' ? 'roll-note good' : 'roll-note'}>{n.text}{n.effect === 'adv' || n.effect === 'dis' ? ' (set for you)' : ''}</div>)}
@@ -377,8 +395,9 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
 
         {round.dmg && (
           <div className={isD20 ? 'roll-dmg card' : 'roll-dmg'}>
-            {isD20 && <div className="row"><b className="grow">Damage · {crit ? critText(dmgExpr) : dmgExpr} {req.damageType}</b>{crit && <span className="tag gold">dice doubled</span>}</div>}
+            {isD20 && <div className="row"><b className="grow">Damage · {crit ? critText(dmgExpr, critRule) : dmgExpr} {req.damageType}</b>{crit && <span className="tag gold">{critRule === 'max' ? '+ maximum' : 'dice doubled'}</span>}</div>}
             <div className="row wrap dmg-dice">
+              {round.dmg.max && <><span className="crit-max">{round.dmg.max}<small> max</small></span><span className="muted">+</span></>}
               {dmgDice.map((d, i) => empMax > 0
                 ? <button key={i} type="button" className={`die-pick${emp.sel.includes(i) ? ' on' : ''}${emp.done.includes(i) ? ' redone' : ''}`} disabled={!empOpen} aria-pressed={emp.sel.includes(i)} aria-label={`Die ${i + 1}: ${d.value}`} onClick={() => pickDie(i)}>
                     <Die sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 48} spin={flickerMs > 0} tone={emp.done.includes(i) ? 'gold' : emp.sel.includes(i) ? 'rose' : 'teal'} />
@@ -386,7 +405,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
                 : <Die key={i} sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 56} spin={flickerMs > 0} />)}
               {dmgFlat !== 0 && <span className="muted">{dmgFlat < 0 ? '−' : '+'} {Math.abs(dmgFlat)}</span>}
               {extras.map(({ o, roll }) => (
-                <span key={o.id} className="dmg-extra"><span className="muted">+</span>{roll.dice.map((d, i) => <Die key={i} sides={d.sides} value={d.value} size={isD20 ? 34 : 44} tone="rose" />)}<span>{roll.dice.length > 1 || roll.flat ? `${roll.total} ` : ''}{o.type}</span></span>
+                <span key={o.id} className="dmg-extra"><span className="muted">+</span>{roll.max && <><span className="crit-max">{roll.max}<small> max</small></span><span className="muted">+</span></>}{roll.dice.map((d, i) => <Die key={i} sides={d.sides} value={d.value} size={isD20 ? 34 : 44} tone="rose" />)}<span>{roll.dice.length > 1 || roll.flat || roll.max ? `${roll.total} ` : ''}{o.type}</span></span>
               ))}
               <span className="muted">=</span><b className="dmg-total">{dmgTotal}</b>
             </div>
