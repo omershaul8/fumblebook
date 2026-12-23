@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  avatarFor, blockInit, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, endedSummons, findMonsters,
-  fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, srdMonster, summon,
+  asSpirit, avatarFor, blockInit, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, endedSummons, findMonsters,
+  fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, SPIRITS, spiritTypes, srdMonster, summon,
   summonSpells, type Monster, type SummonSpell,
 } from '../../lib/followers';
 import { pressKey, type PadKey } from '../../lib/hpPad';
 import { ABILITIES, CONDITIONS, signed, SKILLS } from '../../lib/rules';
-import { FOLLOWER_KINDS, type BlockAction, type BlockEntry, type Character, type Follower, type FollowerKind, type StatBlock } from '../../lib/types';
+import { FOLLOWER_KINDS, type BlockAction, type BlockEntry, type Character, type Edition, type Follower, type FollowerKind, type StatBlock } from '../../lib/types';
 import { RollButton, useDice } from '../dice/Dice';
 import { Area, NumInput, TextInput } from '../fields';
 import { Icon } from '../icons';
@@ -62,7 +62,7 @@ export function AlliesTab({ c, edit }: TabProps) {
         {list.length === 0 && <EmptyAllies onAdd={() => setAdding(true)} />}
         <ul className="plain allies">
           {list.map((f) => openId === f.id
-            ? <li key={f.id}><FollowerCard f={f} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
+            ? <li key={f.id}><FollowerCard f={f} edition={c.edition} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
                 onRemove={() => { edit((d) => { d.followers = (d.followers ?? []).filter((x) => x.id !== f.id); }); setOpenId(null); }} /></li>
             : (
               <li key={f.id}>
@@ -87,7 +87,7 @@ export function AlliesTab({ c, edit }: TabProps) {
 
 // ---------- the full card ----------
 
-function FollowerCard({ f, editF, onClose, onHp, onRemove }: { f: Follower; editF: FEdit; onClose: () => void; onHp: () => void; onRemove: () => void }) {
+function FollowerCard({ f, edition, editF, onClose, onHp, onRemove }: { f: Follower; edition: Edition; editF: FEdit; onClose: () => void; onHp: () => void; onRemove: () => void }) {
   const { roll } = useDice();
   const [confirm, setConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -122,6 +122,12 @@ function FollowerCard({ f, editF, onClose, onHp, onRemove }: { f: Follower; edit
             <button type="button" className="stat" onClick={onHp} aria-label="Change hit points"><b>{f.hp.current}/{f.hp.max}{f.hp.temp ? <small className="temp"> +{f.hp.temp}</small> : null}</b><span>HP · tap</span></button>
             <RollButton className="stat" label={label('Initiative')} onTap={() => roll({ kind: 'initiative', label: label('Initiative'), bonus: blockInit(b), ability: 'dex', who })}><b>{signed(blockInit(b))}</b><span>Init</span></RollButton>
           </div>
+          {spiritTypes(edition, f).length > 0 && (
+            <div className="row wrap chips" role="group" aria-label="Creature type">
+              <span className="muted small">Creature type</span>
+              {spiritTypes(edition, f).map((t) => { const on = b.type === t.toLowerCase(); return <button key={t} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} onClick={() => editF((x) => { Object.assign(x, asSpirit(edition, x, t)); })}>{t}</button>; })}
+            </div>
+          )}
           <p className="small"><span className="muted">Speed</span> {b.speed}</p>
           <div className="ally-abilities">
             {ABILITIES.map((a) => (
@@ -338,6 +344,7 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
   const [id, setId] = useState(spells.find((s) => known.has(s.name.toLowerCase()))?.id ?? spells[0]?.id);
   const s = spells.find((x) => x.id === id)!;
   const [level, setLevel] = useState(s?.level ?? 1);
+  const [spirit, setSpirit] = useState(SPIRITS[1]);
   useEffect(() => { if (s) setLevel(s.level); }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return <p className="hint">No summoning spells in the {c.edition} SRD.</p>;
   return (
@@ -359,15 +366,21 @@ function FromSpell({ c, spells, onAdd }: { c: Character; spells: SummonSpell[]; 
           </div>
         </>
       )}
+      {s.types && (
+        <div className="row wrap chips" role="group" aria-label="Creature type">
+          <span className="muted small">It’s a spirit in animal form:</span>
+          {s.types.map((t) => <button key={t} type="button" className={spirit === t ? 'chip on' : 'chip'} aria-pressed={spirit === t} onClick={() => setSpirit(t)}>{t}</button>)}
+        </div>
+      )}
       {s.forms && (
         <ul className="catalog">
           {s.forms.map((fid) => {
             const m = srdMonster(c.edition, fid)!;
             return (
               <li key={fid}>
-                <button type="button" className="cat-row" onClick={() => onAdd(summon(c, s, s.level, fid)!)}>
+                <button type="button" className="cat-row" onClick={() => onAdd(summon(c, s, s.level, fid, spirit)!)}>
                   <span className="ally-av sm" aria-hidden>{avatarFor({ srdId: fid, block: m })}</span>
-                  <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size} {m.type} · AC {m.ac} · {m.hp} HP · {m.speed}</small></span>
+                  <span className="grow"><span className="cat-name">{m.name}</span><small>{m.size}{s.types ? '' : ` ${m.type}`} · AC {m.ac} · {m.hp} HP · {m.speed}</small></span>
                 </button>
               </li>
             );
@@ -424,18 +437,29 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
 const SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
 const TYPES = ['aberration', 'beast', 'celestial', 'construct', 'dragon', 'elemental', 'fey', 'fiend', 'giant', 'humanoid', 'monstrosity', 'ooze', 'plant', 'undead'];
 
-/** Hand-made stat block: the basics plus one attack; the rest goes in notes. */
+interface AttackRow { n: string; atk: number; dmg: string; type: string }
+const PARTS = { traits: 'Trait', actions: 'Action', bonus: 'Bonus action', reactions: 'Reaction' } as const;
+type Part = keyof typeof PARTS;
+const NEW_ATTACK: AttackRow = { n: '', atk: 2, dmg: '1d6', type: 'bludgeoning' };
+interface OtherRow extends BlockAction { part: Part }
+
+/** Hand-made stat block: the basics, any number of attacks, and traits and other actions as text. */
 function CustomForm({ initial, onSave, onCancel }: { initial?: Follower; onSave: (f: Follower) => void; onCancel: () => void }) {
   const [name, setName] = useState(initial?.name ?? '');
   const [kind, setKind] = useState<FollowerKind>(initial?.kind ?? 'companion');
   const [b, setB] = useState<StatBlock>(() => structuredClone(initial?.block ?? emptyBlock()));
-  const first = b.actions.find((a) => a.atk !== undefined);
-  const [atk, setAtk] = useState({ n: first?.n ?? '', atk: first?.atk ?? 2, dmg: first?.dmg ?? '1d6', type: first?.type ?? 'bludgeoning' });
+  const [attacks, setAttacks] = useState<AttackRow[]>(() => {
+    const have = b.actions.filter((a) => a.atk !== undefined).map((a) => ({ n: a.n, atk: a.atk!, dmg: a.dmg ?? '', type: a.type ?? '' }));
+    return have.length || initial ? have : [NEW_ATTACK];
+  });
+  const [others, setOthers] = useState<OtherRow[]>(() => (Object.keys(PARTS) as Part[]).flatMap((part) => (b[part] ?? []).filter((a) => (a as BlockAction).atk === undefined).map((a) => ({ ...a, part }))));
+  const setAttack = (i: number, p: Partial<AttackRow>) => setAttacks((l) => l.map((x, k) => (k === i ? { ...x, ...p } : x)));
+  const setOther = (i: number, p: Partial<OtherRow>) => setOthers((l) => l.map((x, k) => (k === i ? { ...x, ...p } : x)));
   const set = (p: Partial<StatBlock>) => setB((x) => ({ ...x, ...p }));
   const save = () => {
-    const actions = b.actions.filter((a) => a !== first);
-    if (atk.n.trim()) actions.unshift({ n: atk.n.trim(), d: `Attack: ${signed(atk.atk)} to hit. Hit: ${atk.dmg} ${atk.type} damage.`, atk: atk.atk, dmg: atk.dmg, type: atk.type });
-    const block = { ...b, name: name.trim() || 'Creature', actions, pb: b.pb || 2 };
+    const rows = (part: Part) => others.filter((o) => o.part === part && o.n.trim()).map(({ part: _p, ...o }) => ({ ...o, n: o.n.trim() }));
+    const hits = attacks.filter((a) => a.n.trim()).map((a) => ({ n: a.n.trim(), d: `Attack: ${signed(a.atk)} to hit. Hit: ${a.dmg} ${a.type} damage.`, atk: a.atk, dmg: a.dmg, type: a.type }));
+    const block: StatBlock = { ...b, name: name.trim() || 'Creature', actions: [...hits, ...rows('actions')], bonus: rows('bonus'), reactions: rows('reactions'), traits: rows('traits'), pb: b.pb || 2 };
     onSave(initial ? { ...initial, name: name.trim() || block.name, kind, block, hp: { ...initial.hp, max: block.hp } } : newFollower(block, kind, { name: name.trim() || block.name }));
   };
   return (
@@ -462,13 +486,29 @@ function CustomForm({ initial, onSave, onCancel }: { initial?: Follower; onSave:
           </label>
         ))}
       </div>
-      <p className="muted small">Attack (leave the name empty for none)</p>
-      <div className="row wrap">
-        <TextInput label="Attack" value={atk.n} onChange={(v) => setAtk({ ...atk, n: v })} placeholder="Bite" />
-        <label className="field"><span>To hit</span><NumInput value={atk.atk} min={-5} max={20} label="To hit" onChange={(v) => setAtk({ ...atk, atk: v })} /></label>
-        <TextInput label="Damage" value={atk.dmg} onChange={(v) => setAtk({ ...atk, dmg: v })} placeholder="1d6+2" />
-        <TextInput label="Type" value={atk.type} onChange={(v) => setAtk({ ...atk, type: v })} />
-      </div>
+      <p className="muted small">Attacks</p>
+      {attacks.map((a, i) => (
+        <div key={i} className="row wrap ally-part">
+          <TextInput label={`Attack ${i + 1}`} value={a.n} onChange={(v) => setAttack(i, { n: v })} placeholder="Bite" />
+          <label className="field"><span>To hit</span><NumInput value={a.atk} min={-5} max={20} label={`To hit ${i + 1}`} onChange={(v) => setAttack(i, { atk: v })} /></label>
+          <TextInput label="Damage" value={a.dmg} onChange={(v) => setAttack(i, { dmg: v })} placeholder="1d6+2" />
+          <TextInput label="Type" value={a.type} onChange={(v) => setAttack(i, { type: v })} />
+          <button type="button" className="mini" aria-label={`Remove attack ${i + 1}`} onClick={() => setAttacks((l) => l.filter((_x, k) => k !== i))}>×</button>
+        </div>
+      ))}
+      <div className="row"><button type="button" className="add" onClick={() => setAttacks((l) => [...l, NEW_ATTACK])}>+ Attack</button></div>
+      <p className="muted small">Traits and other actions</p>
+      {others.map((o, i) => (
+        <div key={i} className="ally-part">
+          <div className="row wrap">
+            <TextInput label="Name" value={o.n} onChange={(v) => setOther(i, { n: v })} placeholder="Keen Smell" />
+            <label className="field"><span>Kind</span><select value={o.part} onChange={(e) => setOther(i, { part: e.target.value as Part })}>{(Object.keys(PARTS) as Part[]).map((p) => <option key={p} value={p}>{PARTS[p]}</option>)}</select></label>
+            <button type="button" className="mini" aria-label={`Remove ${o.n || 'entry'}`} onClick={() => setOthers((l) => l.filter((_x, k) => k !== i))}>×</button>
+          </div>
+          <Area label="What it does" rows={2} value={o.d} onChange={(v) => setOther(i, { d: v })} />
+        </div>
+      ))}
+      <div className="row"><button type="button" className="add" onClick={() => setOthers((l) => [...l, { n: '', d: '', part: 'traits' }])}>+ Trait or action</button></div>
       <TextInput label="Senses" value={b.senses} onChange={(v) => set({ senses: v })} placeholder="darkvision 60 ft." />
       <div className="row">
         <span className="grow" />

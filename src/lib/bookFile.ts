@@ -112,7 +112,7 @@ const bonus: Check = (v, at, out) => {
 };
 const resist = either('a list of damage types', list(damage), obj({ types: list(damage, 1), when: [text] }));
 const spellAt = obj({ level: [num(1, 20)], spell: ref, land: [text] });
-const spellPick = obj({ choose: num(1, 10), list: ref });
+const spellPick = obj({ choose: num(1, 10), list: ref, level: [num(1, 9)] });
 const gives = obj({
   skills: [someOf(skill)], armor: [list(oneOf(ARMOR))], weapons: [list(text)], tools: [someOf(text)], languages: [either('a list, a number, or { "choose": 1, "from": [ … ] }', num(1, 10), someOf(text))],
   expertise: [either('a number, or { "choose": 1, "from": [ … ] }', num(1, 10), pick(skill))],
@@ -120,7 +120,7 @@ const gives = obj({
   cantrips: [either('a list of spells, or { "choose": 1, "list": "wizard" }', list(either('a spell id', ref, spellAt)), spellPick)],
   hpPerLevel: [num(1, 5)], resistances: [resist], immunities: [resist],
   unarmoredAC: [obj({ base: num(5, 25), add: [list(ability)], shield: [flag] })],
-  bonuses: [list(bonus)], feat: [oneOf(['origin'])],
+  bonuses: [list(bonus)], when: [text], feat: [oneOf(['origin'])],
 });
 const count = either('a number, or numbers by level such as { "2": 2, "10": 3 }', num(1, 30), map(levelKey, 'a level from 1 to 20', num(1, 30)));
 const usesMax = either('a number, "proficiency", an ability such as "cha", "unlimited", or numbers by level', num(1, 200), oneOf(['proficiency', 'unlimited', ...AB]),
@@ -173,7 +173,7 @@ const CHECKS: Record<Kind, Check> = {
   feats: obj({
     ...COMMON, text: anyText, category: [oneOf(['origin', 'general', 'fighting-style', 'epic-boon'])],
     requires: [obj({ level: [num(1, 20)], scores: [scores], anyScore: [scores], species: [text], spellcasting: [flag], text: [text] })],
-    abilityIncrease: [obj({ choose: num(1, 6), from: list(ability, 1), amount: [num(1, 2)], max: [num(20, 30)] })], uses: [uses], gives: [gives],
+    abilityIncrease: [obj({ choose: num(1, 6), from: list(ability, 1), amount: [num(1, 2)], max: [num(20, 30)] })], uses: [uses], gives: [gives], choose: [choose],
   }),
   spells: obj({
     ...COMMON, text: anyText, level: num(0, 9), school: text, classes: list(ref), castingTime: text, range: text, components: text, material: [anyText], duration: text,
@@ -209,7 +209,7 @@ export function checkEntry(kind: Kind, raw: unknown): Entry {
   if (!out.errors.length) {
     if (kind === 'items' && r.kind === 'weapon' && !r.weapon) out.errors.push('weapon is missing (a weapon needs its damage).');
     if (kind === 'items' && (r.kind === 'armor' || r.kind === 'shield') && !r.armor) out.errors.push('armor is missing (it needs its AC).');
-    for (const f of [...(Array.isArray(r.features) ? r.features : []), ...(Array.isArray(r.traits) ? r.traits : [])]) {
+    for (const f of [...(Array.isArray(r.features) ? r.features : []), ...(Array.isArray(r.traits) ? r.traits : []), ...(kind === 'feats' ? [r] : [])]) {
       if (isObj(f.choose) && !['from', 'options', 'feats', 'write'].some((k) => f.choose[k] !== undefined)) out.errors.push(`${f.name}: choose needs “from”, “options”, “feats” or “write”.`);
     }
   }

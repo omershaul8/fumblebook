@@ -4,7 +4,9 @@ import type { Recharge } from '../../lib/types';
 import { NumInput, Pips, Section, TextInput } from '../fields';
 import { MissedChoices } from '../MissedChoices';
 import type { TabProps } from '../types';
+import { sometimes } from '../../lib/effects';
 import { CharacterSection } from './Abilities';
+import { Sometimes } from './Combat';
 
 const RECHARGE: Record<Recharge, string> = { short: 'Short rest', long: 'Long rest', dawn: 'Dawn' };
 
@@ -56,6 +58,7 @@ export function groupBySource<T extends { source: string }>(list: T[]): { source
 /** Created characters: features come from the rules, so only their uses can be marked. Tap a name to read it. */
 function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const conditional = new Set(sometimes(c).map((f) => f.id));
   const toggle = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   return (
     <Section title="Features and traits">
@@ -79,6 +82,7 @@ function LockedFeatures({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
                     <span className="muted">{f.pool ? `of ${f.usesMax} left` : `${f.usesMax - f.usesUsed} left`} · {f.shortRegain ? `Long rest, +${f.shortRegain} on a short rest` : RECHARGE[f.recharge]}</span>
                   </div>
                 )}
+                {conditional.has(f.id) && <div className="row small"><Sometimes f={f} edit={edit} /></div>}
                 {shown && <p className="rule-text">{f.description}</p>}
               </div>
             );

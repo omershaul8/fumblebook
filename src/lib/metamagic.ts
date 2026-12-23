@@ -1,7 +1,8 @@
 // Sorcerer: sorcery points (kept as the uses of the Font of Magic feature), Font of Magic swaps between slots and
 // points, the Metamagic options a sorcerer knows, and casting a spell with metamagic. Pure logic, no React.
 import DATA from '../data/metamagic.json';
-import { abilityMod, totalLevel } from './rules';
+import { newId } from './character';
+import { abilityMod, spellSaveDC, totalLevel } from './rules';
 import { localId } from './srd';
 import type { Character, Edition, Spell } from './types';
 
@@ -44,6 +45,57 @@ export function setPoints(c: Character, left: number): Character {
   const used = f.usesMax - Math.max(0, Math.min(f.usesMax, left));
   return { ...c, features: c.features.map((x, j) => (j === i ? { ...x, usesUsed: used } : x)) };
 }
+
+/** Points a hand-made sheet should have and doesn't: one per sorcerer level from level 2. 0 when all is well. */
+export const missingPoints = (c: Character): number => {
+  const level = sorcererLevel(c);
+  return !c.locked && level >= 2 && (sorceryPoints(c)?.max ?? 0) < level ? Math.min(20, level) : 0;
+};
+/** Give a hand-made sheet its sorcery points, on its own Font of Magic feature if it has one. */
+export function addPoints(c: Character): Character {
+  const max = missingPoints(c);
+  if (!max) return c;
+  const counted = pointsIndex(c);
+  const at = counted >= 0 ? counted : c.features.findIndex((f) => POINTS.test(f.name));
+  if (at >= 0) return { ...c, features: c.features.map((f, i) => (i === at ? { ...f, usesMax: max, recharge: 'long' } : f)) };
+  return { ...c, features: [...c.features, { id: newId(), name: 'Font of Magic', source: 'Sorcerer', description: 'Your sorcery points.', usesMax: max, usesUsed: 0, recharge: 'long' }] };
+}
+
+// ---------- Innate Sorcery (2024) ----------
+
+const innateIndex = (c: Character): number => (c.edition === '2024' ? c.features.findIndex((f) => /^Innate Sorcery\b/.test(f.name)) : -1);
+export const hasInnate = (c: Character): boolean => innateIndex(c) >= 0;
+export const innateOn = (c: Character): boolean => hasInnate(c) && !!c.spellcasting.innate;
+/** How it can be started now: a use, 2 sorcery points (Sorcery Incarnate, when the uses are gone), free on sheets that don't count its uses, or not at all. */
+export function innateCost(c: Character): 'use' | 'points' | 'free' | null {
+  const f = c.features[innateIndex(c)];
+  if (!f) return null;
+  if (!f.usesMax) return 'free';
+  if (f.usesUsed < f.usesMax) return 'use';
+  return c.features.some((x) => /^Sorcery Incarnate/.test(x.name)) && (sorceryPoints(c)?.left ?? 0) >= 2 ? 'points' : null;
+}
+export function startInnate(c: Character): Character {
+  const cost = innateCost(c);
+  if (!cost || innateOn(c)) return c;
+  const at = innateIndex(c);
+  const n: Character = { ...c, spellcasting: { ...c.spellcasting, innate: true } };
+  if (cost === 'points') return setPoints(n, sorceryPoints(c)!.left - 2);
+  return cost === 'use' ? { ...n, features: c.features.map((f, i) => (i === at ? { ...f, usesUsed: f.usesUsed + 1 } : f)) } : n;
+}
+export const endInnate = (c: Character): Character => ({ ...c, spellcasting: { ...c.spellcasting, innate: false } });
+
+/** Is this a sorcerer spell? Spells without a source belong to the sheet's first class. */
+const sorcererSpell = (c: Character, s: Spell): boolean => {
+  const mine = c.classes.filter((k) => localId(k.classId ?? k.name.trim().toLowerCase()) === 'sorcerer');
+  return mine.some((k) => s.source === k.name) || (!s.source && c.classes[0] === mine[0] && !!mine[0]);
+};
+/** Innate Sorcery is active and helps this spell. */
+export const innateHelps = (c: Character, s: Spell): boolean => innateOn(c) && sorcererSpell(c, s);
+export const castDC = (c: Character, s: Spell): number | null => { const dc = spellSaveDC(c, s.ability); return dc === null ? null : dc + (innateHelps(c, s) ? 1 : 0); };
+export const INNATE_ADVANTAGE = 'Innate Sorcery: advantage on sorcerer spell attacks';
+
+/** Arcane Apotheosis: one Metamagic option each turn costs nothing during Innate Sorcery. */
+export const freeOption = (c: Character): boolean => innateOn(c) && !c.turn.freeMeta && c.features.some((f) => /^Arcane Apotheosis/.test(f.name));
 
 // ---------- Font of Magic ----------
 
@@ -228,7 +280,7 @@ export function castSlots(c: Character, s: Spell): { key: string; level: number;
 }
 
 /** Cast: spend the slot and the metamagic points; a concentration spell becomes the one you concentrate on. Null when it can't be paid. */
-export function castSpell(c: Character, s: Spell, slotKey: string | null, metas: string[]): Character | null {
+export function castSpell(c: Character, s: Spell, slotKey: string | null, metas: string[], lines: string[] = []): Character | null {
   const sc = c.spellcasting;
   let next: Character = c;
   let level = s.level;
@@ -259,13 +311,53 @@ export function castSpell(c: Character, s: Spell, slotKey: string | null, metas:
     if (!pts || pts.left < cost) return null;
     next = setPoints(next, pts.left - cost);
   }
+  if (metas.length && freeOption(c)) next = { ...next, turn: { ...next.turn, freeMeta: true } };
+  if (lines.length || sc.metaNote) next = { ...next, spellcasting: { ...next.spellcasting, metaNote: lines.length ? { spell: s.name, lines } : null } };
   if (s.concentration) next = { ...next, spellcasting: { ...next.spellcasting, concentration: s.name } };
   return next;
 }
 
+/** Points for the picked options; with Arcane Apotheosis the dearest one is free once a turn. */
 export function metaTotal(c: Character, s: Spell, slotLevel: number, metas: string[]): number {
   const known = knownMetamagic(c);
-  return metas.reduce((n, name) => { const o = known.find((k) => k.name === name); return n + (o ? metaCost(o, c.edition === '2014' ? slotLevel : s.level) : 0); }, 0);
+  const costs = metas.map((name) => { const o = known.find((k) => k.name === name); return o ? metaCost(o, c.edition === '2014' ? slotLevel : s.level) : 0; });
+  return costs.reduce((n, x) => n + x, 0) - (freeOption(c) ? Math.max(0, ...costs) : 0);
+}
+
+// ---------- what an option does to this casting ----------
+
+const TRANSMUTE = ['acid', 'cold', 'fire', 'lightning', 'poison', 'thunder'];
+/** The damage type Transmuted Spell can change, and what it can become. `from` is '' when the spell lets you choose its type. */
+export function transmuteTypes(s: Spell): { from: string; to: string[] } {
+  const main = spellDamageType(s);
+  const from = TRANSMUTE.includes(main) ? main : (s.description ?? '').match(/\d+d\d+[^.]*?\b(acid|cold|fire|lightning|poison|thunder) damage/i)?.[1].toLowerCase() ?? '';
+  return { from, to: TRANSMUTE.filter((t) => t !== from) };
+}
+/** Damage type the roll shows once the spell is transmuted. */
+export const transmutedType = (s: Spell, to: string): string => { const main = spellDamageType(s); return to && (!main || main === transmuteTypes(s).from) ? to : main; };
+
+/** The spell's level for its effects: 2024 Twinned Spell counts it one higher than the slot. */
+export const effectLevel = (c: Character, slotLevel: number, metas: string[]): number => Math.min(9, slotLevel + (c.edition === '2024' && slotLevel > 0 && metas.includes('Twinned Spell') ? 1 : 0));
+
+/** Options that act on somebody: what to ask for. */
+export function metaTarget(c: Character, name: string): string | null {
+  if (name === 'Twinned Spell') return c.edition === '2024' ? 'Extra target' : 'Second target';
+  if (name === 'Heightened Spell') return 'Who has disadvantage';
+  if (name === 'Careful Spell') return `Protected creatures (up to ${empowerDice(c)})`;
+  return null;
+}
+
+/** What the picked options do, in words, with the names the player typed. */
+export function metaLines(c: Character, s: Spell, slotLevel: number, metas: string[], targets: Record<string, string>, damageType: string): string[] {
+  const who = (name: string, other: string) => targets[name]?.trim() || other;
+  const is2024 = c.edition === '2024';
+  return metas.flatMap((m) => {
+    if (m === 'Twinned Spell') return [is2024 ? `Twinned: counts as level ${effectLevel(c, slotLevel, metas)}, so it also targets ${who(m, 'one more creature')}` : `Twinned: also targets ${who(m, 'a second creature')}`];
+    if (m === 'Heightened Spell') return [`Heightened: ${who(m, 'one target')} has disadvantage on ${is2024 ? 'saves' : 'the first save'} against it`];
+    if (m === 'Careful Spell') return [`Careful: ${who(m, `up to ${empowerDice(c)} creature${empowerDice(c) === 1 ? '' : 's'}`)} succeed on the save${is2024 ? ' and take no damage where a success halves it' : ''}`];
+    if (m === 'Transmuted Spell' && damageType) return [`Transmuted: ${transmuteTypes(s).from || 'its'} damage becomes ${damageType}`];
+    return [];
+  });
 }
 
 /** Dice Empowered Spell can reroll: the Charisma modifier, at least one. */

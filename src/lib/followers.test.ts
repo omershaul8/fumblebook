@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import {
-  blockInit, blockSave, blockSkill, crValue, damageFollower, draconicSpirit, endedSummons, findMonsters, fromMonster,
-  healFollower, monsters, monsterTypes, newHireling, otherworldlySteed, srdMonster, summon, summonSpells,
-} from './followers';
+import { asSpirit, blockInit, blockSave, blockSkill, crValue, damageFollower, draconicSpirit, endedSummons, findMonsters, fromMonster, healFollower, monsterTypes, monsters, newHireling, otherworldlySteed, spiritTypes, srdMonster, summon, summonSpells } from './followers';
 
 const caster = () => {
   const c = newCharacter('2024');
@@ -96,5 +93,32 @@ describe('summons', () => {
     expect(endedSummons(c)).toEqual([]);
     c.spellcasting.concentration = '';
     expect(endedSummons(c).map((f) => f.name)).toEqual(['Draconic Spirit']);
+  });
+});
+
+describe('spirits (v1.107)', () => {
+  it('familiars and the 2014 steed are celestial, fey or fiend, and can change', () => {
+    const c = newCharacter('2014', 'A');
+    const [familiar, steed] = summonSpells('2014');
+    const owl = summon(c, familiar, 1, 'owl', 'Fiend')!;
+    expect(owl.block!.type).toBe('fiend');
+    expect(owl.block!.scores).toEqual(srdMonster('2014', 'owl')!.scores);
+    expect(spiritTypes('2014', owl)).toEqual(['Celestial', 'Fey', 'Fiend']);
+    const horse = summon(c, steed, 2, 'warhorse', 'Celestial')!;
+    expect([horse.block!.type, horse.block!.scores[3], horse.block!.languages]).toEqual(['celestial', 6, 'Understands one language you speak (your choice)']);
+    const fey = asSpirit('2014', horse, 'Fey');
+    expect([fey.block!.type, fey.block!.languages]).toEqual(['fey', horse.block!.languages]);
+    // A plain creature stays what it is.
+    const wolf = fromMonster(srdMonster('2014', 'wolf')!, 'companion');
+    expect(spiritTypes('2014', wolf)).toEqual([]);
+    expect(asSpirit('2014', wolf, 'Fey')).toBe(wolf);
+  });
+  it('2024 Find Familiar also takes other beasts of CR 0', () => {
+    const [familiar, steed] = summonSpells('2024');
+    expect(familiar.forms!.slice(0, 2)).toEqual(['bat', 'cat']);
+    expect(familiar.forms).toEqual(expect.arrayContaining(['badger', 'crab', 'weasel']));
+    expect(familiar.forms).not.toContain('commoner');
+    expect(new Set(familiar.forms).size).toBe(familiar.forms!.length);
+    expect(spiritTypes('2024', summon(newCharacter('2024', 'A'), steed, 2, 'Fey')!)).toEqual([]);
   });
 });

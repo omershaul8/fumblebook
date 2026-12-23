@@ -3,9 +3,11 @@ import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { RollButton, useDice } from '../dice/Dice';
 import { ABILITIES, attackDamage, attackToHit, MASTERIES_2024, signed } from '../../lib/rules';
-import type { Ability, Attack, Character, Item } from '../../lib/types';
+import type { Ability, Attack, Character, Feature, Item } from '../../lib/types';
 import { Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
+import { sometimes } from '../../lib/effects';
+import { modText } from '../../lib/items';
 import { Popover } from '../Popover';
 import { addHandDefense, DEFENSE_KINDS, defenseList, defenseNotes, removeHandDefense, type DefenseEntry, type DefenseKind } from '../../lib/defenses';
 
@@ -56,6 +58,13 @@ export function CombatTab({ c, edit }: TabProps) {
           </label>
         )}
       </Section>
+
+      {sometimes(c).length > 0 && (
+        <Section title="Only sometimes">
+          {sometimes(c).map((f) => <Sometimes key={f.id} f={f} edit={edit} />)}
+          <p className="hint">Tick one while it applies: its bonuses then count in your numbers.</p>
+        </Section>
+      )}
 
       <Section title="Defenses">
         <Defenses c={c} edit={edit} />
@@ -116,6 +125,12 @@ function WeaponAttack({ c, a, item, i, edit }: { c: Character; a: Attack; item: 
       {rule && <div className="detail"><b>{rule}.</b> {ruleText(rule) || 'No rules text.'}</div>}
     </div>
   );
+}
+
+/** Switch for bonuses that only count sometimes, such as "while raging". */
+export function Sometimes({ f, edit }: { f: Feature; edit: TabProps['edit'] }) {
+  const mods = (f.modifiers ?? []).filter((m) => !/^(resist|immune|vuln):/.test(m.target)).map(modText).join(', ');
+  return <Check label={`${f.name}, ${f.when} (${mods})`} checked={!!f.on} onChange={(v) => edit((d) => { const x = d.features.find((y) => y.id === f.id); if (x) x.on = v; })} />;
 }
 
 /** To-hit and damage: tap to roll (the attack roll rolls damage too). */

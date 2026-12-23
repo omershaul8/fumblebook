@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import {
-  castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
+  addPoints, castDC, effectLevel, endInnate, freeOption, hasInnate, INNATE_ADVANTAGE, innateCost, innateHelps, innateOn, metaLines, metaTarget, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
   setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack, spellBeams,
 } from '../../lib/metamagic';
-import { signed, spellAttack, spellSaveDC } from '../../lib/rules';
+import { signed, spellAttack } from '../../lib/rules';
 import type { Character, Spell } from '../../lib/types';
 import { useDice } from '../dice/Dice';
 import { Pips, Section } from '../fields';
@@ -18,12 +18,16 @@ export function SorcerySection({ c, replace }: { c: Character; replace: Replace 
   const known = knownMetamagic(c);
   const [swap, setSwap] = useState(false);
   const [openRule, setOpenRule] = useState<string | null>(null);
-  if (!pts) return null;
+  const missing = missingPoints(c);
+  const add = missing > 0 && <div className="row"><button type="button" className="add" onClick={() => replace(addPoints(c))}>{pts ? `Raise sorcery points to ${missing}` : `Add ${missing} sorcery points`}</button></div>;
+  if (!pts) return missing || hasInnate(c) ? <Section title="Sorcery">{add}<InnateRow c={c} replace={replace} /></Section> : null;
   return (
     <Section title="Sorcery points" actions={<span className="muted small sp-count">{pts.left} of {pts.max}</span>}>
       <div className="row wrap sp-row">
         <Pips count={pts.max} filled={pts.max - pts.left} kind="sorcery" label="Sorcery point" onChange={(used) => replace(setPoints(c, pts.max - used))} />
       </div>
+      {add}
+      <InnateRow c={c} replace={replace} />
       <div className="row sp-foot"><button type="button" className="ghost accent" onClick={() => setSwap(true)}>⇄ Font of Magic</button><span className="muted small">All back on a long rest.</span></div>
       {known.length > 0 && (
         <>
@@ -43,6 +47,25 @@ export function SorcerySection({ c, replace }: { c: Character; replace: Replace 
       )}
       {swap && <FontSheet c={c} replace={replace} onClose={() => setSwap(false)} />}
     </Section>
+  );
+}
+
+/** 2024 Innate Sorcery: start it (a use, or 2 points with Sorcery Incarnate) and end it. */
+function InnateRow({ c, replace }: { c: Character; replace: Replace }) {
+  if (!hasInnate(c)) return null;
+  const cost = innateCost(c);
+  const f = c.features.find((x) => /^Innate Sorcery\b/.test(x.name))!;
+  if (innateOn(c)) return (
+    <div className="row innate">
+      <span className="grow"><b>Innate Sorcery is active</b><small className="muted"> · sorcerer spells: save DC +1, advantage on attacks{freeOption(c) ? ', one Metamagic option free this turn' : ''}</small></span>
+      <button type="button" className="ghost" onClick={() => replace(endInnate(c))}>End</button>
+    </div>
+  );
+  return (
+    <div className="row innate">
+      <span className="grow">Innate Sorcery{f.usesMax > 0 && <small className="muted"> · {f.usesMax - f.usesUsed} of {f.usesMax} left</small>}</span>
+      <button type="button" className="ghost accent" disabled={!cost} onClick={() => replace(startInnate(c))}>Start{cost === 'points' ? ' · 2 pts' : ''}</button>
+    </div>
   );
 }
 
@@ -113,19 +136,25 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
   const slots = castSlots(c, s);
   const [slotKey, setSlotKey] = useState<string>(() => slots[0]?.key ?? '');
   const [picked, setPicked] = useState<string[]>([]);
-  const [innate, setInnate] = useState(false);
+  const [targets, setTargets] = useState<Record<string, string>>({});
+  const [toType, setToType] = useState('');
+  const innate = innateHelps(c, s);
   const slot = slots.find((x) => x.key === slotKey) ?? slots[0];
   const level = s.level === 0 ? 0 : slot?.level ?? s.level;
-  const limit = metaLimit(c, innate);
+  const limit = metaLimit(c, innateOn(c));
+  const effect = effectLevel(c, level, picked);
   const cost = meta ? metaTotal(c, s, level, picked) : 0;
   const canPay = !pts || cost <= pts.left;
   const needSlot = s.level > 0 && !slot;
-  const dmg = spellDamage(s, level, charLevel(c));
-  const dmgType = spellDamageType(s);
+  const dmg = spellDamage(s, effect, charLevel(c));
+  const transmuted = picked.includes('Transmuted Spell');
+  const types = transmuteTypes(s).to;
+  const dmgType = transmuted ? transmutedType(s, toType) : spellDamageType(s);
+  const needType = transmuted && !toType;
+  const lines = metaLines(c, s, level, picked, targets, transmuted ? toType : '');
   const save = spellSave(s);
   const attack = isSpellAttack(s);
   const beams = spellBeams(s, charLevel(c));
-  const incarnate = meta && c.edition === '2024' && c.features.some((f) => /^Sorcery Incarnate/.test(f.name));
   const toggle = (name: string) => {
     const next = picked.includes(name) ? picked.filter((n) => n !== name) : [...picked, name];
     // Picking a second normal option replaces the first when only one is allowed.
@@ -133,7 +162,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     setPicked(next);
   };
   const cast = () => {
-    const next = castSpell(c, s, s.level > 0 ? slot.key : null, picked);
+    const next = castSpell(c, s, s.level > 0 ? slot.key : null, picked, lines);
     if (!next) return;
     replace(next);
     const tag = picked.length ? ` (${picked.map((n) => n.replace(/ Spell$/, '')).join(', ')})` : '';
@@ -141,21 +170,38 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     // Attack spells roll to hit first (with Seeking ready), then damage.
     if (attack) {
       const pts2 = sorceryPoints(next);
-      roll({ kind: 'attack', label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && (pts2?.left ?? 0) > 0 });
-    } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower });
+      roll({ kind: 'attack', label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && (pts2?.left ?? 0) > 0, notes: lines, advantage: innate ? INNATE_ADVANTAGE : undefined });
+    } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower, notes: lines });
     onCast();
   };
   const facts = [
-    save ? `${compact ? save.slice(0, 3).toUpperCase() : save} save DC ${spellSaveDC(c, s.ability)}` : '',
-    attack ? `${signed(spellAttack(c, s.ability) ?? 0)} to hit` : '',
+    save ? `${compact ? save.slice(0, 3).toUpperCase() : save} save DC ${castDC(c, s)}${innate ? ' (Innate Sorcery)' : ''}` : '',
+    attack ? `${signed(spellAttack(c, s.ability) ?? 0)} to hit${innate ? ' with advantage' : ''}` : '',
     dmg ? `${dmg}${dmgType ? ` ${dmgType}` : ''}${beams > 1 ? ' each' : ''}` : '',
     beams > 1 ? `${beams} beams: Roll again for each` : '',
   ].filter(Boolean).join(' · ');
   const unfit = known.map((o) => ({ o, why: metaFits(o, s, c.edition) }));
   const button = (
-    <button type="button" className="primary" disabled={!canPay || needSlot} onClick={cast}>
+    <button type="button" className="primary" disabled={!canPay || needSlot || needType} onClick={cast}>
       Cast{s.level > 0 && slot ? ` · ${slot.label}` : ''}{cost ? ` + ${cost} pt${cost > 1 ? 's' : ''}` : ''}
     </button>
+  );
+  // Who a picked option acts on (typing a name is optional), and the new type for Transmuted Spell.
+  const extras = (
+    <>
+      {transmuted && (
+        <div className="row wrap chips" role="group" aria-label="New damage type">
+          <span className="muted">Becomes</span>
+          {types.map((t) => <button key={t} type="button" className={toType === t ? 'chip on' : 'chip'} aria-pressed={toType === t} onClick={() => setToType(t)}>{t}</button>)}
+        </div>
+      )}
+      {picked.filter((n) => metaTarget(c, n)).map((n) => (
+        <label key={n} className="field"><span>{n.replace(/ Spell$/, '')}: {metaTarget(c, n)}</span>
+          <input className="text" value={targets[n] ?? ''} placeholder="Name (optional)" onChange={(e) => setTargets({ ...targets, [n]: e.target.value })} />
+        </label>
+      ))}
+      {freeOption(c) && picked.length > 0 && <p className="hint">Arcane Apotheosis: {picked.length > 1 ? 'the dearest option is' : 'this option is'} free this turn.</p>}
+    </>
   );
   const slotRow = s.level > 0 && (
     <div className="row wrap chips">
@@ -183,6 +229,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
             ))}
           </div>
         )}
+        {meta && extras}
         {(facts || off.length > 0) && <p className="hint">{[facts, ...off.map((u) => `${u.o.name.replace(/ Spell$/, '')}: ${u.why}`)].filter(Boolean).join(' · ')}</p>}
         {!canPay && <p className="hint">Needs {cost} points, you have {pts!.left}.</p>}
         <div className="row"><span className="grow" />{button}</div>
@@ -211,7 +258,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
             })}
           </ul>
           <p className="hint">{limit > 1 ? 'Up to two options on this spell (Sorcery Incarnate); ' : 'One option per spell; '}Empowered can join another.{seeking ? ' Seeking Spell is offered on the spell attack roll.' : ''}</p>
-          {incarnate && <label className="meta-tick"><input type="checkbox" checked={innate} onChange={(e) => setInnate(e.target.checked)} /><span className="grow">Innate Sorcery is active</span></label>}
+          {extras}
         </>
       )}
       {slotRow}

@@ -335,16 +335,22 @@ artifact build, Pages workflow, version = commit count).
   when the invocation is swapped; older sheets get asked under Features › Choices to make. Fixes: 2014 warlock invocations
   come at levels 5 and 7 (were 4 and 6; all other 2014 class tables checked against SRD 5.1), and Alert's initiative
   bonus follows the proficiency bonus (`syncAlert`, on load too).
+- v1.107: the four "gaps" tasks. **Book feats and traits ask for their picks** (`src/lib/featPicks.ts`, `ui/create/FeatAsk.tsx`): skills,
+  tools, languages, Expertise, options (`choose`), spells (`level` = highest) and the casting ability, in the creator (`Draft.asked`), Level up
+  (`asi.answers`) and Lessons; feats can raise several scores or by 2 (`raiseCount`/`raiseBy`); species can give several cantrips; multiclass
+  minimums come from the book (`multiclass.min`). A feature's `when` bonuses count while `Feature.on` (switch on Combat › Only sometimes and
+  Features). **Followers:** familiars and the 2014 steed are Celestial/Fey/Fiend (`asSpirit`, changeable on the card; steed INT 6), 2024 familiars
+  can be any CR 0 beast, custom creatures take any number of attacks plus traits/actions. **Metamagic:** Transmuted asks for the new type and the
+  roll uses it; Twinned/Heightened/Careful take optional names, shown on the roll card and in a banner on the Spells page
+  (`spellcasting.metaNote`) until cleared, the next cast or a rest; 2024 Twinned counts as one level higher. Innate Sorcery is a switch in the
+  sorcery points section (`spellcasting.innate`: +1 DC, advantage; Incarnate's 2-point start), Arcane Apotheosis makes one option free per turn
+  (`turn.freeMeta`, back with New turn). Blank sorcerer sheets get an "Add N sorcery points" button.
 
 ## Backlog / ideas raised
 
-- Book import gaps: picks inside feats, feats raising more than one score, bonuses with a condition, and multiclass minimums
-  other than 13 are not worked out (the check screen says so).
+- Book import gaps: picks inside an option of a `choose` aren't asked for (the check screen says so); requirements written as text are only shown.
 - SRD magic items aren't in the app's own list yet (task row #54); a book file could hold them.
 - Level up gaps: cantrips (2024) and Mystic Arcanum spells can't be swapped in the wizard; Skilled gives skills only, not tools.
-- Follower gaps: 2014 Find Steed and familiars keep their beast type (not changed to celestial/fey/fiend); no other summon
-  spells in the SRD beyond these; custom creatures get one attack (more text in notes).
-- Metamagic gaps: Transmuted Spell's new damage type and Twinned/Heightened targets aren't tracked (just spent);
-  2024 Arcane Apotheosis (free option during Innate Sorcery) not handled; blank sheets get points only with a
-  "Font of Magic"/"Sorcery Points" feature that has uses.
-- Creator gaps: equipment packs only from SRD; feats with choices beyond Skilled/Magic Initiate not handled.
+- Follower gaps: no summon spells beyond the SRD's; a steed's one language is a line of text, not a pick.
+- Metamagic gaps: Seeking Spell on the roll card always costs its point (Arcane Apotheosis isn't offered there).
+- Creator gaps: a 2014 feat's score requirement isn't checked in the creator.

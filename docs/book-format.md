@@ -149,7 +149,7 @@ Any other book gets its own id in the same way.
 | `skills` | How many to choose, and from which. |
 | `armor`, `weapons`, `tools` | Training: `light`, `medium`, `heavy`, `shields`; `simple`, `martial` or a weapon's id. To let the player pick tools, write `tools` as `{ "label": "Three musical instruments", "choose": 3, "from": [ … ] }`. |
 | `equipment` | A list of choices. Each choice is a list of options (A, B…), and each option has `items`, `gold`, `pick` or a mix. 2024 classes have one choice, 2014 classes have several. |
-| `multiclass` | Minimum scores and what you gain. Use `requiresAny` when one of several scores is enough, and `skills` when a skill is gained. |
+| `multiclass` | Minimum scores (any number, usually 13) and what you gain. Use `requiresAny` when one of several scores is enough, and `skills` when a skill is gained. |
 | `spellcasting.slots` | `full`, `half`, `third` or `pact`. The app already knows those slot tables. For a different table, write `slotTable` with 20 rows of slots. |
 | `spellcasting.cantrips`, `.prepared` | 20 numbers, one per class level. For 2014 classes that know spells, use `known` instead. For 2014 classes that prepare by formula, write `"prepared": "ability + level"` or `"ability + half level"`. |
 | `subclassLevel` | Level at which the subclass is chosen. |
@@ -180,11 +180,12 @@ An option that needs a pick from the shop list has `pick` in the same style: `{ 
 | `skills`, `tools`, `languages` | `["arcana"]`, or `{ "choose": 1, "from": [ … ] }`. `languages` can also be a number: `1` for any one. |
 | `armor`, `weapons` | `["heavy"]`, `["martial"]` |
 | `expertise` | `2` (how many) |
-| `spells`, `cantrips` | `[{ "level": 3, "spell": "misty-step" }]`, or `{ "choose": 1, "list": "wizard" }` |
+| `spells`, `cantrips` | `[{ "level": 3, "spell": "misty-step" }]`, or `{ "choose": 1, "list": "wizard" }`. Add `"level": 2` to a pick of spells for the highest spell level; without it, feats offer level 1 and class features the levels you can cast. |
 | `hpPerLevel` | `1` |
 | `resistances`, `immunities` | `["poison"]`, or `{ "types": ["slashing"], "when": "while raging" }` |
 | `unarmoredAC` | `{ "base": 10, "add": ["dex", "con"], "shield": true }` |
 | `bonuses` | The same list as on items (section 10) |
+| `when` | `"while raging"`: the bonuses and resistances only count then. The player switches them on. |
 | `feat` | `"origin"` for one feat of that category |
 
 ## 5. Subclasses
@@ -394,6 +395,25 @@ For a feat with a set version, write `{ "feat": "magic-initiate", "list": "cleri
 
 - `category` is `origin`, `general`, `fighting-style` or `epic-boon`. 2014 feats use `general`.
 - `requires` can have `level`, `scores` (all of them), `anyScore` (one of them), `species`, `spellcasting: true` or `text` for anything else.
+- `abilityIncrease` can raise several scores (`"choose": 2`) or one by more (`"amount": 2`). When `choose` covers the whole list, nothing is asked.
+- What a feat lets you pick goes in `gives` (section 4), and options of its own in `choose`. The creator and Level up ask for all of it. When a feat gives spells, the app also asks what they're cast with, unless the feat raises one of INT, WIS or CHA: then it's that one.
+
+```json
+{
+  "id": "harbor-scholar",
+  "name": "Harbor Scholar",
+  "source": "HOME",
+  "category": "general",
+  "requires": { "level": 4 },
+  "abilityIncrease": { "choose": 1, "from": ["int", "wis"] },
+  "gives": {
+    "skills": { "choose": 1, "from": ["history", "nature", "survival"] },
+    "languages": 1,
+    "spells": { "choose": 1, "list": "wizard", "level": 2 }
+  },
+  "text": "Years among the archives of the port taught you a skill, a language and one Wizard spell of level 1 or 2."
+}
+```
 
 ## 9. Spells
 
@@ -556,18 +576,15 @@ These work by themselves once a book is switched on:
 - **Classes** to level 20 in the creator and in Level up: hit points, training, equipment, features, limited uses, choices, spell slots and spells, weapon masteries, multiclassing.
 - **Subclasses** in Level up, or in the creator when they come at level 1. They can belong to a built-in class or to one from another book.
 - **Species** with lineages, trait choices, resistances and spells at later levels, and **backgrounds** with their feat and equipment.
-- **Feats** where the rules offer them, with what they give.
+- **Feats** where the rules offer them, with what they give and what they let you pick, and the scores they raise.
+- **Bonuses that only count sometimes** (`"when"`): a switch on the Combat and Features pages adds them to the numbers while they apply. Resistances with `when` always show, with the condition next to them.
 - **Spells** on the lists of their classes, **items** with their bonuses and charges, **creatures** as followers.
 - **Invocations** and **Metamagic** join the built-in ones. Other options are offered by the feature that names their `kind`.
 
 These are shown but not worked out, so set them by hand:
 
-- Picks inside a feat (a skill, a language, a spell from a list).
-- A feat that raises more than one score, or a score by 2: the app raises one score by 1.
-- Bonuses that only count sometimes (`"when"`). Resistances with `when` do show, with the condition next to them.
-- Multiclassing always asks for 13 in the scores, whatever number is written.
+- Picks inside an option of a `choose` (a fighting style that lets you pick a skill, for example).
 - Requirements in `text`, `species` or `spellcasting`: the app shows them and trusts you.
-- A species that lets you pick more than one cantrip: the creator asks for one.
 - What a feature's text says but `gives` doesn't.
 
 The check screen points out most of these for each entry.

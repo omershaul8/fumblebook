@@ -71,6 +71,10 @@ export interface RollRequest {
   empower?: number;
   /** Seeking Spell (2024): a missed spell attack's d20 can be rerolled for 1 sorcery point. */
   seeking?: boolean;
+  /** Something besides conditions that gives advantage, in words. */
+  advantage?: string;
+  /** Lines to show with the result, such as who a twinned spell also hits. */
+  notes?: string[];
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
   who?: { conditions: string[]; exhaustion?: number };
 }
@@ -206,7 +210,7 @@ const MODE_NAME: Record<RollMode, string> = { normal: 'Normal', adv: 'Advantage'
 function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: RollRequest; onClose: () => void }) {
   const [look] = useDiceLook();
   const isD20 = req.kind !== 'damage';
-  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(req.who ? { edition: c.edition, conditions: req.who.conditions, exhaustion: req.who.exhaustion ?? 0 } : c, req.kind as D20Kind, req.ability) : { mode: 'normal', penalty: 0, notes: [] }),
+  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(req.who ? { edition: c.edition, conditions: req.who.conditions, exhaustion: req.who.exhaustion ?? 0 } : c, req.kind as D20Kind, req.ability, req.advantage) : { mode: 'normal', penalty: 0, notes: [] }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [req]);
   const [mode, setMode] = useState<RollMode>(effects.mode);
@@ -288,6 +292,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           {isD20 && <span className="muted small">{signed(req.bonus ?? 0)}{req.kind === 'attack' ? ' to hit' : ''}</span>}
           {!isD20 && <span className="muted small">{crit ? critText(dmgExpr) : dmgExpr} {req.damageType}</span>}
         </div>
+        {req.notes?.map((n) => <div key={n} className="roll-note good">{n}</div>)}
         {effects.notes.map((n) => <div key={n.text} className={n.effect === 'adv' ? 'roll-note good' : 'roll-note'}>{n.text}{n.effect === 'adv' || n.effect === 'dis' ? ' (set for you)' : ''}</div>)}
 
         {test && (

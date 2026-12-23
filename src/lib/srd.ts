@@ -19,12 +19,18 @@ export interface Named { name: string; desc: string; fx?: FeatureFx }
 /** Which Library book an element comes from; none for the free rules. */
 export interface FromBook { book?: string; page?: number }
 /** Spells picked from a class list when a feature arrives. `level` 0 = cantrips, else up to the highest castable level. */
-export interface SpellPick { key: string; label: string; count: number; list: string; cantrips: boolean }
+export interface SpellPick { key: string; label: string; count: number; list: string; cantrips: boolean;
+  /** Highest spell level to pick from, when the book says so. */
+  maxLevel?: number }
 /** `cantripsFrom`: the extra cantrips come from this class's list. `skill`: the skill the option gives. */
 export interface OptionNamed extends Named { profs?: string[]; cantrips?: number; cantripsFrom?: string; skill?: string }
 export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool'; count: number; options?: OptionNamed[];
   /** Level up only asks for this since v1.102, so older sheets may still have to choose. */
   late?: boolean }
+/** What a feat (or species trait) from a book asks the player to pick. */
+export interface AskedPicks { choices: ClassChoice[]; expertise: number; spells: SpellPick[] }
+/** A feat's ability score increase: `raiseCount` of the `increase` scores go up by `raiseBy` (both 1 unless a book says otherwise). */
+export interface FeatRaise { increase?: Ability[]; raiseCount?: number; raiseBy?: number; maxScore?: number }
 export interface Pick { label: string; from: string[]; count: number }
 export interface EquipOption { label: string; items: { id: string; name: string; qty: number }[]; gold: number; picks: Pick[] }
 export interface EquipGroup { desc: string; options: EquipOption[] }
@@ -56,7 +62,9 @@ export interface SrdClass extends FromBook {
   /** Levels 1-20: what each class level gives. */
   levels: SrdClassLevel[];
   subclasses: SrdSubclass[];
-  multiclass: { all: Ability[]; any: Ability[]; profs: string[]; skillChoice: { choose: number; from: string[] } | null };
+  multiclass: { all: Ability[]; any: Ability[]; profs: string[]; skillChoice: { choose: number; from: string[] } | null;
+    /** Minimum scores other than 13. */
+    min?: Partial<Record<Ability, number>> };
 }
 
 export interface SrdClassLevel {
@@ -89,17 +97,21 @@ export interface SrdSubclass extends FromBook { id: string; name: string; desc: 
   spellPicks?: (SpellPick & { level: number })[];
   /** Magic of its own, for a class without it (a third caster). 20 rows. */
   casting?: { ability: Ability; caster: 'full' | 'half' | 'third' | 'pact'; list: string; preparedBy?: 'level' | 'half'; rows: { slots: number[]; cantrips: number; prepared: number | null }[] } }
-export interface SrdLevelFeat extends FromBook {
+export interface SrdLevelFeat extends FromBook, FeatRaise {
   fx?: FeatureFx;
+  picks?: AskedPicks;
   /** Need all of these scores. */
   scoreAll?: { ability: Ability; min: number }[];
   id: string; name: string; type: string; desc: string; minLevel: number;
   /** Need at least one of these scores. */
   scoreAny: { ability: Ability; min: number }[];
-  /** Abilities the feat can raise by 1. */
+  /** Abilities the feat can raise. */
   increase: Ability[];
   maxScore: number;
 }
+
+/** A feat as the creator offers it. */
+export interface SrdFeat extends FromBook, FeatRaise { id: string; name: string; type: string; desc: string; fx?: FeatureFx; picks?: AskedPicks }
 
 export interface SpeciesBits {
   traits: Named[]; skills: string[]; profs: string[];
@@ -107,7 +119,9 @@ export interface SpeciesBits {
   toolChoice: { choose: number; desc: string; from: string[] } | null;
   languageChoice: number;
   traitChoices: ClassChoice[];
-  cantripChoice: { from: string[]; label: string } | null;
+  cantripChoice: { from: string[]; label: string; count?: number } | null;
+  /** Skills, tools, languages, expertise and spells its traits ask for (books only). */
+  picks?: AskedPicks;
   spells: string[];
   featChoice: 'origin' | null;
   speedOverride: number | null;
@@ -152,7 +166,7 @@ export interface Srd {
   classes: SrdClass[];
   species: SrdSpecies[];
   backgrounds: SrdBackground[];
-  feats: ({ id: string; name: string; type: string; desc: string; fx?: FeatureFx } & FromBook)[];
+  feats: SrdFeat[];
   levelFeats: SrdLevelFeat[];
   spells: SrdSpell[];
   weapons: SrdWeapon[];

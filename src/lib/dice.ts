@@ -66,10 +66,10 @@ export interface RollEffects { mode: RollMode; penalty: number; notes: { text: s
 /**
  * What the character's conditions and exhaustion do to a d20 test. Advantage and disadvantage cancel out.
  * Effects that depend on the situation (seeing the source of fear, being within 5 ft) are noted but still applied,
- * since the player can switch the mode on the result card.
+ * since the player can switch the mode on the result card. `advantage`: another reason for advantage, such as Innate Sorcery.
  */
-export function rollEffects(c: Pick<Character, 'conditions' | 'exhaustion'> & { edition: Edition }, kind: D20Kind, ability?: Ability): RollEffects {
-  const notes: RollEffects['notes'] = [];
+export function rollEffects(c: Pick<Character, 'conditions' | 'exhaustion'> & { edition: Edition }, kind: D20Kind, ability?: Ability, advantage?: string): RollEffects {
+  const notes: RollEffects['notes'] = advantage ? [{ text: advantage, effect: 'adv' }] : [];
   const has = (k: string) => c.conditions.includes(k);
   const check = kind === 'check' || kind === 'initiative';
   if (has('Poisoned') && (kind === 'attack' || check)) notes.push({ text: `Poisoned: disadvantage on ${kind === 'attack' ? 'attack rolls' : 'ability checks'}`, effect: 'dis' });

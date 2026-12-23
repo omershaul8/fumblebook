@@ -22,6 +22,9 @@ export function applyFx(n: Character, fx: FeatureFx | undefined, source: string,
   if (fx.unarmored && !n.unarmored) n.unarmored = structuredClone(fx.unarmored);
 }
 
+/** Bonuses to numbers that only count sometimes ("while raging") and can be switched on. Resistances always show with their condition. */
+export const sometimes = (c: Character): Feature[] => c.features.filter((f) => f.when && f.modifiers?.some((m) => !/^(resist|immune|vuln):/.test(m.target)));
+
 /** Hit points per level from features already on the sheet. */
 export const featureHp = (c: Character): number => c.features.reduce((n, f) => n + (f.hpPerLevel ?? 0), 0);
 
@@ -45,7 +48,7 @@ export function addFeatureSpells(c: Character): Character {
   for (const f of c.features) for (const x of f.spells ?? []) {
     if (x.level > total || spells.some((s) => s.srdId === x.id)) continue;
     const rule = SRD[c.edition].spells.find((s) => s.id === x.id);
-    if (rule) spells.push({ ...srdSpell(rule), id: newId(), prepared: true, source: f.source });
+    if (rule) spells.push({ ...srdSpell(rule), id: newId(), prepared: true, source: f.spellAbility ? f.name : f.source, ...(f.spellAbility ? { ability: f.spellAbility } : {}) });
   }
   return spells.length === c.spells.length ? c : { ...c, spells };
 }

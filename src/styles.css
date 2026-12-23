@@ -944,3 +944,9 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 .by-book { display: flex; flex-direction: column; gap: 6px; }
 .chips-wrap .chips-book { flex: 1 0 100%; margin: 6px 0 0; }
 .missing-book { margin: 0; }
+
+/* Innate Sorcery switch, metamagic result and the parts of a hand-made creature */
+.innate { gap: 10px; align-items: center; margin: 6px 0; }
+.innate button { white-space: nowrap; }
+.meta-note .grow { gap: 2px; }
+.ally-part { border-bottom: 1px solid var(--line); padding-bottom: 8px; }

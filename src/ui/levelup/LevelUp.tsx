@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions,
+  applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
   hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelChanges, levelChoices, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
   multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices,
   subclassSpells, newSpeciesSpells, type LevelDraft, type LevelStep,
@@ -9,6 +9,8 @@ import { ABILITIES, modifier, signed, SKILLS, totalLevel } from '../../lib/rules
 import { LEVEL_LABEL } from '../../lib/spells';
 import { SRD, SRD_CREDIT } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
+import { noAnswers } from '../../lib/featPicks';
+import { FeatAsk, RaisePick } from '../create/FeatAsk';
 import { ChipPick, Rule } from '../create/parts';
 import { bookLine, BookTag } from '../library/BookTag';
 import { findInvocation, invocationText } from '../../lib/invocations';
@@ -103,7 +105,7 @@ function ClassStep({ c, d, set }: StepProps) {
   return (
     <div className="step">
       {mine.map(card)}
-      <p className="hint">Or start a new class (multiclass). You need 13 in the scores listed, and in your current class’s.</p>
+      <p className="hint">Or start a new class (multiclass). You need the scores listed, and those of your current class.</p>
       {others.map(card)}
     </div>
   );
@@ -308,15 +310,13 @@ function AsiStep({ c, d, set }: StepProps) {
         <>
           {feats.map(({ feat, ok, need }) => (
             <button key={feat.id} type="button" className={`lv-card ${d.asi.featId === feat.id ? 'on' : ''} ${ok ? '' : 'off'}`} disabled={!ok} aria-pressed={d.asi.featId === feat.id}
-              onClick={() => setAsi({ featId: feat.id, featAbility: feat.increase.length === 1 ? feat.increase[0] : null })}>
+              onClick={() => setAsi({ featId: feat.id, answers: d.asi.featId === feat.id ? d.asi.answers : noAnswers() })}>
               <span className="row"><b className="grow">{feat.name}</b><BookTag book={feat.book} />{feat.type === 'epic-boon' && <span className="tag gold">Epic Boon</span>}{!ok && <span className="tag bad">needs {need}</span>}</span>
               <small className="clamp">{feat.desc}</small>
             </button>
           ))}
-          {chosen && chosen.feat.increase.length > 1 && (
-            <ChipPick label="Raise by 1" count={1} options={chosen.feat.increase} name={(a) => `${a.toUpperCase()} ${c.abilities[a as Ability]}`}
-              selected={d.asi.featAbility ? [d.asi.featAbility] : []} onChange={(v) => setAsi({ featAbility: (v[0] as Ability) ?? null })} />
-          )}
+          {chosen && <RaisePick ask={chosen.feat} answers={d.asi.answers} scores={c.abilities} onChange={(answers) => setAsi({ answers })} />}
+          {chosen && <FeatAsk c={c} ask={chosen.feat} answers={d.asi.answers} taken={featTaken(c, d)} onChange={(answers) => setAsi({ answers })} />}
           {chosen && <section className="card"><p className="rule-text">{chosen.feat.desc}</p></section>}
           <p className="hint">More feats come from books you import under Settings › Library.</p>
         </>

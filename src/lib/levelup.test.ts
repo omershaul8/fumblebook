@@ -8,6 +8,7 @@ import {
 } from './levelup';
 import { longRest, shortRest } from './rules';
 import { castSlots, castSpell } from './metamagic';
+import { noAnswers } from './featPicks';
 import { cleanFeatPick, featPickIssues, missedLessons, newFeatPick, originFeatOptions } from './originFeat';
 import { findSpells } from './spells';
 import { SRD } from './srd';
@@ -101,7 +102,7 @@ describe('hit points', () => {
   });
   it('raising CON adds HP for every earlier level', () => {
     const c = hero('2024', 'wizard', 3, { abilities: { str: 10, dex: 14, con: 15, int: 16, wis: 12, cha: 10 } });
-    const d = draft(c, { asi: { mode: 'split', abilities: ['con', 'int'], featId: null, featAbility: null } });
+    const d = draft(c, { asi: { mode: 'split', abilities: ['con', 'int'], featId: null } });
     expect(hpGain(c, d).total).toBe(4 + 3 + 3);
   });
 });
@@ -136,13 +137,13 @@ describe('steps and features', () => {
 describe('ability scores and feats', () => {
   it('+2 to one, capped at 20', () => {
     const c = hero('2024', 'wizard', 3, { abilities: { str: 10, dex: 14, con: 14, int: 19, wis: 12, cha: 10 } });
-    const n = applyLevelUp(c, draft(c, { asi: { mode: 'two', abilities: ['int'], featId: null, featAbility: null } }));
+    const n = applyLevelUp(c, draft(c, { asi: { mode: 'two', abilities: ['int'], featId: null } }));
     expect(n.abilities.int).toBe(20);
   });
   it('feats check requirements and add a feature', () => {
     const c = hero('2024', 'fighter', 3, { abilities: { str: 14, dex: 12, con: 14, int: 10, wis: 10, cha: 10 } });
     c.classes[0].subclass = 'Champion';
-    const d = draft(c, { asi: { mode: 'feat', abilities: [], featId: 'grappler', featAbility: 'str' } });
+    const d = draft(c, { asi: { mode: 'feat', abilities: [], featId: 'grappler', answers: { ...noAnswers(), raise: ['str'] } } });
     expect(featOptions(c, d).find((f) => f.feat.id === 'grappler')?.ok).toBe(true);
     const n = applyLevelUp(c, d);
     expect(n.abilities.str).toBe(15);
@@ -195,7 +196,7 @@ describe('multiclass and undo', () => {
   });
   it('undo puts the sheet back but keeps the bag', () => {
     const c = hero('2024', 'wizard', 3);
-    const n = applyLevelUp(c, draft(c, { asi: { mode: 'two', abilities: ['int'], featId: null, featAbility: null }, spells: { spellbook: ['web', 'misty-step'] } }));
+    const n = applyLevelUp(c, draft(c, { asi: { mode: 'two', abilities: ['int'], featId: null }, spells: { spellbook: ['web', 'misty-step'] } }));
     expect(n.levelUndo?.label).toBe('Wizard 4');
     n.coins.gp = 50;
     const back = undoLevelUp(n);
@@ -258,7 +259,7 @@ function climb(edition: Edition, classId: string, to: number): Character {
     d.masteries = masteryOptions(c, d).slice(0, masteryGain(c, d)).map((w) => w.id);
     if (asiDue(c, d)) {
       const boon = epicBoonDue(c, d) ? featOptions(c, d).find((f) => f.ok && f.feat.type === 'epic-boon')!.feat : null;
-      d.asi = boon ? { mode: 'feat', abilities: [], featId: boon.id, featAbility: boon.increase[0] } : { mode: 'split', abilities: ['str', 'dex'], featId: null, featAbility: null };
+      d.asi = boon ? { mode: 'feat', abilities: [], featId: boon.id, answers: { ...noAnswers(), raise: [boon.increase[0]] } } : { mode: 'split', abilities: ['str', 'dex'], featId: null };
     }
     for (const g of levelSpellGroups(c, d)) d.spells[g.key] = spellGroupOptions(c, d, g).slice(0, g.count);
     expect([edition, classId, i, levelStepIssues(c, d, 'review')]).toEqual([edition, classId, i, []]);

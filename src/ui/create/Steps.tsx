@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  abilityBonuses, abilityName, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
+  abilityBonuses, abilityName, askers, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
   castsAtFirst, proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, lineageAbilities, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
   subraceOf, firstSubclass, firstSubclasses, type Draft,
@@ -8,6 +8,8 @@ import {
 import { ABILITIES, modifier, signed } from '../../lib/rules';
 import type { Ability, Edition } from '../../lib/types';
 import { bookLine } from '../library/BookTag';
+import type { FeatAnswers } from '../../lib/featPicks';
+import { FeatAsk, RaisePick } from './FeatAsk';
 import { CardChoice, ChipPick, Rule } from './parts';
 import { Cropper, PickImage } from '../Portrait';
 
@@ -19,6 +21,13 @@ export interface StepProps {
 const ab = (a: Ability) => a.toUpperCase();
 const bonusText = (b: Partial<Record<Ability, number>>) =>
   Object.entries(b).filter(([, v]) => v).map(([k, v]) => `${k.toUpperCase()} ${signed(v!)}`).join(', ');
+
+const answer = (d: Draft, key: string, a: FeatAnswers): Draft => ({ ...d, asked: { ...d.asked, [key]: a } });
+/** The scores an origin feat from a book raises, next to the feat. */
+function FeatRaisePick({ d, set, from }: StepProps & { from: 'background' | 'species' }) {
+  const x = askers(d).find((y) => y.key === from);
+  return x ? <RaisePick ask={x.ask} answers={d.asked?.[from]} onChange={(a) => set(answer(d, from, a))} /> : null;
+}
 
 export function BasicsStep({ d, set }: StepProps) {
   const changeEdition = (edition: Edition) => {
@@ -151,10 +160,11 @@ export function SpeciesStep({ d, set }: StepProps) {
               selected={d.bonusChoice} onChange={(v) => set({ ...d, bonusChoice: v as Ability[] })} />
           )}
           {sp.featChoice && (
-            <ChipPick label="Versatile: origin feat" count={1} options={srd.feats.map((f) => f.id)} name={(id) => srd.feats.find((f) => f.id === id)?.name ?? id}
+            <ChipPick label={d.edition === '2014' ? 'Feat' : 'Versatile: origin feat'} count={1} options={srd.feats.map((f) => f.id)} name={(id) => srd.feats.find((f) => f.id === id)?.name ?? id}
               selected={d.speciesFeat ? [d.speciesFeat] : []} onChange={(v) => set({ ...d, speciesFeat: v[0] ?? null })}
-              detail={(id) => srd.feats.find((f) => f.id === id)?.desc} book={(id) => srd.feats.find((f) => f.id === id)?.book} hint="Skilled is recommended." />
+              detail={(id) => srd.feats.find((f) => f.id === id)?.desc} book={(id) => srd.feats.find((f) => f.id === id)?.book} hint={d.edition === '2024' ? 'Skilled is recommended.' : undefined} />
           )}
+          <FeatRaisePick d={d} set={set} from="species" />
         </section>
       )}
       {!sp && <p className="hint">Pick a {word} to see its traits.</p>}
@@ -184,6 +194,7 @@ export function BackgroundStep({ d, set }: StepProps) {
             {bg.feat && <><dt>Origin feat</dt><dd>{bg.feat.name}{bg.feat.note ? ` (${bg.feat.note})` : ''}</dd></>}
           </dl>
           {feat && <ul className="rules"><Rule name={feat.name} desc={feat.desc} /></ul>}
+          <FeatRaisePick d={d} set={set} from="background" />
           {bg.feature && <ul className="rules"><Rule {...bg.feature} /></ul>}
           {d.edition === '2024' && (
             <>
@@ -282,7 +293,8 @@ export function ProficienciesStep({ d, set }: StepProps) {
           name={g.kind === 'skill' || g.kind === 'expertise' ? skillName : g.kind === 'mastery' ? weaponName : undefined}
           onChange={(v) => set({ ...d, picks: { ...d.picks, [g.key]: v } })} />
       ))}
-      {groups.length === 0 && <p className="hint">Nothing to choose here.</p>}
+      {askers(d).map(({ key, ask }) => <FeatAsk key={key} c={draftSheet(d)} ask={ask} answers={d.asked?.[key]} taken={askTaken(d, key)} onChange={(a) => set(answer(d, key, a))} />)}
+      {groups.length === 0 && !askers(d).length && <p className="hint">Nothing to choose here.</p>}
     </div>
   );
 }
@@ -339,7 +351,6 @@ export function SpellsStep({ d, set }: StepProps) {
   const srd = srdFor(d);
   const spell = (id: string) => srd.spells.find((s) => s.id === id);
   const granted = grantedSpells(d);
-  const mi = backgroundOf(d)?.feat?.id === 'magic-initiate' || d.speciesFeat === 'magic-initiate';
   return (
     <div className="step">
       {granted.length > 0 && <p className="hint">You also get: {granted.map((g) => `${spell(g.id)?.name ?? g.id} (${g.from})`).join(', ')}.</p>}
@@ -356,7 +367,7 @@ export function SpellsStep({ d, set }: StepProps) {
             </>
           ); }} />
       ))}
-      {mi && (['background', 'species'] as const).filter((src) => (src === 'background' ? backgroundOf(d)?.feat?.id : d.speciesFeat) === 'magic-initiate').map((src) => (
+      {magicInitiates(d).map((f) => f.source).map((src) => (
         <ChipPick key={src} label="Magic Initiate spellcasting ability" count={1} options={['int', 'wis', 'cha']} name={(a) => abilityName(a as Ability)}
           selected={d.featAbility[src] ? [d.featAbility[src]!] : []} onChange={(v) => set({ ...d, featAbility: { ...d.featAbility, [src]: (v[0] as Ability) ?? null } })} />
       ))}

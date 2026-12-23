@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
 import { applyLevelUp, cleanLevelDraft, levelChoices, levelStepIssues, metaSwapOptions, newLevelDraft } from './levelup';
 import {
-  castSlots, castSpell, knownMetamagic, metaComboOk, metaCost, metaFits, metamagicGain, metamagicList, metaTotal, pointsToSlot,
+  addPoints, castDC, effectLevel, endInnate, innateCost, innateHelps, innateOn, metaLines, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, knownMetamagic, metaComboOk, metaCost, metaFits, metamagicGain, metamagicList, metaTotal, pointsToSlot,
   restoreAmount, slotOptions, slotsLeft, slotToPoints, sorceryPoints, sorcerousRestoration, spellDamage, spellDamageType, spellSave, isSpellAttack, spellBeams,
 } from './metamagic';
 import { longRest } from './rules';
@@ -178,5 +178,68 @@ describe('level up', () => {
     expect(metaSwapOptions(c, d)!.to).not.toContain('Quickened Spell');
     const n = applyLevelUp(c, d);
     expect(knownMetamagic(n).map((o) => o.name).sort()).toEqual(['Careful Spell', 'Quickened Spell']);
+  });
+});
+
+describe('metamagic gaps (v1.107)', () => {
+  const add = (c: Character, name: string, usesMax = 0): Character => ({ ...c, features: [...c.features, { id: name, name, source: 'Sorcerer', description: '', usesMax, usesUsed: 0, recharge: 'long' }] });
+  it('Transmuted Spell offers the other types and changes the rolled one', () => {
+    const fireball = spell('2024', 'Fireball');
+    expect(transmuteTypes(fireball)).toEqual({ from: 'fire', to: ['acid', 'cold', 'lightning', 'poison', 'thunder'] });
+    expect(transmutedType(fireball, 'cold')).toBe('cold');
+    // Ice Storm: the bludgeoning dice stay, its cold damage changes.
+    const storm = spell('2024', 'Ice Storm');
+    expect([spellDamageType(storm), transmuteTypes(storm).from, transmutedType(storm, 'fire')]).toEqual(['bludgeoning', 'cold', 'bludgeoning']);
+  });
+  it('says what an option does and to whom, and keeps it on the sheet until the next cast or rest', () => {
+    const c = sorc('2024', 5, ['Twinned Spell', 'Heightened Spell', 'Transmuted Spell']);
+    const hold = spell('2024', 'Hold Person');
+    expect(effectLevel(c, 2, ['Twinned Spell'])).toBe(3);
+    expect(effectLevel(sorc('2014', 5), 2, ['Twinned Spell'])).toBe(2);
+    expect(metaLines(c, hold, 2, ['Twinned Spell'], { 'Twinned Spell': 'Ogre' }, '')).toEqual(['Twinned: counts as level 3, so it also targets Ogre']);
+    expect(metaLines(c, hold, 2, ['Heightened Spell'], {}, '')).toEqual(['Heightened: one target has disadvantage on saves against it']);
+    expect(metaLines(c, spell('2024', 'Fireball'), 3, ['Transmuted Spell'], {}, 'cold')).toEqual(['Transmuted: fire damage becomes cold']);
+    expect(metaLines(sorc('2014', 5), hold, 2, ['Twinned Spell'], {}, '')).toEqual(['Twinned: also targets a second creature']);
+    const n = castSpell(c, hold, '2', ['Heightened Spell'], ['x'])!;
+    expect(n.spellcasting.metaNote).toEqual({ spell: 'Hold Person', lines: ['x'] });
+    expect(castSpell(n, hold, '2', [])!.spellcasting.metaNote).toBeNull();
+    expect(longRest(n).spellcasting.metaNote).toBeNull();
+  });
+  it('Innate Sorcery spends a use, then 2 points with Sorcery Incarnate, and helps sorcerer spells only', () => {
+    let c = add(sorc('2024', 7), 'Innate Sorcery', 1);
+    const bolt = { ...spell('2024', 'Fire Bolt'), source: 'Sorcerer' };
+    const dc = castDC(c, bolt)!;
+    expect(innateCost(c)).toBe('use');
+    c = startInnate(c);
+    expect(castDC(c, bolt)).toBe(dc + 1);
+    expect(innateHelps(c, { ...bolt, source: 'Elf' })).toBe(false);
+    c = endInnate(c);
+    expect(innateCost(c)).toBeNull();
+    c = startInnate(add(c, 'Sorcery Incarnate'));
+    expect(sorceryPoints(c)!.left).toBe(5);
+    expect(innateOn(c)).toBe(true);
+    expect(innateOn(longRest(c))).toBe(false);
+  });
+  it('Arcane Apotheosis makes one option a turn free while Innate Sorcery is active', () => {
+    let c = add(add(sorc('2024', 20, ['Heightened Spell', 'Quickened Spell']), 'Innate Sorcery', 2), 'Arcane Apotheosis');
+    const hold = spell('2024', 'Hold Person');
+    expect(metaTotal(c, hold, 2, ['Heightened Spell'])).toBe(2);
+    c = startInnate(c);
+    expect(metaTotal(c, hold, 2, ['Heightened Spell'])).toBe(0);
+    c = castSpell(c, hold, '2', ['Heightened Spell'])!;
+    expect(sorceryPoints(c)!.left).toBe(20);
+    expect(metaTotal(c, hold, 2, ['Heightened Spell'])).toBe(2);
+    expect(metaTotal({ ...c, turn: { action: false, bonus: false, reaction: false, movement: false } }, hold, 2, ['Heightened Spell'])).toBe(0);
+  });
+  it('a blank sheet can add its sorcery points, and raise them later', () => {
+    const c = { ...sorc('2014', 4), locked: false, features: [] };
+    c.classes = [{ name: 'Sorcerer', level: 4, hitDie: 6, hitDiceUsed: 0 }];
+    expect(missingPoints(c)).toBe(4);
+    const n = addPoints(c);
+    expect([sorceryPoints(n), missingPoints(n)]).toEqual([{ left: 4, max: 4 }, 0]);
+    const up = { ...n, classes: [{ ...n.classes[0], level: 6 }] };
+    expect(sorceryPoints(addPoints(up))!.max).toBe(6);
+    expect(addPoints(up).features).toHaveLength(1);
+    expect(missingPoints({ ...c, locked: true })).toBe(0);
   });
 });

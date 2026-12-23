@@ -6,7 +6,7 @@ import type { Invocation } from './invocations';
 import { parseCost } from './items';
 import type { MetaOption } from './metamagic';
 import { ABILITIES, SKILLS } from './rules';
-import { BASE_SRD, localId, type ClassChoice, type EquipGroup, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
+import { BASE_SRD, localId, type AskedPicks, type ClassChoice, type EquipGroup, type FeatureFx, type Named, type OptionNamed, type SpeciesBits, type SpellPick, type Srd, type SrdClass, type SrdClassLevel, type SrdSubclass, type SrdSubrace } from './srd';
 import type { Ability, BlockAction, Edition, Item, ItemModifier, Recharge, UsesRule } from './types';
 
 export interface Compiled { srd: Record<Edition, Srd>; monsters: Record<Edition, Monster[]>; invocations: Record<Edition, Invocation[]>; metamagic: Record<Edition, MetaOption[]> }
@@ -86,8 +86,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
       tools: isList(g.tools) ? g.tools : [], languages: isList(g.languages) ? g.languages : [],
     };
     const modifiers: ItemModifier[] = [...res.list, ...imm.list, ...((g.bonuses ?? []) as Raw[]).map((b) => (b.set !== undefined ? { target: b.to, amount: b.set, set: true } : { target: b.to, amount: b.amount ?? 0 }))];
-    const when = res.when ?? imm.when;
-    if (when && g.bonuses?.length) tell(e.book, kind, e.raw.id, `${f.name}: its bonuses only count “${when}”, so they’re shown but not added to your numbers.`);
+    const when = g.when ?? res.when ?? imm.when;
     const u = g.unarmoredAC as Raw | undefined;
     const fx: FeatureFx = {
       ...(f.uses ? { uses: usesRule(f.uses) } : {}), ...(modifiers.length ? { modifiers } : {}), ...(when ? { when } : {}), ...(g.hpPerLevel ? { hpPerLevel: g.hpPerLevel } : {}),
@@ -99,7 +98,9 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
   const namedOf = (f: Raw, e: El, kind: Kind): Named => { const fx = fxOf(f, e, kind); return { name: f.name, desc: textOf(f), ...(fx ? { fx } : {}) }; };
 
   const need = (r: Raw | undefined): string => [r?.class && `${cap(localId(r.class))}${r.level ? ` level ${r.level}` : ''}`, r?.level && !r.class && `level ${r.level}`, r?.option && index.options.find((o) => o.local === localId(r.option))?.name, r?.spell && index.spells.find((o) => o.local === localId(r.spell))?.name, r?.text].filter(Boolean).join(', ');
-  const optionOf = (o: Raw, e: El, kind: Kind): OptionNamed => { const n = need(o.requires); const x = namedOf(o, e, kind); return { ...x, desc: (n ? `Prerequisite: ${n}.\n` : '') + x.desc }; };
+  /** Does it leave something to pick? Only features, feats and traits are asked for theirs, not the options inside a choice. */
+  const asks = (g: Raw | undefined) => !!g && (['skills', 'tools', 'languages', 'spells', 'cantrips'].some((k) => g[k] && !isList(g[k])) || !!g.expertise);
+  const optionOf = (o: Raw, e: El, kind: Kind): OptionNamed => { const n = need(o.requires); if (asks(o.gives)) tell(e.book, kind, e.raw.id, `${o.name}: the app doesn’t ask for a pick inside an option, so add it by hand.`); const x = namedOf(o, e, kind); return { ...x, desc: (n ? `Prerequisite: ${n}.\n` : '') + x.desc }; };
 
   const allFeats = elements.feats;
   const styles = (): OptionNamed[] => allFeats.filter((x) => x.raw.category === 'fighting-style').map((x) => optionOf(x.raw, x, 'feats'));
@@ -129,7 +130,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
       const p = g[field];
       if (!p || isList(p)) continue;
       const listId = find('classes', p.list, e, kind);
-      if (listId) out.spells.push({ key: `${cid(`-${field}`)}-${level}`, label: `${f.name}: ${cap(localId(p.list))} ${cantrips ? 'cantrips' : 'spells'}`, count: p.choose, list: listId, cantrips, level });
+      if (listId) out.spells.push({ key: `${cid(`-${field}`)}-${level}`, label: `${f.name}: ${cap(localId(p.list))} ${cantrips ? 'cantrips' : 'spells'}`, count: p.choose, list: listId, cantrips, level, ...(p.level ? { maxLevel: p.level } : {}) });
     }
     const c = f.choose as Raw | undefined;
     if (c) {
@@ -146,6 +147,15 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     }
     return out;
   }
+
+  /** Picks that are asked for all at once, for a feat or a species; undefined when there are none. */
+  const askedOf = (list: Picks[]): AskedPicks | undefined => {
+    const all: AskedPicks = {
+      choices: list.flatMap((p) => p.choices.map(({ level: _l, ...c }) => c)), expertise: list.reduce((n, p) => n + p.expertise.reduce((x, [, k]) => x + k, 0), 0),
+      spells: list.flatMap((p) => p.spells.map(({ level: _l, ...s }) => s)),
+    };
+    return all.choices.length || all.expertise || all.spells.length ? all : undefined;
+  };
 
   // ---------- spells ----------
   const ownSpells = elements.spells.map((e) => {
@@ -251,7 +261,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const first = [...levels[0].choices, ...(levels[0].expertise ? [{ id: 'expertise', label: 'Expertise', kind: 'expertise' as const, count: levels[0].expertise }] : []),
       ...(key === 'warlock' && is2024 ? twin!.choices.filter((c) => c.id === 'invocation') : [])];
     const mc = (r.multiclass ?? {}) as Raw;
-    if ([...Object.values(mc.requires ?? {}), ...Object.values(mc.requiresAny ?? {})].some((n) => n !== 13)) tell(e.book, 'classes', r.id, 'Multiclassing always asks for a score of 13 in the app.');
+    const mins = Object.entries({ ...mc.requires, ...mc.requiresAny }).filter(([, n]) => n !== 13);
     const weapons = ((r.weapons ?? []) as string[]).map(weaponName);
     const spellbook = r.spellcasting?.spellbook?.start ?? 0;
     return {
@@ -261,7 +271,7 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
       skillChoice: { choose: r.skills.choose, from: r.skills.from }, equipment: equipmentOf(r.equipment, e, 'classes'),
       spellcasting: cast ? { ability: cast.ability, cantrips: cast.rows[0].cantrips, prepared: cast.rows[0].prepared, slots1: cast.rows[0].slots.reduce((x, y) => x + y, 0), pact: cast.caster === 'pact', spellbook } : null,
       features: levels[0].features, choices: first, subclass: null, masteries: levels[0].masteries, classSpecific: null, subclassLevel: r.subclassLevel ?? 3, levels, subclasses: [],
-      multiclass: { all: Object.keys(mc.requires ?? {}) as Ability[], any: Object.keys(mc.requiresAny ?? {}) as Ability[], profs: ((mc.gains ?? []) as string[]).map((g) => ARMOR_NAME[g] ?? weaponName(g)), skillChoice: mc.skills ? { choose: mc.skills.choose, from: mc.skills.from } : null },
+      multiclass: { all: Object.keys(mc.requires ?? {}) as Ability[], any: Object.keys(mc.requiresAny ?? {}) as Ability[], profs: ((mc.gains ?? []) as string[]).map((g) => ARMOR_NAME[g] ?? weaponName(g)), skillChoice: mc.skills ? { choose: mc.skills.choose, from: mc.skills.from } : null, ...(mins.length ? { min: Object.fromEntries(mins) } : {}) },
     };
   });
   // The built-in Fighting Style picks also offer styles from books.
@@ -307,16 +317,17 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const category = is2024 ? r.category ?? 'general' : 'general';
     if (r.category === 'fighting-style') continue;
     const inc = r.abilityIncrease as Raw | undefined;
-    if (inc && (inc.choose > 1 || (inc.amount ?? 1) > 1)) tell(e.book, 'feats', r.id, 'The app raises one score by 1 for a feat; change the rest by hand.');
-    const p = picksOf({ name: r.name, gives: r.gives }, 1, e, 'feats');
-    if (p.choices.length || p.expertise.length || p.spells.length) tell(e.book, 'feats', r.id, 'The app doesn’t ask for the picks in this feat (skills, languages, spells). Add them by hand after taking it.');
+    const picks = askedOf([picksOf({ name: r.name, gives: r.gives, choose: r.choose }, 1, e, 'feats')]);
     const fx = fxOf(r, e, 'feats');
     const other = [q.species, q.spellcasting && 'the ability to cast a spell', q.text].filter(Boolean).join(', ');
     const desc = (other ? `Prerequisite: ${other}.\n` : '') + textOf(r);
-    if (!is2024 || category === 'origin') feats.push({ id: e.id, book: e.book, page: r.page, name: r.name, type: category, desc, ...(fx ? { fx } : {}) });
+    const raise = { increase: (inc?.from ?? []) as Ability[], raiseCount: inc?.choose ?? 1, raiseBy: inc?.amount ?? 1, maxScore: inc?.max ?? (category === 'epic-boon' ? 30 : 20) };
+    // The 2024 creator has its own questions for these two.
+    const own = is2024 && ['skilled', 'magic-initiate'].includes(r.id);
+    if (!is2024 || category === 'origin') feats.push({ id: e.id, book: e.book, page: r.page, name: r.name, type: category, desc, ...(inc ? raise : {}), ...(fx ? { fx } : {}), ...(picks && !own ? { picks } : {}) });
     const needs = (m: Record<string, number> | undefined) => Object.entries(m ?? {}).map(([ability, min]) => ({ ability: ability as Ability, min }));
     levelFeats.push({ id: e.id, book: e.book, page: r.page, name: r.name, type: category, desc, minLevel: q.level ?? (category === 'epic-boon' ? 19 : category === 'general' && is2024 ? 4 : 1), scoreAny: needs(q.anyScore), scoreAll: needs(q.scores),
-      increase: inc?.from ?? [], maxScore: inc?.max ?? (category === 'epic-boon' ? 30 : 20), ...(fx ? { fx } : {}) });
+      ...raise, ...(fx ? { fx } : {}), ...(picks ? { picks } : {}) });
   }
 
   // ---------- species ----------
@@ -334,17 +345,19 @@ function compileEdition(edition: Edition, books: Book[], tell: Note): { srd: Srd
     const spellList = spellRefs(r.spells ?? [], e, 'species');
     const skills = r.skills ?? g.skills;
     const cc = g.cantrips && !isList(g.cantrips) ? find('classes', g.cantrips.list, e, 'species') : null;
-    if (cc && g.cantrips.choose > 1) tell(e.book, 'species', e.raw.id, 'The creator asks for one cantrip from a species; add the others by hand.');
     const traitPicks = ((r.traits ?? []) as Raw[]).map((t) => picksOf(t, 1, e, 'species'));
-    if (traitPicks.some((p) => p.expertise.length || p.spells.length || p.choices.some((c) => c.kind !== 'option'))) tell(e.book, 'species', e.raw.id, 'Put picks of skills, tools or languages on the species itself, not on a trait, so the creator asks for them.');
+    // Options stay on the Species step; everything else a trait asks for comes with the skills. What the species itself
+    // gives has fields of its own below, except these.
+    const own2 = picksOf({ name, gives: { expertise: g.expertise, tools: r.tools ? undefined : g.tools, languages: typeof g.languages === 'number' ? undefined : g.languages, spells: g.spells } }, 1, e, 'species');
+    const picks = askedOf([own2, ...traitPicks.map((p) => ({ ...p, choices: p.choices.filter((c) => c.kind !== 'option') }))]);
     return {
       traits, skills: isList(skills) ? skills : [], profs: [...((r.armor ?? []) as string[]).map((x) => ARMOR_NAME[x]), ...((r.weapons ?? []) as string[]).map(weaponName), ...(isList(r.tools) ? r.tools : [])],
       skillChoice: skills && !isList(skills) ? { choose: skills.choose, from: skills.from } : null, toolChoice: toolsOf(r.tools).toolChoice, languageChoice: (r.languageChoice ?? 0) + (typeof g.languages === 'number' ? g.languages : 0),
       traitChoices: [...traitPicks.flatMap((p) => p.choices.filter((c) => c.kind === 'option').map(({ level: _l, ...c }) => c)),
         ...(own && r.size.length > 1 ? [{ id: 'size', label: 'Size', kind: 'option' as const, count: 1, options: (r.size as string[]).map((s) => ({ name: `Size: ${s}`, desc: `You are ${s}.` })) }] : [])],
-      cantripChoice: cc ? { label: `${name}: ${cap(localId(g.cantrips.list))} cantrip`, from: spells.filter((s) => s.level === 0 && s.classes.includes(cc)).map((s) => s.id) } : null,
+      cantripChoice: cc ? { label: `${name}: ${cap(localId(g.cantrips.list))} cantrip${g.cantrips.choose > 1 ? 's' : ''}`, count: g.cantrips.choose, from: spells.filter((s) => s.level === 0 && s.classes.includes(cc)).map((s) => s.id) } : null,
       spells: spellList.filter((s) => s.level <= 1).map((s) => s.id), laterSpells: spellList.filter((s) => s.level > 1), ...(r.spellAbility ? { spellAbility: isList(r.spellAbility) ? r.spellAbility : [r.spellAbility] } : {}),
-      featChoice: g.feat === 'origin' ? 'origin' : null, speedOverride: own ? null : r.speed ?? null, hpPerLevel: 0,
+      ...(picks ? { picks } : {}), featChoice: g.feat === 'origin' ? 'origin' : null, speedOverride: own ? null : r.speed ?? null, hpPerLevel: 0,
     };
   };
   const species = [...base.species, ...elements.species.map((e) => {

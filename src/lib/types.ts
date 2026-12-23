@@ -164,11 +164,16 @@ export interface Feature {
   uses?: UsesRule;
   /** Bonuses, resistances and immunities it gives (same targets as items). */
   modifiers?: ItemModifier[];
-  /** The modifiers only count sometimes, e.g. "while raging": shown, never added to numbers. */
+  /** The modifiers only count sometimes, e.g. "while raging": added to numbers only while `on`. */
   when?: string;
+  on?: boolean;
   hpPerLevel?: number;
   /** Rules spells it teaches, by character level. */
   spells?: { level: number; id: string }[];
+  /** Ability those spells are cast with, when the feat picks one. */
+  spellAbility?: Ability;
+  /** The feature (id) this one came with, such as a feat's chosen option. */
+  from?: string;
 }
 
 /** How often a feature can be used: a number, the proficiency bonus, an ability modifier, or numbers by level. */
@@ -202,7 +207,9 @@ export interface Character {
   attacks: Attack[];
   masteries: string;
   defenses: { resistances: string; immunities: string; vulnerabilities: string; acNotes: string };
-  turn: { action: boolean; bonus: boolean; reaction: boolean; movement: boolean };
+  turn: { action: boolean; bonus: boolean; reaction: boolean; movement: boolean;
+    /** Arcane Apotheosis (2024 sorcerer 20): this turn's free Metamagic option is used. */
+    freeMeta?: boolean };
   spellcasting: {
     ability: Ability | '';
     slots: Slot[]; // index 0 = 1st level … index 8 = 9th level
@@ -212,6 +219,10 @@ export interface Character {
     made?: number[];
     /** 2024 Sorcerous Restoration used since the last long rest. */
     restoreUsed?: boolean;
+    /** 2024 Innate Sorcery is active: +1 save DC and advantage on attacks with sorcerer spells. */
+    innate?: boolean;
+    /** What the last spell's Metamagic does and to whom, until you clear it. */
+    metaNote?: { spell: string; lines: string[] } | null;
   };
   spells: Spell[];
   items: Item[];

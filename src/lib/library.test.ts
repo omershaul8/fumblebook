@@ -2,17 +2,20 @@ import { afterEach, describe, expect, it } from 'vitest';
 import guide from '../../docs/book-format.md?raw';
 import template from '../data/template-book.json';
 import { bookFileText, checkEntry, KINDS, readBookFile, type Kind, type Raw } from './bookFile';
-import { buildCharacter, cleanDraft, equipmentGroups, firstSubclasses, groupOptions, newDraft, proficiencyGroups, spellGroupOptions, spellGroups, stepIssues, steps, type Draft } from './creation';
+import { askers, askTaken, buildCharacter, cleanDraft, draftSheet, equipmentGroups, finalScores, firstSubclasses, groupOptions, newDraft, proficiencyGroups, spellGroupOptions, spellGroups, stepIssues, steps, type Draft } from './creation';
 import { defenseList } from './defenses';
 import { findMonsters } from './followers';
+import { sometimes } from './effects';
+import { askedOptions, askedSpellOptions, noAnswers } from './featPicks';
+import { featPickIssues, lessonAsk, newFeatPick, removeOriginFeat } from './originFeat';
 import { invocationList } from './invocations';
 import { addSrdItem, catalog } from './items';
 import {
-  applyLevelUp, asiDue, canLevelUp, choiceOptions, epicBoonDue, expertiseCount, expertiseOptions, featOptions, invocationCount, levelChoices, levelInvocationOptions, levelSpellGroups, levelStepIssues, masteryGain, masteryOptions,
+  applyLevelUp, asiDue, canLevelUp, classOptions, multiclassNeed, pickMissedLessons, choiceOptions, epicBoonDue, expertiseCount, expertiseOptions, featOptions, invocationCount, levelChoices, levelInvocationOptions, levelSpellGroups, levelStepIssues, masteryGain, masteryOptions,
   missingBooks, newLevelDraft, repairLevels, spellGroupOptions as lvOptions, subclassChoices, type LevelDraft,
 } from './levelup';
 import { applyBooks, booksFromBackup, crossNotes, mergeBooks } from './library';
-import { initiative, saveBonus } from './rules';
+import { attackDamage, initiative, itemBonus, saveBonus } from './rules';
 import { findSpells } from './spells';
 import { BASE_SRD, SRD } from './srd';
 import { ITEM_KINDS, type Character, type Edition } from './types';
@@ -44,7 +47,7 @@ function climb(start: Character, to: number, sub?: string): Character {
     d.masteries = masteryOptions(c, d).slice(0, masteryGain(c, d)).map((w) => w.id);
     if (asiDue(c, d)) {
       const boon = epicBoonDue(c, d) ? featOptions(c, d).find((f) => f.ok && f.feat.type === 'epic-boon')!.feat : null;
-      d.asi = boon ? { mode: 'feat', abilities: [], featId: boon.id, featAbility: boon.increase[0] } : { mode: 'split', abilities: ['str', 'dex'], featId: null, featAbility: null };
+      d.asi = boon ? { mode: 'feat', abilities: [], featId: boon.id, answers: { ...noAnswers(), raise: [boon.increase[0]] } } : { mode: 'split', abilities: ['str', 'dex'], featId: null };
     }
     for (const g of levelSpellGroups(c, d)) d.spells[g.key] = lvOptions(c, d, g).slice(0, g.count);
     expect([c.classes[0].level + 1, levelStepIssues(c, d, 'review')]).toEqual([c.classes[0].level + 1, []]);
@@ -227,5 +230,128 @@ describe('around the books', () => {
     expect(use(f)[0].entries.spells).toHaveLength(1);
     expect(booksFromBackup([null, { id: 'x' }, 7])).toEqual([]);
     expect(readBookFile(bookFileText({ credits: ['c'], books: readBookFile(JSON.stringify(template)).books })).books[0].entries).toHaveLength(24);
+  });
+});
+
+describe('book gaps (v1.107)', () => {
+  const FEATS = [
+    { id: 'harbor-scholar', name: 'Harbor Scholar', source: 'T', category: 'origin', text: 'x', abilityIncrease: { choose: 2, from: ['str', 'int', 'wis'] },
+      gives: { skills: { choose: 1, from: ['history', 'survival'] }, languages: 1, expertise: 1, cantrips: { choose: 1, list: 'wizard' }, spells: { choose: 1, list: 'wizard' } },
+      choose: { count: 1, label: 'Trade', from: [{ name: 'Rigger', text: 'You climb.', gives: { hpPerLevel: 1 } }, { name: 'Cook', text: 'You cook.' }] } },
+    { id: 'sea-sage', name: 'Sea Sage', source: 'T', category: 'general', text: 'x', requires: { level: 4 }, abilityIncrease: { choose: 1, from: ['int', 'wis'] }, gives: { spells: { choose: 1, list: 'wizard', level: 2 }, skills: { choose: 1, from: ['nature', 'survival'] } } },
+    { id: 'giant-blood', name: 'Giant Blood', source: 'T', category: 'general', text: 'x', requires: { level: 4 }, abilityIncrease: { choose: 1, from: ['str', 'con'], amount: 2 } },
+  ];
+  const load = (more: Raw = {}, rules = '2024') => {
+    const b = book({ feats: FEATS, backgrounds: [{ id: 'clerk', name: 'Port Clerk', source: 'T', abilityScores: ['str', 'dex', 'con'], feat: 'harbor-scholar', skills: ['history', 'insight'], equipment: [[{ items: [{ item: 'clerk-pack' }] }]] }],
+      items: [{ id: 'clerk-pack', name: 'Clerk’s Pack', source: 'T', kind: 'gear', contents: [{ item: 'torch', qty: 3 }, { item: 'backpack' }] }], ...more }, rules);
+    expect(b.books[0].entries.flatMap((e) => [...e.errors, ...e.notes])).toEqual([]);
+    return use(b);
+  };
+  const clerk = (): Draft => ({ ...newDraft('2024'), name: 'Mira', classId: 'fighter', speciesId: 'orc', backgroundId: 'T:clerk', bgPlus2: 'dex', bgPlus1: 'con', method: 'standard', base: { str: 13, dex: 15, con: 14, int: 12, wis: 10, cha: 8 }, classChoices: { 'fighting-style': ['Defense'] } });
+
+  it('the check screen has nothing to say about them', () => {
+    const books = load();
+    const notes = crossNotes(books, ['T']);
+    expect(['harbor-scholar', 'sea-sage', 'giant-blood'].flatMap((id) => notes('T', 'feats', id))).toEqual([]);
+  });
+  it('the creator asks for everything an origin feat lets you pick, and unpacks a book’s equipment pack', () => {
+    load();
+    const d = clerk();
+    const ask = askers(d)[0];
+    expect(ask.key).toBe('background');
+    expect(stepIssues(d, 'background')).toEqual(['Pick 2 scores the feat raises.']);
+    const open = stepIssues(d, 'proficiencies').join(' ');
+    for (const x of ['Harbor Scholar: skills: pick 1', 'languages: pick 1', 'Trade: pick 1', 'Expertise', 'Wizard cantrips: pick 1', 'Wizard spells: pick 1', 'spellcasting ability']) expect(open).toContain(x);
+    const [skills, languages, trade] = ask.ask.picks!.choices.map((c) => c.id);
+    const [cantrip, spell] = ask.ask.picks!.spells.map((p) => p.key);
+    // History comes from the background already.
+    expect(askedOptions(draftSheet(d), ask.ask, noAnswers(), ask.ask.picks!.choices[0], askTaken(d, 'background'))).toEqual(['Survival']);
+    const c = create({ ...d, asked: { background: { raise: ['str', 'int'], ability: 'int', choices: { [skills]: ['Survival'], [languages]: ['Elvish'], [trade]: ['Rigger'] }, expertise: ['survival'], spells: { [cantrip]: ['light'], [spell]: ['shield'] } } } });
+    expect(c.abilities).toMatchObject({ str: 14, dex: 17, con: 15, int: 13, wis: 10 });
+    expect(c.skills.survival).toBe(2);
+    expect(Object.keys(c.profSources!)).toContain('language:Elvish');
+    expect(names(c)).toContain('Trade: Rigger');
+    expect(c.hp.max).toBe(10 + 2 + 1);
+    expect(c.spells.map((s) => [s.name, s.source, s.ability])).toEqual([['Light', 'Harbor Scholar', 'int'], ['Shield', 'Harbor Scholar', 'int']]);
+    expect(c.spellcasting.ability).toBe('int');
+    expect(c.items.find((i) => i.name === 'Torch')!.qty).toBe(13); // 10 from the fighter's pack
+    expect(c.items.some((i) => i.name === 'Clerk’s Pack')).toBe(false);
+  });
+  it('answers that no longer fit are dropped with the background', () => {
+    load();
+    const d = cleanDraft({ ...clerk(), asked: { background: { ...noAnswers(), raise: ['str', 'cha'] } } });
+    expect(d.asked!.background.raise).toEqual(['str']);
+    expect(cleanDraft({ ...d, backgroundId: 'sage' }).asked).toEqual({});
+  });
+  it('Level up asks for the picks of a feat and raises by the right amount', () => {
+    load();
+    const c = climb(create({ classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Defense'] } }), 3);
+    const feat = SRD['2024'].levelFeats.find((f) => f.id === 'T:sea-sage')!;
+    const d: LevelDraft = { ...newLevelDraft(c), asi: { mode: 'feat', abilities: [], featId: feat.id, answers: noAnswers() } };
+    expect(levelStepIssues(c, d, 'asi')).toHaveLength(3);
+    const pick = feat.picks!;
+    d.asi.answers = { ...noAnswers(), raise: ['wis'], choices: { [pick.choices[0].id]: ['Nature'] }, spells: { [pick.spells[0].key]: ['misty-step'] } };
+    expect(levelStepIssues(c, d, 'asi')).toEqual([]);
+    const n = applyLevelUp(c, d);
+    expect(n.abilities.wis).toBe(c.abilities.wis + 1);
+    expect(n.skills.nature).toBe(1);
+    // Cast with the score it raised, so the ability isn't asked for.
+    expect(n.spells.find((s) => s.name === 'Misty Step')).toMatchObject({ source: 'Sea Sage', ability: 'wis' });
+    const big: LevelDraft = { ...newLevelDraft(c), asi: { mode: 'feat', abilities: [], featId: 'T:giant-blood', answers: { ...noAnswers(), raise: ['con'] } } };
+    const g = applyLevelUp(c, big);
+    expect(g.abilities.con).toBe(c.abilities.con + 2);
+    expect(g.hp.max - c.hp.max).toBe(6 + 2 + 1 + 3); // CON 15 → 17: +1 now and for 3 earlier levels
+  });
+  it('Lessons of the First Ones asks for a book feat’s picks and takes them all off again', () => {
+    load();
+    const c = create({ classId: 'warlock', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { invocation: ['Pact of the Blade'] } });
+    const inv = { ...c.features[0], id: 'inv', name: 'Eldritch Invocation: Lessons of the First Ones' };
+    c.features.push(inv);
+    const p = { ...newFeatPick('T:harbor-scholar'), answers: noAnswers() };
+    const ask = lessonAsk(c, p)!;
+    expect(featPickIssues(c, p).length).toBeGreaterThan(4);
+    p.answers = { ...noAnswers(), ability: 'cha', choices: Object.fromEntries(ask.picks!.choices.map((ch) => [ch.id, [askedOptions(c, ask, noAnswers(), ch)[0]]])), expertise: ['history'], spells: Object.fromEntries(ask.picks!.spells.map((s) => [s.key, askedSpellOptions(c, ask, noAnswers(), s).slice(0, 1)])) };
+    expect(featPickIssues(c, p)).toEqual([]);
+    const n = pickMissedLessons(c, inv.id, p);
+    expect(n.skills.history).toBe(2);
+    expect(n.spells).toHaveLength(c.spells.length + 2);
+    expect(n.hp.max).toBe(c.hp.max + 1);
+    const back = removeOriginFeat(n, n.features.find((f) => f.id === inv.id)!);
+    expect(back.skills).toEqual(c.skills);
+    expect(back.spells.map((s) => s.name)).toEqual(c.spells.map((s) => s.name));
+    expect(back.features).toHaveLength(c.features.length);
+    expect(back.hp.max).toBe(c.hp.max);
+    expect(back.profSources).toEqual(c.profSources);
+  });
+  it('2014: a feat from a species raises scores too, and a book’s own Skilled asks once', () => {
+    load({ species: [{ id: 'folk', name: 'Folk', source: 'T', size: ['Medium'], speed: 30, languages: ['Common'], gives: { feat: 'origin', cantrips: { choose: 2, list: 'wizard' } }, traits: [{ name: 'Curious', text: 'x', gives: { skills: { choose: 1, from: ['arcana', 'nature'] } } }] }],
+      feats: [...FEATS, { id: 'skilled', name: 'Skilled', source: 'T', text: 'x', gives: { skills: { choose: 3, from: ['arcana', 'nature', 'stealth', 'survival', 'athletics'] } } }], backgrounds: [], items: [] }, '2014');
+    const base: Draft = { ...newDraft('2014'), classId: 'fighter', speciesId: 'T:folk', backgroundId: 'acolyte', speciesFeat: 'T:giant-blood', asked: { species: { ...noAnswers(), raise: ['con'] } } };
+    expect(finalScores({ ...base, base: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 } }).con).toBe(12);
+    expect(spellGroups(base).find((g) => g.key === 'species-cantrip')!.count).toBe(2);
+    expect(askers(base).map((x) => x.key)).toEqual(['species', 'trait-0']);
+    expect(stepIssues(base, 'proficiencies').join(' ')).toContain('Curious: skills: pick 1');
+    const skilled = { ...base, speciesFeat: 'T:skilled' };
+    expect(proficiencyGroups(skilled).some((g) => g.key.startsWith('feat-skilled'))).toBe(false);
+    expect(askers(skilled)[0].ask.picks!.choices[0].count).toBe(3);
+  });
+  it('bonuses that only count sometimes follow their switch', () => {
+    load({ feats: [{ id: 'fury', name: 'Fury', source: 'T', category: 'origin', text: 'x', gives: { bonuses: [{ to: 'damage', amount: 2 }], when: 'while angry' } }], backgrounds: [{ id: 'b', name: 'B', source: 'T', abilityScores: ['str', 'dex', 'con'], feat: 'fury', skills: ['history', 'insight'] }], items: [] });
+    const c = create({ classId: 'fighter', speciesId: 'orc', backgroundId: 'T:b', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Defense'] } });
+    expect(sometimes(c).map((f) => [f.name, f.when])).toEqual([['Fury', 'while angry']]);
+    const id = c.attacks[0].id;
+    const off = attackDamage(c, id);
+    c.features.find((f) => f.name === 'Fury')!.on = true;
+    expect(attackDamage(c, id)).not.toBe(off);
+    expect(itemBonus(c, 'damage')).toBe(2);
+  });
+  it('multiclassing uses the numbers in the book', () => {
+    load({ classes: [{ ...template.classes[0], id: 'strict', name: 'Strict', source: 'T', multiclass: { requires: { str: 15 }, requiresAny: { int: 11, wis: 11 } } }] });
+    const cls = SRD['2024'].classes.find((x) => x.name === 'Strict')!;
+    expect(multiclassNeed(cls)).toBe('STR 15, INT or WIS 11');
+    const c = create({ classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Defense'] } });
+    const ok = (over: Partial<Character['abilities']>) => classOptions({ ...c, abilities: { ...c.abilities, str: 15, dex: 13, int: 8, wis: 8, ...over } }).find((o) => o.cls.id === cls.id)!.ok;
+    expect([ok({ int: 11 }), ok({ wis: 11, str: 14 }), ok({})]).toEqual([true, false, false]);
+    expect(multiclassNeed(SRD['2024'].classes.find((x) => x.id === 'paladin')!)).toBe('STR 13, CHA 13');
   });
 });

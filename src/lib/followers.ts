@@ -126,28 +126,54 @@ export interface SummonSpell {
   /** Creatures to choose from (SRD ids), or a stat block made from the slot level. */
   forms?: string[];
   scaling?: 'steed' | 'dragon';
+  /** The form is a spirit: its creature type is one of these instead of beast. */
+  types?: string[];
+  /** Any other beast of CR 0 will do too (2024 Find Familiar). */
+  anyCr0?: boolean;
   /** Choices for the scaling block (steed type). */
   variants?: string[];
 }
 
+export const SPIRITS = ['Celestial', 'Fey', 'Fiend'];
+
 const SUMMONS: Record<Edition, SummonSpell[]> = {
   '2014': [
     { id: 'find-familiar', name: 'Find Familiar', level: 1, concentration: false, kind: 'familiar',
-      forms: ['bat', 'cat', 'crab', 'frog', 'hawk', 'lizard', 'octopus', 'owl', 'poisonous-snake', 'quipper', 'rat', 'raven', 'sea-horse', 'spider', 'weasel'] },
-    { id: 'find-steed', name: 'Find Steed', level: 2, concentration: false, kind: 'mount',
+      forms: ['bat', 'cat', 'crab', 'frog', 'hawk', 'lizard', 'octopus', 'owl', 'poisonous-snake', 'quipper', 'rat', 'raven', 'sea-horse', 'spider', 'weasel'], types: SPIRITS },
+    { id: 'find-steed', name: 'Find Steed', level: 2, concentration: false, kind: 'mount', types: SPIRITS,
       forms: ['warhorse', 'pony', 'camel', 'elk', 'mastiff'] },
   ],
   '2024': [
     { id: 'find-familiar', name: 'Find Familiar', level: 1, concentration: false, kind: 'familiar',
-      forms: ['bat', 'cat', 'frog', 'hawk', 'lizard', 'octopus', 'owl', 'rat', 'raven', 'spider', 'weasel'] },
-    { id: 'find-steed', name: 'Find Steed', level: 2, concentration: false, kind: 'mount', scaling: 'steed', variants: ['Celestial', 'Fey', 'Fiend'] },
+      forms: ['bat', 'cat', 'frog', 'hawk', 'lizard', 'octopus', 'owl', 'rat', 'raven', 'spider', 'weasel'], types: SPIRITS, anyCr0: true },
+    { id: 'find-steed', name: 'Find Steed', level: 2, concentration: false, kind: 'mount', scaling: 'steed', variants: SPIRITS },
     { id: 'summon-dragon', name: 'Summon Dragon', level: 5, concentration: true, kind: 'summon', scaling: 'dragon', variants: ['Acid', 'Cold', 'Fire', 'Lightning', 'Poison'] },
   ],
 };
 
 /** Summoning spells for the edition, with forms limited to creatures that exist in the SRD data. */
 export function summonSpells(edition: Edition): SummonSpell[] {
-  return SUMMONS[edition].map((s) => ({ ...s, forms: s.forms?.filter((id) => srdMonster(edition, id)) }));
+  return SUMMONS[edition].map((s) => {
+    const named = s.forms?.filter((id) => srdMonster(edition, id));
+    const more = s.anyCr0 ? MONSTERS[edition].filter((m) => m.cr === '0' && baseType(m.type) === 'beast' && !named?.includes(m.id)).map((m) => m.id) : [];
+    return { ...s, forms: named && [...named, ...more.sort()] };
+  });
+}
+
+/** The spell whose spirit this follower is, if its creature type can be chosen (familiars and the 2014 steed). */
+const spiritSpell = (edition: Edition, f: Follower): SummonSpell | undefined => (f.srdId && f.block ? SUMMONS[edition].find((s) => s.types && s.name === f.spell?.name) : undefined);
+export const spiritTypes = (edition: Edition, f: Follower): string[] => spiritSpell(edition, f)?.types ?? [];
+
+/** Make a summoned beast the chosen kind of spirit. A 2014 steed is also clever enough to understand you. */
+export function asSpirit(edition: Edition, f: Follower, type: string): Follower {
+  const s = spiritSpell(edition, f);
+  if (!s || !f.block || !s.types!.includes(type)) return f;
+  const block = { ...f.block, type: type.toLowerCase(), scores: [...f.block.scores] };
+  if (s.id === 'find-steed' && block.scores[ORDER.indexOf('int')] <= 5) {
+    block.scores[ORDER.indexOf('int')] = 6;
+    block.languages = [block.languages.replace(/^[—–-]+$/, ''), 'Understands one language you speak (your choice)'].filter(Boolean).join('; ');
+  }
+  return { ...f, block };
 }
 
 const fmt = (n: number | null, fallback: string): string => (n === null ? fallback : String(n));
@@ -204,15 +230,14 @@ export function draconicSpirit(c: Character, level: number, breath: string): Sta
   };
 }
 
-/** Make the follower a summoning spell creates. `form` is an SRD id (forms) or a variant (scaling spells). */
-export function summon(c: Character, s: SummonSpell, level: number, form: string): Follower | null {
+/** Make the follower a summoning spell creates. `form` is an SRD id (forms) or a variant (scaling spells); `type` the kind of spirit. */
+export function summon(c: Character, s: SummonSpell, level: number, form: string, type = 'Fey'): Follower | null {
   const spell = { name: s.name, level, concentration: s.concentration };
   if (s.scaling === 'steed') return newFollower(otherworldlySteed(c, level, form), s.kind, { spell, notes: `${form} steed` });
   if (s.scaling === 'dragon') return newFollower(draconicSpirit(c, level, form), s.kind, { spell, notes: `Breath: ${form}` });
   const m = srdMonster(c.edition, form);
   if (!m) return null;
-  const f = fromMonster(m, s.kind, { spell });
-  return f;
+  return asSpirit(c.edition, fromMonster(m, s.kind, { spell }), type);
 }
 
 /** A hireling with no stat block. */

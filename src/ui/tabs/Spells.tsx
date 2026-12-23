@@ -8,7 +8,7 @@ import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
 import { CastBlock, SorcerySection } from '../spells/Sorcery';
 import { Floating } from '../outside';
-import { knownMetamagic, madeSlots, sorceryPoints } from '../../lib/metamagic';
+import { INNATE_ADVANTAGE, innateOn, knownMetamagic, madeSlots, sorceryPoints } from '../../lib/metamagic';
 import { RollButton, useDice } from '../dice/Dice';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Ability, Spell } from '../../lib/types';
@@ -31,7 +31,10 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
     edit((d) => { d.spellcasting.concentration = name; });
   };
   const { roll } = useDice();
-  const dc = spellSaveDC(c);
+  // Innate Sorcery helps sorcerer spells only, so the page's own numbers change just for a sorcerer without other classes.
+  const innate = innateOn(c) && c.classes.length === 1;
+  const baseDc = spellSaveDC(c);
+  const dc = baseDc === null ? null : baseDc + (innate ? 1 : 0);
   const atk = spellAttack(c);
   const sc = c.spellcasting;
   const locked = !!c.locked;
@@ -72,6 +75,13 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           )}
         </div>
       )}
+      {sc.metaNote && (
+        <div className="conc-banner meta-note" role="status">
+          <span className="conc-dot" aria-hidden>✦</span>
+          <div className="grow"><span className="muted small">{sc.metaNote.spell}</span>{sc.metaNote.lines.map((l) => <span key={l}>{l}</span>)}</div>
+          <button type="button" className="ghost" onClick={() => edit((d) => { d.spellcasting.metaNote = null; })}>Clear</button>
+        </div>
+      )}
       {locked && !hasCasting && (
         <Section title="Spellcasting">
           <p className="hint">{c.name || 'This character'} has no spellcasting from class or feats. Spells from items or other sources can still be added below.</p>
@@ -94,7 +104,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           <div className="stat"><span>Save DC</span><b>{dc ?? '–'}</b></div>
           {atk === null
             ? <div className="stat"><span>Attack</span><b>–</b></div>
-            : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk, seeking })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
+            : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk, seeking, advantage: innate ? INNATE_ADVANTAGE : undefined })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
         </div>
         {otherAbilities.map((a) => {
           const atk2 = spellAttack(c, a) ?? 0;
