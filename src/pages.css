@@ -699,7 +699,7 @@
 :root[data-look='pages'] .hero.framed .pill small { font-size: 16px; }
 :root[data-look='pages'] .hero.framed .pill b { min-width: 34px; padding: 0 3px; font-size: 20px; }
 :root[data-look='pages'] .hero.framed .pill input { flex: none; width: 24px; font-size: 19px; text-align: center; }
-:root[data-look='pages'] .hero.framed .ring-wrap { grid-area: 1 / 2 / 4 / 3; width: calc(var(--pw) + 12px); height: calc(var(--ph) + 12px); margin-top: 6px; }
+:root[data-look='pages'] .hero.framed .ring-wrap { grid-area: 1 / 2 / 4 / 3; width: calc(var(--pw) + 12px); height: calc(var(--ph) + 12px); margin-top: 16px; }
 :root[data-look='pages'] .framed .ring.photo, :root[data-look='pages'] .framed .ring.photo:hover:not(:disabled) { display: block; width: 100%; height: 100%; padding: 6px; border-radius: 0; background: none; -webkit-mask: none; mask: none; box-shadow: none; }
 :root[data-look='pages'] .framed .ring.photo::before { display: block; inset: 0; border: 1.6px solid var(--ink); border-radius: calc(var(--pw) / 2 + 6px) calc(var(--pw) / 2 + 6px) 7px 7px; opacity: .85; filter: url(#ink-rough); }
 :root[data-look='pages'] .framed .ring.photo > .portrait-img { width: var(--pw); height: var(--ph); border-radius: var(--arch); }
@@ -712,9 +712,8 @@
 :root[data-look='pages'] .framed .mv-stars { left: 0; top: -6px; width: 100%; }
 :root[data-look='pages'] .framed .mv-conc { left: 0; z-index: 1; top: 0; width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; animation: none; }
 :root[data-look='pages'] .framed .mv-conc svg { display: block; width: 100%; height: 100%; overflow: visible; }
-/* v1.128: the concentration spell's name written round the arch (Omer chose B from portrait/concentration/) */
+/* v1.128: the concentration spell's name (its room above the arch is always kept, so the picture never moves) written round the arch (Omer chose B from portrait/concentration/) */
 :root[data-look='pages'] .framed .mv-conc text { font-family: 'IM Fell English SC', Georgia, serif; letter-spacing: .03em; fill: var(--accent); animation: conc-ink 3.4s ease-in-out infinite; }
-:root[data-look='pages'] .hero.framed .ring-wrap:has(> .mv-conc) { margin-top: 20px; }
 @keyframes conc-ink { 50% { fill: #a06f0c; } }
 /* The poison haze turns, so it is a square big enough to cover the tall picture at every angle */
 :root[data-look='pages'] .framed .portrait-img .mv-haze { inset: auto; left: calc(50% - var(--ph) * .65); top: calc(50% - var(--ph) * .65); width: calc(var(--ph) * 1.3); height: calc(var(--ph) * 1.3); }

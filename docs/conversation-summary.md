@@ -414,7 +414,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.128: concentration in the framed portrait is the spell's name in red-to-gold ink round the top of the arch (Omer chose B from
   project files `portrait/concentration/`; replaces the gold dots). `archName` in portrait.ts shrinks long names and cuts them after 36
   letters. Shown while health effects are on, as before; Midnight keeps its turning dotted circle, which
-  no longer makes the page wider than the screen.
+  no longer makes the page wider than the screen. v1.129: the room for the name above the arch is always kept, so the picture
+  doesn't move when concentration starts or ends (Omer).
 
 ## Backlog / ideas raised
 
