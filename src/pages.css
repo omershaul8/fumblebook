@@ -369,8 +369,10 @@
 :root[data-look='pages'] .running-head { position: relative; }
 :root[data-look='pages'] .running-head .chapter, :root[data-look='pages'] .running-head .chapter:is(:hover, :focus, :active) {
   font: 400 15px var(--round); color: var(--accent); background: transparent; border: 0; box-shadow: none; padding: 4px 0 4px 10px;
-  -webkit-tap-highlight-color: transparent; position: relative; z-index: 31;
+  -webkit-tap-highlight-color: transparent; position: relative;
 }
+/* Above the dimmed page only while its Contents slip is open; otherwise forms and cards must cover it. */
+:root[data-look='pages'] .running-head .chapter[aria-expanded='true'] { z-index: 31; }
 :root[data-look='pages'] .running-head .chapter small { font-size: 11px; }
 :root[data-look='pages'] .slip-dim { position: fixed; inset: 0; z-index: 30; background: rgb(30 15 5 / .3); }
 :root[data-look='pages'] .contents.slip {
