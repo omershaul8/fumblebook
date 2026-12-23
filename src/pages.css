@@ -724,3 +724,10 @@
 /* Cropping: the dashed arch marks the part that the frame shows */
 :root[data-look='pages'] .crop-arch { display: block; position: absolute; top: 0; bottom: 0; left: 50%; aspect-ratio: 134 / 204; transform: translateX(-50%); border: 2px dashed #ffe9a8; border-radius: 999px 999px 4px 4px; pointer-events: none; }
 :root[data-look='pages'] .arch-note { display: inline; }
+/* v1.130: Level up's class, subclass and feat cards show which one is chosen: an inked circle on each, and a red dot,
+   red name and red box on the chosen one. Every card keeps the same size, so nothing moves on a tap. */
+:root[data-look='pages'] .lv-card { position: relative; padding-left: 44px; border: 1.5px solid transparent; border-radius: 8px; }
+:root[data-look='pages'] .lv-card::before { content: ''; position: absolute; left: 14px; top: 15px; width: 18px; height: 18px; border: 1.6px solid var(--ink); border-radius: 48% 52% 50% 50% / 52% 49% 51% 48%; }
+:root[data-look='pages'] .lv-card.on { border-color: var(--accent); background: rgb(var(--accent-rgb) / .08); }
+:root[data-look='pages'] .lv-card.on::before { border-color: #9b1f12; background: radial-gradient(circle, #a82a1c 0 4.6px, transparent 5.4px); }
+:root[data-look='pages'] .lv-card.on > .row > b { color: var(--accent); }

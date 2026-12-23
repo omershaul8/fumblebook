@@ -416,6 +416,8 @@ artifact build, Pages workflow, version = commit count).
   letters. Shown while health effects are on, as before; Midnight keeps its turning dotted circle, which
   no longer makes the page wider than the screen. v1.129: the room for the name above the arch is always kept, so the picture
   doesn't move when concentration starts or ends (Omer).
+- v1.130: Turning Pages: Level up's class, subclass and feat cards (`.lv-card`) show the chosen one (Omer: "it's not clear what class is
+  chosen"; the look had wiped its border and tint): inked circle on each card, red dot, red name and red box on the chosen one.
 
 ## Backlog / ideas raised
 
