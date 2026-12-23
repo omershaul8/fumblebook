@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CAT_NAMES, groupNotes, newNote, NOTE_CATS, noteDate, preview, type Note, type NoteCat } from '../../lib/notes';
+import { currentLook } from '../appLook';
 import type { TabProps } from '../types';
 
 const isEmpty = (n: Note) => !n.title.trim() && !n.text.trim();
@@ -22,7 +23,15 @@ export function NotesTab({ c, edit }: TabProps) {
     if (open && isEmpty(open)) edit((d) => { d.journal = (d.journal ?? []).filter((x) => x.id !== open.id); });
     setOpenId(null);
   };
-  useEffect(() => { top.current?.scrollIntoView?.({ block: 'start' }); }, [openId]);
+  // Opening or closing a note starts at its top. Not when the page itself is opened: scrolling while it turns
+  // pushed the whole leaf sideways.
+  const shownId = useRef(openId);
+  useEffect(() => {
+    if (shownId.current === openId) return;
+    shownId.current = openId;
+    if (currentLook() === 'pages') top.current?.closest('.sheet')?.scrollTo?.({ top: 0 });
+    else top.current?.scrollIntoView?.({ block: 'start' });
+  }, [openId]);
 
   if (open) return <div ref={top} className="notes-anchor"><NoteEditor note={open} journal={journal} edit={edit} onClose={close} /></div>;
 

@@ -325,6 +325,8 @@ artifact build, Pages workflow, version = commit count).
   instead of class names; third casters and level 1 subclass picks work. `BookTag.tsx`: book tags, source menu, grouping by
   book in the creator. A character whose class/subclass book is off can't level up (`missingBooks`). Backups include books.
   Test book: `src/data/template-book.json` (made up, "Tidewrack Coast"); don't add text from published books to the repo.
+- v1.105: fix (Omer): turning to the Notes page no longer slides the whole leaf sideways (Notes scrolled itself into view
+  on opening, mid-turn); in Midnight, opening Notes no longer jumps past the header. Opening/closing a note still starts at its top.
 
 ## Backlog / ideas raised
 
