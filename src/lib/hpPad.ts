@@ -1,3 +1,4 @@
+import { maxHp } from './rules';
 import type { Character } from './types';
 
 export type PadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'back' | 'clear';
@@ -18,7 +19,8 @@ export function gainTempHp(c: Character, amount: number): Character {
 
 /** How full the HP ring is, 0 to 1. */
 export function hpFraction(c: Character): number {
-  return c.hp.max > 0 ? Math.max(0, Math.min(1, c.hp.current / c.hp.max)) : 0;
+  const max = maxHp(c);
+  return max > 0 ? Math.max(0, Math.min(1, c.hp.current / max)) : 0;
 }
 
 /** A steady avatar color per character, picked from the ability colors. */

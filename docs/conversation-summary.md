@@ -376,10 +376,18 @@ artifact build, Pages workflow, version = commit count).
   printed rules' line ends ("ex- pended") are joined in the data (`joinWords` in srd-fixes).
 - v1.117: the page under a pop-up can't scroll (Omer). CSS only, end of `styles.css`: `html:has(.scrim, .overlay, …)` hides the page's overflow while
   one of the pop-up layers is open, so a new pop-up must sit in one of them (or be added to that list).
+- v1.118: every free SRD magic item is in the item list (315 for 2014, 333 for 2024; Omer: "Do the magic items"). Data `src/data/magic-items-*.json` from
+  `scripts/build-magic-items.mjs` (2014: 5e-database JSON, 2024: SRD 5.2.1 Markdown with corrections where its page columns were mixed up; one row of the
+  2024 Amulet of the Planes table is missing in both sources). Items in kinds (belts, Ioun stones, +1/+2/+3…) are separate entries. `SrdGear.magic`: `bases`
+  (which weapon, armor or ammunition it can be; one = automatic, several = asked in Add item, kept as `Item.baseId` for proficiency and mastery), `pick` (damage
+  type, dragon), `rollCharges` (Nine Lives Stealer, Luck Blade: button on the card), `study` (manuals and tomes: button on the card adds a feature with +2).
+  New bonus targets `prof` and `hp-level`; modifiers can have `max`, `if` (unarmored, giant-strength) and `weapons`; `set` also works for speed and AC without armor.
+  `maxHp(c)`: CON from items and features raises max HP on created characters (use it, not `c.hp.max`, for showing or healing). Add item: Magic has its own kind
+  chips, "+1 longsword" finds Weapon +1, rows are drawn 60 at a time. The free rules show magic items with their facts.
 
 ## Backlog / ideas raised
 
+- Magic items: extra damage on a hit (Flame Tongue 2d6 fire), advantage and once-in-a-while bonuses are only in the item's text.
 - Book import: a feat picked inside another feat doesn’t raise its score (the check screen says so); requirements written as text are only shown.
-- SRD magic items aren't in the app's own list yet (task row #54); a book file could hold them.
 - Level up gaps: cantrips (2024) and Mystic Arcanum spells can't be swapped in the wizard.
 - Followers: no summon spells beyond the SRD's.

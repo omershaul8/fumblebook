@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
-import { attunedCount, carriedWeight, carryingCapacity, MAX_ATTUNED } from '../../lib/rules';
-import { addItem, addSrdItem, canEquip, syncItemAttack, updateItem } from '../../lib/items';
+import { attunedCount, carriedWeight, carryingCapacity, fitHp, MAX_ATTUNED } from '../../lib/rules';
+import { addItem, addSrdItem, canEquip, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
 import { AddItemSheet } from '../AddItem';
 import { ExchangeSheet, PaySheet } from '../Money';
 import { gpText, valueCp } from '../../lib/coins';
@@ -18,6 +18,7 @@ export function setEquipped(d: Character, index: number, v: boolean) {
   const kind = it.armor && (it.armor.category === 'Shield' ? 'shield' : 'armor');
   if (v && kind) d.items.forEach((x) => { if (x.armor && (x.armor.category === 'Shield' ? 'shield' : 'armor') === kind) x.equipped = false; });
   it.equipped = v;
+  d.hp = fitHp(d).hp;
 }
 
 export function InventoryTab({ c, edit, replace }: TabProps) {
@@ -79,9 +80,10 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
           c={c}
           item={c.items[openIndex]}
           attunedFull={attuned >= MAX_ATTUNED}
-          onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; })}
+          onChange={(fn) => edit((d) => { fn(d.items[openIndex]); d.attacks = syncItemAttack(d, d.items[openIndex].id).attacks; d.hp = fitHp(d).hp; })}
+          onStudy={() => { const it = c.items[openIndex], g = SRD[c.edition].gear.find((x) => x.id === it.srdId); if (g?.magic?.study) replace(toggleStudy(c, it, g.magic.study, g.desc)); }}
           onEquip={(v) => edit((d) => setEquipped(d, openIndex, v))}
-          onDelete={() => { edit((d) => { const [gone] = d.items.splice(openIndex, 1); d.attacks = syncItemAttack(d, gone.id).attacks; }); setOpenId(null); }}
+          onDelete={() => { edit((d) => { const [gone] = d.items.splice(openIndex, 1); d.attacks = syncItemAttack(d, gone.id).attacks; d.hp = fitHp(d).hp; }); setOpenId(null); }}
           onClose={() => setOpenId(null)}
           onEdit={() => setForm({ item: c.items[openIndex], isNew: false })}
         />
@@ -89,7 +91,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       {adding && (
         <AddItemSheet
           c={c}
-          onPick={(srdId) => replace(addSrdItem(c, SRD[c.edition], srdId))}
+          onPick={(srdId, pick) => replace(addSrdItem(c, SRD[c.edition], srdId, 1, pick))}
           onCustom={() => { setAdding(false); setForm({ item: { id: newId(), name: '', qty: 1, weight: 0, equipped: false, attuned: false, kind: 'gear', rarity: 'mundane' }, isNew: true }); }}
           onClose={() => setAdding(false)}
         />

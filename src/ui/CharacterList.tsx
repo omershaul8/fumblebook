@@ -2,7 +2,7 @@ import { PortraitImg } from './Portrait';
 import { useState, type CSSProperties } from 'react';
 import { newCharacter, newId } from '../lib/character';
 import { avatarTone, hpFraction } from '../lib/hpPad';
-import { classSummary } from '../lib/rules';
+import { classSummary, maxHp } from '../lib/rules';
 import { Icon } from './icons';
 import type { Character, Edition } from '../lib/types';
 import { currentLook } from './appLook';
@@ -36,7 +36,7 @@ export function CharacterList(props: {
           <span className="char-info">
             <span className="char-name">{c.name || 'Unnamed'}</span>
             <span className="char-sub">{[c.species, classSummary(c), c.edition].filter(Boolean).join(' · ')}</span>
-            <span className={frac <= 0.25 ? 'char-hp low' : 'char-hp'} aria-label={`HP ${c.hp.current} of ${c.hp.max}`}><i style={{ width: `${frac * 100}%` }} /></span>
+            <span className={frac <= 0.25 ? 'char-hp low' : 'char-hp'} aria-label={`HP ${c.hp.current} of ${maxHp(c)}`}><i style={{ width: `${frac * 100}%` }} /></span>
           </span>
         </button>
         <button type="button" className="icon-btn more" aria-label={`More for ${c.name || 'this character'}`} aria-expanded={menu === c.id} onClick={() => { setMenu(menu === c.id ? null : c.id); setConfirmDelete(null); }}><Icon name="dots" /></button>
@@ -50,7 +50,7 @@ export function CharacterList(props: {
               </>
             ) : (
               <>
-                <span className="grow muted">HP {c.hp.current}/{c.hp.max}{c.hp.temp ? ` (+${c.hp.temp})` : ''}</span>
+                <span className="grow muted">HP {c.hp.current}/{maxHp(c)}{c.hp.temp ? ` (+${c.hp.temp})` : ''}</span>
                 <button type="button" className="ghost" onClick={() => { onSave([...characters, { ...structuredClone(c), id: newId(), name: `${c.name} (copy)`, updatedAt: Date.now() }]); setMenu(null); }}>Duplicate</button>
                 <button type="button" className="ghost" onClick={() => setConfirmDelete(c.id)}>Delete</button>
               </>

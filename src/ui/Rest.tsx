@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { addToLog, rollDice } from '../lib/dice';
 import { restoreAmount } from '../lib/metamagic';
 import { canRest, shortRestAll, diceChargeItems, hitDiceLeft, longRestLines, regainItem, shortRestLines, spendHitDie, type RestKind } from '../lib/rest';
-import { abilityMod, longRest, signed } from '../lib/rules';
+import { abilityMod, longRest, maxHp, signed } from '../lib/rules';
 import type { Character } from '../lib/types';
 import { scrimClose } from './outside';
 
@@ -70,7 +70,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
         {kind === 'short' && (
           <>
             <div className="row">
-              <div className="grow"><b className="rest-h">Spend hit dice</b><div className="muted small">Each die heals its roll {signed(con)} CON. HP {c.hp.current} / {c.hp.max}</div></div>
+              <div className="grow"><b className="rest-h">Spend hit dice</b><div className="muted small">Each die heals its roll {signed(con)} CON. HP {c.hp.current} / {maxHp(c)}</div></div>
               {healed > 0 && <div className="rest-gain"><b>+{healed}</b><small>healed</small></div>}
             </div>
             <ul className="plain">
@@ -84,13 +84,13 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
                       <div className="hd-pips" aria-label={`${left} of ${k.level} left`}>{Array.from({ length: k.level }, (_, j) => <i key={j} className={j < left ? 'on' : ''} />)}</div>
                     </div>
                     <span className="muted small">{left} left</span>
-                    <button type="button" className="primary small-btn" disabled={left === 0 || !can.ok || c.hp.current >= c.hp.max} onClick={() => rollHitDie(i)}>Roll 1</button>
+                    <button type="button" className="primary small-btn" disabled={left === 0 || !can.ok || c.hp.current >= maxHp(c)} onClick={() => rollHitDie(i)}>Roll 1</button>
                   </li>
                 );
               })}
             </ul>
             {rolls[0] && <p className="muted small">Rolled {rolls[0].face} {signed(con)} = {rolls[0].heal} HP{rolls[0].gained < rolls[0].heal ? ` (${rolls[0].gained} fit under your max)` : ''} · <button type="button" className="link" onClick={undo}>Undo</button></p>}
-            {c.hp.current >= c.hp.max && rolls.length === 0 && <p className="hint">You're at full HP, so there's no need to spend hit dice.</p>}
+            {c.hp.current >= maxHp(c) && rolls.length === 0 && <p className="hint">You're at full HP, so there's no need to spend hit dice.</p>}
             {restoreN > 0 && (
               <div className="row rest-restore">
                 <div className="grow"><b>Sorcerous Restoration</b><div className="muted small">Regain {restoreN} sorcery point{restoreN > 1 ? 's' : ''}. Once per long rest.</div></div>

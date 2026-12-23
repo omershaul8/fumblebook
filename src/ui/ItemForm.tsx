@@ -207,7 +207,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
             <p className="hint">Count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
             {(it.modifiers ?? []).map((m, i) => (
               <div key={i} className="mod-row">
-                <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(isDefenseTarget(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
+                <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(isDefenseTarget(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
                   {modTargets().map((g) => (
                     <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
                   ))}

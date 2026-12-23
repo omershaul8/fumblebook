@@ -3,11 +3,11 @@
 import { ABILITIES, modifier, signed, SKILLS } from './rules';
 import { crValue, freeMonsters, type Monster } from './followers';
 import { freeInvocations } from './invocations';
-import { catalog } from './items';
+import { catalog, modText } from './items';
 import { freeMetamagic } from './metamagic';
-import { BASE_SRD, casterOf, type ClassChoice, type EquipGroup, type FeatRaise, type Named, type SpeciesBits, type Srd, type SrdClass } from './srd';
+import { BASE_SRD, casterOf, type ClassChoice, type EquipGroup, type FeatRaise, type Named, type SpeciesBits, type Srd, type SrdClass, type SrdGear } from './srd';
 import { LEVEL_LABEL, spellLine } from './spells';
-import type { Ability, Edition } from './types';
+import type { Ability, Edition, ItemKind } from './types';
 
 export interface RuleBlock { head?: string; text: string }
 export interface RuleEntry { id: string; name: string; line: string;
@@ -107,16 +107,33 @@ function featEntries(srd: Srd): RuleEntry[] {
 }
 
 const ITEM_GROUP = { weapon: 'Weapons', armor: 'Armor', gear: 'Gear', tool: 'Tools', ammunition: 'Ammunition', focus: 'Spellcasting focuses', pack: 'Packs', magic: 'Magic items' };
+const MAGIC_GROUP: Partial<Record<ItemKind, string>> = {
+  weapon: 'Magic weapons', ammunition: 'Magic weapons', armor: 'Magic armor and shields', shield: 'Magic armor and shields', potion: 'Potions', scroll: 'Scrolls', ring: 'Rings', rod: 'Rods, staffs and wands', staff: 'Rods, staffs and wands', wand: 'Rods, staffs and wands', wondrous: 'Wondrous items',
+};
+
+/** Rarity, attunement, bonuses, charges and picks of a magic item. */
+function magicFacts(srd: Srd, g: SrdGear): [string, string | undefined | false][] {
+  const x = g.extra ?? {}, m = g.magic ?? {}, ch = x.charges;
+  const names = (m.bases ?? []).map((id) => srd.gear.find((y) => y.id === id)?.name.toLowerCase() ?? id);
+  return [
+    ['Rarity', x.rarity && x.rarity !== 'mundane' && cap(x.rarity)], ['Attunement', x.requiresAttunement && (x.attunementNote ? `Needed, ${x.attunementNote}` : 'Needed')],
+    [x.kind === 'armor' ? 'Armor' : x.kind === 'shield' ? 'Shield' : x.kind === 'ammunition' ? 'Ammunition' : 'Weapon', names.length > 12 ? `Any of ${names.length}` : cap(list(names))],
+    ['Bonus', x.magicBonus ? `+${x.magicBonus} ${x.kind === 'armor' || x.kind === 'shield' ? 'to AC' : 'to attack and damage rolls'}` : ''],
+    ['Gives', (x.modifiers ?? []).map(modText).join(', ')], [m.pick?.label ?? '', m.pick?.options.map((o) => (o.note ? `${o.name} (${o.note.toLowerCase()})` : o.name)).join(', ')],
+    ['Charges', ch ? `${ch.max}${ch.when === 'never' ? '' : `, regains ${ch.regain} at ${ch.when}`}` : m.rollCharges?.replace(/([+-])/, ' $1 ')],
+  ];
+}
+
 function itemEntries(srd: Srd): RuleEntry[] {
-  const order = Object.values(ITEM_GROUP);
+  const order = [...Object.values(ITEM_GROUP), ...new Set(Object.values(MAGIC_GROUP))];
   const gear = new Map(srd.gear.map((g) => [g.id, g]));
   return catalog(srd).map((x): RuleEntry => {
     const g = gear.get(x.id)!;
     const w = srd.weapons.find((y) => y.id === x.id);
     const a = srd.armor.find((y) => y.id === x.id);
     return {
-      id: x.id, name: x.name, group: ITEM_GROUP[x.group], line: [x.detail, x.cost].filter(Boolean).join(' · '),
-      facts: facts(['Kind', g.category], ['Cost', x.cost], ['Weight', x.weight ? `${x.weight} lb` : ''], ['Damage', w && `${w.damage} ${w.damageType.toLowerCase()}${w.versatile ? ` (${w.versatile} two-handed)` : ''}`],
+      id: x.id, name: x.name, group: (x.group === 'magic' && MAGIC_GROUP[g.extra!.kind!]) || ITEM_GROUP[x.group], line: [x.detail, x.cost].filter(Boolean).join(' · '),
+      facts: facts(['Kind', g.category], ...magicFacts(srd, g), ['Cost', x.cost], ['Weight', x.weight ? `${x.weight} lb` : ''], ['Damage', w && `${w.damage} ${w.damageType.toLowerCase()}${w.versatile ? ` (${w.versatile} two-handed)` : ''}`],
         ['Range', w?.range], ['Properties', w?.properties.join(', ')], ['Mastery', w?.mastery], ['AC', a && x.detail.split(' · ')[1].replace(/ AC$|^AC /, '')],
         ['Strength', a?.strMin ? `${a.strMin} or more` : ''], ['Stealth', a?.stealthDis && 'Disadvantage']),
       blocks: [...(g.desc ? [{ text: g.desc }] : []), ...(g.contents.length ? [{ head: 'Contents', text: g.contents.map((y) => `${y.qty > 1 ? `${y.qty} × ` : ''}${gear.get(y.id)?.name ?? y.id}`).join(', ') }] : [])],

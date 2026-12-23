@@ -511,7 +511,7 @@ A magic item:
 | `attunement` | `true`, or text such as `"by a Wizard"`. |
 | `magicBonus` | For +1, +2 and +3 weapons, armor and shields. |
 | `charges` | `{ "max": 7, "regain": "1d6+1", "when": "dawn" }` |
-| `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc` or `resist:fire`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. |
+| `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc`, `prof` (proficiency bonus), `hp-level` (max HP per level) or `resist:fire`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. |
 | `contents` | For packs: a list of `{ "item": "torch", "qty": 10 }`. |
 
 ## 11. Creatures

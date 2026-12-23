@@ -76,7 +76,7 @@ export const WEAPON_PROPERTIES = ['Ammunition', 'Finesse', 'Heavy', 'Light', 'Lo
 export const DAMAGE_TYPES = ['acid', 'bludgeoning', 'cold', 'fire', 'force', 'lightning', 'necrotic', 'piercing', 'poison', 'psychic', 'radiant', 'slashing', 'thunder'] as const;
 export type CoinUnit = 'cp' | 'sp' | 'ep' | 'gp' | 'pp';
 
-export const RECHARGE_AMOUNTS = ['all', '1', '2', '1d3', '1d4', '1d4+1', '1d6', '1d6+1', '1d6+2', '1d6+4', '1d8', '1d8+1', '1d10', '1d12', '1d20', '2d4', '2d6', '2d6+3', '2d8', '3d6'] as const;
+export const RECHARGE_AMOUNTS = ['all', '1', '2', '1d3', '1d4', '1d4+1', '1d4+3', '1d6', '1d6+1', '1d6+2', '1d6+4', '1d8', '1d8+1', '1d8+2', '1d10', '1d12', '1d20', '2d4', '2d6', '2d6+3', '2d8', '2d8+4', '3d6', '4d6+2'] as const;
 export const RECHARGE_TIMES = ['dawn', 'dusk', 'midnight', 'short rest', 'long rest', 'short or long rest', 'never'] as const;
 export type RechargeTime = (typeof RECHARGE_TIMES)[number];
 
@@ -90,10 +90,19 @@ export interface ItemCharges {
 
 /**
  * What an item changes on the character. Targets: "ac", "initiative", "speed", "saves", "save:dex", "checks",
- * "skill:stealth", "score:str", "attack", "damage", "spell-attack", "spell-dc".
- * `set` (scores only) makes the score at least the amount, like Gauntlets of Ogre Power (STR 19).
+ * "skill:stealth", "score:str", "attack", "damage", "spell-attack", "spell-dc", "prof" (proficiency bonus), "hp-level" (max HP for every level).
+ * `set` makes a score at least the amount, like Gauntlets of Ogre Power (STR 19). For "speed" it is the least walking speed,
+ * for "ac" the base AC without armor (before DEX).
  */
-export interface ItemModifier { target: string; amount: number; set?: boolean }
+export interface ItemModifier {
+  target: string; amount: number; set?: boolean;
+  /** Scores only: the bonus can't take the score above this. */
+  max?: number;
+  /** Counts only without armor or a shield, or while an item that gives a giant's strength is worn. */
+  if?: 'unarmored' | 'giant-strength';
+  /** Attack and damage only: counts for these weapons, which the item also makes you proficient with. */
+  weapons?: string[];
+}
 
 export interface WeaponInfo {
   category: 'Simple' | 'Martial';
@@ -118,6 +127,8 @@ export interface Item {
   armor?: ArmorInfo;
   /** The rules item it came from, for the item card (looked up in the character's edition). */
   srdId?: string;
+  /** Magic items that can be one of several weapons or armors: the ordinary item it is. */
+  baseId?: string;
   /** Player's own notes on the item. */
   notes?: string;
   kind?: ItemKind;

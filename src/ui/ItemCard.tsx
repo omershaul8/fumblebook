@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
-import { canEquip, modText, useCharges } from '../lib/items';
+import { canEquip, masteryKnown, modText, studied, useCharges } from '../lib/items';
+import { rollDice } from '../lib/dice';
+import { ABILITIES } from '../lib/rules';
 import { bookLine } from './library/BookTag';
 import { Check, NumInput, Pips } from './fields';
 import { scrimClose } from './outside';
@@ -16,12 +18,16 @@ export function ItemCard(props: {
   onClose: () => void;
   onEdit: () => void;
   attunedFull: boolean;
+  /** Read a manual or tome, or take that back. */
+  onStudy: () => void;
 }) {
   const { c, item, onChange, onClose } = props;
   const srd = SRD[c.edition];
   const gear = item.srdId ? srd.gear.find((g) => g.id === item.srdId) : undefined;
   const weapon = item.weapon ?? (item.srdId ? srd.weapons.find((w) => w.id === item.srdId) : undefined);
   const armor = item.armor;
+  const study = ABILITIES.find((a) => a.id === gear?.magic?.study);
+  const read = !!study && !!studied(c, item);
   const [rule, setRule] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -41,9 +47,9 @@ export function ItemCard(props: {
           <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <p className="item-meta">
-          {[gear?.category ?? (item.kind ? `Custom ${item.kind}` : 'Custom item'), item.rarity && item.rarity !== 'mundane' ? item.rarity : '',
+          {[gear ? `${gear.category}${gear.magic?.bases && item.baseId ? ` (${srd.gear.find((g) => g.id === item.baseId)?.name.toLowerCase() ?? item.baseId})` : ''}` : (item.kind ? `Custom ${item.kind}` : 'Custom item'), item.rarity && item.rarity !== 'mundane' ? item.rarity : '',
             item.requiresAttunement ? `needs attunement${item.attunementNote ? ` ${item.attunementNote}` : ''}` : '',
-            gear?.cost ?? (item.cost ? `${item.cost.amount} ${item.cost.unit}` : ''), `${item.weight} lb${item.qty > 1 ? ` each (${Math.round(item.weight * item.qty * 100) / 100} lb total)` : ''}`].filter(Boolean).join(' · ')}
+            gear?.cost || (item.cost ? `${item.cost.amount} ${item.cost.unit}` : ''), item.weight === 0 && gear?.magic ? '' : `${item.weight} lb${item.qty > 1 ? ` each (${Math.round(item.weight * item.qty * 100) / 100} lb total)` : ''}`].filter(Boolean).join(' · ')}
         </p>
 
         {weapon && (
@@ -57,7 +63,7 @@ export function ItemCard(props: {
             )}
             {c.edition === '2024' && weapon.mastery && (
               <><dt>Mastery</dt><dd><button type="button" className={rule === weapon.mastery ? 'chip on' : 'chip'} onClick={() => setRule(rule === weapon.mastery ? null : weapon.mastery)}>{weapon.mastery}</button>
-                {!c.masteries.includes(item.name) && <small className="muted"> (not one of your masteries)</small>}</dd></>
+                {!masteryKnown(c, item) && <small className="muted"> (not one of your masteries)</small>}</dd></>
             )}
           </dl>
         )}
@@ -83,6 +89,18 @@ export function ItemCard(props: {
             <span className="small">Charges {item.charges.max - item.charges.used}/{item.charges.max}</span>
             <Pips count={item.charges.max} filled={item.charges.used} label="Charge used" onChange={(n) => onChange((it) => { it.charges = useCharges(it, n - it.charges!.used).charges; })} />
             {item.charges.when !== 'never' && <small className="muted">Regains {item.charges.regain === 'all' ? 'all' : item.charges.regain} at {item.charges.when}</small>}
+          </div>
+        )}
+        {gear?.magic?.rollCharges && !item.charges && (
+          <button type="button" className="ghost accent roll-charges" onClick={() => {
+            const n = Math.max(0, rollDice(gear.magic!.rollCharges!).total);
+            onChange((it) => { it.charges = { max: n, used: 0, regain: 'all', when: 'never' }; });
+          }}>Roll its charges ({gear.magic.rollCharges.replace(/([+-])/, ' $1 ')})</button>
+        )}
+        {study && (
+          <div className="row wrap study">
+            <button type="button" className={read ? 'ghost' : 'ghost accent'} onClick={props.onStudy}>{read ? 'Take it back' : `Study it: +2 ${study.name}`}</button>
+            <small className="muted">{read ? `Studied: +2 ${study.name} for good, also without the book.` : 'After 48 hours of study over 6 days.'}</small>
           </div>
         )}
         {gear?.desc && <p className="rule-text">{gear.desc}</p>}

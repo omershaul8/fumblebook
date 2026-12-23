@@ -3,8 +3,8 @@ import type { Character, HealthStage, Portrait } from './types';
 export type ShownStage = HealthStage | 'dead';
 
 /** Which health stage the portrait shows: by HP share, and dead after three failed death saves. */
-export function healthStage(c: Pick<Character, 'hp' | 'deathSaves'>): ShownStage {
-  const { current, max } = c.hp;
+export function healthStage(c: Pick<Character, 'hp' | 'deathSaves'>, max = c.hp.max): ShownStage {
+  const { current } = c.hp;
   if (current <= 0) return c.deathSaves.failures >= 3 ? 'dead' : 'down';
   const f = max > 0 ? current / max : 1;
   if (f <= 0.25) return 'critical';

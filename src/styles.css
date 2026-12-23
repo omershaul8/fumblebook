@@ -328,6 +328,11 @@ input.search { width: 100%; padding: 10px 12px; border-radius: 14px; background:
 .cat-row .grow { display: flex; flex-direction: column; }
 .cat-row small { color: var(--muted); font-size: 12px; }
 .cat-name { font-size: 15px; }
+.cat-ask { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 12px; }
+.cat-ask small { color: var(--muted); }
+.cat-ask .small-btn { align-self: flex-start; position: sticky; bottom: 6px; }
+.sub-chips { margin-top: -4px; }
+.study { gap: 8px; margin: 6px 0; }
 .tag.gold { color: var(--gold); border-color: rgb(var(--gold-rgb) / .5); }
 .tag.purple { color: var(--cha); border-color: rgb(var(--cha-rgb) / .5); }
 .tag.rarity-uncommon { color: var(--good); } .tag.rarity-rare { color: var(--int); } .tag.rarity-very-rare { color: var(--cha); }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { cropRect, healthStage, iconCondition, portraitMotion, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
+import { maxHp } from '../lib/rules';
 import { HEALTH_STAGES, type Character, type HealthStage } from '../lib/types';
 import type { Edit } from './types';
 import { scrimClose } from './outside';
@@ -12,7 +13,7 @@ export function PortraitImg({ c, className, icon = true, live = false, react }: 
   c: Character; className?: string; icon?: boolean; live?: boolean; react?: { kind: 'hit' | 'heal'; n: number } | null;
 }) {
   if (!c.portrait) return null;
-  const stage = healthStage(c);
+  const stage = healthStage(c, maxHp(c));
   const view = portraitView(c.portrait, stage);
   const fx = c.portrait.effects;
   const motion = live && fx ? portraitMotion(c.conditions, !!c.spellcasting?.concentration) : [];
@@ -187,7 +188,8 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
 
 /** HP that puts a preview in the given stage. */
 function stageHp(c: Character, s: HealthStage): Character['hp'] {
-  const max = Math.max(4, c.hp.max);
+  const max = Math.max(4, maxHp(c));
   const current = { healthy: max, hurt: Math.ceil(max * 0.8), bloodied: Math.floor(max * 0.5), critical: Math.floor(max * 0.2), down: 0 }[s];
-  return { max, current, temp: 0 };
+  // `max` is the character's own; what items add on top is counted when it is shown.
+  return { max: max - (maxHp(c) - c.hp.max), current, temp: 0 };
 }

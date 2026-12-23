@@ -1,4 +1,4 @@
-import type { Ability, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
+import type { Ability, Attack, Character, Edition, Item, ItemModifier, ProfLevel } from './types';
 
 export interface Part { label: string; value: number }
 
@@ -58,27 +58,56 @@ export const activeItems = (c: Character): Item[] =>
 const modifierSources = (c: Character): { name: string; modifiers?: ItemModifier[] }[] =>
   [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && (!f.when || f.on))];
 
-/** Each item or feature bonus to a target, for breakdowns. */
-export const itemBonusParts = (c: Character, target: string): Part[] =>
-  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set).map((m) => ({ label: i.name, value: m.amount })));
+/** Keep current HP within the highest HP after an item that raised it comes off. */
+export const fitHp = (c: Character): Character => (c.hp.current > maxHp(c) ? { ...c, hp: { ...c.hp, current: maxHp(c) } } : c);
+
+/** Whether a bonus with a condition counts now. */
+function counts(c: Character, m: ItemModifier): boolean {
+  if (m.if === 'unarmored') return !c.items.some((i) => i.equipped && i.armor);
+  if (m.if === 'giant-strength') {
+    const worn = (id: string) => activeItems(c).some((i) => i.srdId?.startsWith(id));
+    const belt = worn('belt-of-giant-strength'), gloves = worn('gauntlets-of-ogre-power');
+    return c.edition === '2014' ? belt && gloves : belt || gloves;
+  }
+  return true;
+}
+
+/** Each item or feature bonus to a target, for breakdowns. Bonuses for some weapons only count when `weapon` is one of them. */
+export const itemBonusParts = (c: Character, target: string, weapon?: string): Part[] =>
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && !m.set && !m.max && counts(c, m) && (!m.weapons || (!!weapon && m.weapons.some((w) => weaponKey(w) === weapon))))
+    .map((m) => ({ label: i.name, value: m.amount })));
 
 export const itemBonus = (c: Character, ...targets: string[]): number =>
   targets.reduce((n, t) => n + itemBonusParts(c, t).reduce((x, p) => x + p.value, 0), 0);
 
-/** Ability score after items: "set" items raise it to their number, then bonuses add. Max 30. */
+/** Items that set a number ("your Strength is 19", "your speed becomes 30"): the highest one. */
+const itemSet = (c: Character, target: string): Part | undefined =>
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && m.set).map((m) => ({ label: i.name, value: m.amount }))).sort((x, y) => y.value - x.value)[0];
+
+/** Proficiency bonus, with an Ioun Stone of Mastery. */
+export const profBonus = (c: Character): number => proficiencyBonus(totalLevel(c)) + itemBonus(c, 'prof');
+
+/** Ability score after items: "set" items raise it to their number, then bonuses add. Max 30, or the item's own maximum. */
 export function abilityScore(c: Character, a: Ability): number {
-  const sets = modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === `score:${a}` && m.set).map((m) => m.amount));
-  return Math.min(30, Math.max(c.abilities[a], ...sets) + itemBonus(c, `score:${a}`));
+  const capped = modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === `score:${a}` && m.max && counts(c, m)));
+  const start = capped.reduce((n, m) => Math.max(n, Math.min(m.max!, n + m.amount)), c.abilities[a]);
+  return Math.min(30, Math.max(start, itemSet(c, `score:${a}`)?.value ?? 0) + itemBonus(c, `score:${a}`));
+}
+
+/** Highest HP: a Constitution raised by an item counts for every level, and so does a Berserker Axe, as long as it is worn. Hand-made sheets: as typed. */
+export function maxHp(c: Character): number {
+  if (!c.locked) return c.hp.max;
+  return Math.max(1, c.hp.max + (abilityMod(c, 'con') - modifier(c.abilities.con) + itemBonus(c, 'hp-level')) * totalLevel(c));
 }
 
 export const abilityMod = (c: Character, a: Ability): number => modifier(abilityScore(c, a));
 
 export const saveBonus = (c: Character, a: Ability): number =>
-  abilityMod(c, a) + (c.saveProfs.includes(a) ? proficiencyBonus(totalLevel(c)) : 0) + itemBonus(c, 'saves', `save:${a}`);
+  abilityMod(c, a) + (c.saveProfs.includes(a) ? profBonus(c) : 0) + itemBonus(c, 'saves', `save:${a}`);
 
 /** Ability check bonus with proficiency level; Jack of All Trades adds half proficiency (rounded down) when untrained. */
 export function checkBonus(c: Character, a: Ability, prof: ProfLevel): number {
-  const pb = proficiencyBonus(totalLevel(c));
+  const pb = profBonus(c);
   const extra = prof === 2 ? pb * 2 : prof === 1 ? pb : c.jackOfAllTrades ? Math.floor(pb / 2) : 0;
   return abilityMod(c, a) + extra + itemBonus(c, 'checks');
 }
@@ -94,23 +123,33 @@ export const passive = (c: Character, skillId: string): number => 10 + skillBonu
 export const initiative = (c: Character): number => checkBonus(c, 'dex', 0) + c.initiativeBonus + itemBonus(c, 'initiative');
 
 export function spellSaveDC(c: Character, a: Ability | '' | null = c.spellcasting.ability): number | null {
-  return a ? 8 + proficiencyBonus(totalLevel(c)) + abilityMod(c, a) + itemBonus(c, 'spell-dc') : null;
+  return a ? 8 + profBonus(c) + abilityMod(c, a) + itemBonus(c, 'spell-dc') : null;
 }
 
 export function spellAttack(c: Character, a: Ability | '' | null = c.spellcasting.ability): number | null {
-  return a ? proficiencyBonus(totalLevel(c)) + abilityMod(c, a) + itemBonus(c, 'spell-attack') : null;
+  return a ? profBonus(c) + abilityMod(c, a) + itemBonus(c, 'spell-attack') : null;
 }
+
+/** The ordinary weapon behind an attack: "Oathbow (Longbow)" is a longbow. */
+function attackWeapon(c: Character, atk: Attack): string {
+  const item = atk.itemId ? c.items.find((i) => i.id === atk.itemId) : undefined;
+  return weaponKey(item?.baseId ?? item?.srdId ?? atk.name);
+}
+const bonusFor = (c: Character, target: string, weapon: string) => itemBonusParts(c, target, weapon).reduce((n, p) => n + p.value, 0);
 
 export function attackToHit(c: Character, attackId: string): number {
   const atk = c.attacks.find((x) => x.id === attackId);
   if (!atk) throw new Error(`Unknown attack ${attackId}`);
-  return abilityMod(c, atk.ability) + (atk.proficient ? proficiencyBonus(totalLevel(c)) : 0) + atk.bonus + itemBonus(c, 'attack');
+  const weapon = attackWeapon(c, atk);
+  // Bracers of Archery also make you proficient with the bows they help.
+  const proficient = atk.proficient || activeItems(c).some((i) => i.modifiers!.some((m) => m.weapons?.some((w) => weaponKey(w) === weapon)));
+  return abilityMod(c, atk.ability) + (proficient ? profBonus(c) : 0) + atk.bonus + bonusFor(c, 'attack', weapon);
 }
 
 export function attackDamage(c: Character, attackId: string): string {
   const atk = c.attacks.find((x) => x.id === attackId);
   if (!atk) throw new Error(`Unknown attack ${attackId}`);
-  const flat = abilityMod(c, atk.ability) + atk.bonus + itemBonus(c, 'damage');
+  const flat = abilityMod(c, atk.ability) + atk.bonus + bonusFor(c, 'damage', attackWeapon(c, atk));
   const dice = atk.damage.trim() || '0';
   return flat === 0 ? dice : `${dice}${flat > 0 ? '+' : ''}${flat}`;
 }
@@ -153,7 +192,7 @@ export function applyDamage(c: Character, amount: number): Character {
 /** Healing can't go above max; coming back from 0 HP clears death saves. */
 export function applyHealing(c: Character, amount: number): Character {
   const n = Math.max(0, Math.floor(amount));
-  const current = Math.min(c.hp.max, c.hp.current + n);
+  const current = Math.min(maxHp(c), c.hp.current + n);
   const deathSaves = c.hp.current === 0 && current > 0 ? { successes: 0, failures: 0 } : c.deathSaves;
   return { ...c, hp: { ...c.hp, current }, deathSaves };
 }
@@ -193,7 +232,7 @@ export function longRest(c: Character): Character {
   return {
     ...s,
     classes,
-    hp: { ...c.hp, current: c.hp.max, temp: 0 },
+    hp: { ...c.hp, current: maxHp(c), temp: 0 },
     deathSaves: { successes: 0, failures: 0 },
     exhaustion: Math.max(0, c.exhaustion - 1),
     spellcasting: {
@@ -241,6 +280,9 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
       const alt: Part[] = [{ label: u.name, value: u.base }, { label: 'DEX', value: dex }, ...u.abilities.map((a) => ({ label: a.toUpperCase(), value: abilityMod(c, a) }))];
       if (partsTotal(alt) > partsTotal(parts)) parts = alt;
     }
+    // A Robe of the Archmagi: base AC 15 without armor.
+    const robe = itemSet(c, 'ac');
+    if (robe && robe.value + dex > partsTotal(parts)) parts = [robe, { label: 'DEX', value: dex }];
   }
   if (shield) parts.push({ label: shield.name, value: shield.armor!.base + (shield.magicBonus ?? 0) });
   // Worn items such as a Ring of Protection; an item that needs attunement only counts once attuned.
@@ -251,6 +293,9 @@ export function acBreakdown(c: Character): { total: number; parts: Part[] } {
 /** Speed after exhaustion, and where it comes from. */
 export function speedBreakdown(c: Character): { total: number; parts: Part[] } {
   const parts: Part[] = [{ label: c.locked ? c.speedSource || 'Species' : 'Set by hand', value: c.speed }, ...(c.locked ? itemBonusParts(c, 'speed') : [])];
+  // "Your speed becomes 30 feet, unless it is higher."
+  const least = c.locked ? itemSet(c, 'speed') : undefined;
+  if (least && least.value > partsTotal(parts)) parts.push({ label: least.label, value: least.value - partsTotal(parts) });
   const ex = c.exhaustion;
   const base = partsTotal(parts);
   if (ex > 0 && c.edition === '2024') parts.push({ label: `Exhaustion ${ex}`, value: -5 * ex });

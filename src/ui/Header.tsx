@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
-  type Part, proficiencyBonus, signed, speedBreakdown, totalLevel,
+  maxHp, type Part, profBonus, signed, speedBreakdown,
 } from '../lib/rules';
 import { RollButton, useDice } from './dice/Dice';
 import { canLevelUp, missingBooks, undoLevelUp } from '../lib/levelup';
@@ -28,7 +28,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const frac = hpFraction(c);
   const low = frac <= 0.25;
   const react = useHpReaction(c.hp.current);
-  const stage = healthStage(c);
+  const stage = healthStage(c, maxHp(c));
   const stunned = !!c.portrait?.effects && c.conditions.includes('Stunned');
 
   const missing = c.locked ? missingBooks(c) : [];
@@ -52,15 +52,15 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
         <div className={['ring-wrap', react ? `re-${react.kind} re-${react.n % 2 ? 'a' : 'b'}` : ''].filter(Boolean).join(' ')}>
           <button
             type="button"
-            className={['ring', low ? 'low' : '', c.portrait ? `photo st-${healthStage(c)}` : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
-            style={{ ['--p' as string]: `${frac * 100}%`, ['--beat' as string]: `${heartbeat(c.hp.current, c.hp.max)}s` }}
+            className={['ring', low ? 'low' : '', c.portrait ? `photo st-${healthStage(c, maxHp(c))}` : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
+            style={{ ['--p' as string]: `${frac * 100}%`, ['--beat' as string]: `${heartbeat(c.hp.current, maxHp(c))}s` }}
             onClick={onHp}
-            aria-label={`Hit points ${c.hp.current} of ${c.hp.max}. Tap to change.`}
+            aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
             {c.portrait ? <PortraitImg c={c} className="in-ring" live react={react} /> : (
               <span>
                 <b>{c.hp.current}</b>
-                <small>of {c.hp.max} HP</small>
+                <small>of {maxHp(c)} HP</small>
                 {c.hp.temp > 0 && <em>+{c.hp.temp} temp</em>}
               </span>
             )}
@@ -70,7 +70,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
           {c.portrait && (
             <span className="hp-badge" aria-hidden>
-              {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {c.hp.max}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
+              {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {maxHp(c)}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
             </span>
           )}
           <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}><Icon name="camera" size={16} /></button>
@@ -85,7 +85,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
         {c.locked
           ? <button type="button" className={explain === 'speed' ? 'pill on' : 'pill'} onClick={() => toggle('speed')} aria-expanded={explain === 'speed'}><b>{speed.total}</b><small>Speed</small></button>
           : <label className="pill"><NumInput value={c.speed} min={0} label="Speed" onChange={(v) => edit((d) => { d.speed = v; })} /><small>Speed</small></label>}
-        <div className="pill"><b>{signed(proficiencyBonus(totalLevel(c)))}</b><small>Prof</small></div>
+        <div className="pill"><b>{signed(profBonus(c))}</b><small>Prof</small></div>
       </div>
 
       {missing.map((m) => (
@@ -168,7 +168,7 @@ export function MiniBar({ c, onBack, onHp }: { c: TabProps['c']; onBack: () => v
       <b className="grow">{c.name || 'Unnamed'}</b>
       <button type="button" className={frac <= 0.25 ? 'hp-pill low' : 'hp-pill'} onClick={onHp}>
         <i style={{ width: `${frac * 100}%` }} />
-        <span>{c.hp.current}/{c.hp.max}{c.hp.temp ? ` +${c.hp.temp}` : ''}</span>
+        <span>{c.hp.current}/{maxHp(c)}{c.hp.temp ? ` +${c.hp.temp}` : ''}</span>
       </button>
       <span className="mini-ac">AC {acBreakdown(c).total}</span>
     </div>
@@ -210,7 +210,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
       <div className="pad hp-pad" role="dialog" aria-label="Change hit points" tabIndex={-1} ref={sheet} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         <p className="pad-now">
-          {c.hp.current} / {c.hp.max} HP · Temp {c.hp.temp}
+          {c.hp.current} / {maxHp(c)} HP · Temp {c.hp.temp}
         </p>
         <div className={amount ? 'pad-amt' : 'pad-amt empty'} aria-live="polite">{amount || '0'}</div>
         <div className="keys">
@@ -245,7 +245,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
         )}
         
         <div className="pad-fine">
-          <label>Current <NumInput value={c.hp.current} min={0} max={c.hp.max} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; })} /></label>
+          <label>Current <NumInput value={c.hp.current} min={0} max={maxHp(c)} label="Current HP" onChange={(v) => edit((d) => { d.hp.current = v; })} /></label>
           {!c.locked && <label>Max <NumInput value={c.hp.max} min={1} label="Max HP" onChange={(v) => edit((d) => { d.hp.max = v; d.hp.current = Math.min(d.hp.current, v); })} /></label>}
           <label>Temp <NumInput value={c.hp.temp} min={0} label="Temp HP" onChange={(v) => edit((d) => { d.hp.temp = v; })} /></label>
           <button type="button" className="ghost" onClick={onClose}>Done</button>
