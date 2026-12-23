@@ -387,6 +387,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.119: the Add item flicker came back (Omer, Android; not reproduced here, best guess). v1.117's scroll lock changed the page's own overflow, which
   makes the phone redraw the page as a pop-up opens. On touch screens the pop-up layers now refuse swipes (`touch-action: none`) and the page isn't
   touched; the overflow lock stays for mouse screens. Don't change styles of `html` or `.sheet` when a pop-up opens on touch screens.
+- v1.120: still flickered for Omer ("every time: the top half of the drawer or the entire screen"). Measured: when the sheet's slide and the dimming
+  ended (~250 ms), the browser drew the sheet and the page a second time, and v1.119's `overflow: hidden` on the rounded sheet added more drawing. On touch
+  screens bottom sheets now appear at once, with no slide or fade (one drawing); mouse screens keep the slide. Don't animate `.pad`/`.scrim` on touch.
 
 ## Backlog / ideas raised
 

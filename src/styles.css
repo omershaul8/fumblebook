@@ -316,7 +316,7 @@ input.item-title { color: var(--ink); }
 .stat input { border: 0; background: transparent; font: 700 19px var(--round); width: 100%; padding: 2px; text-align: center; }
 
 /* Add item: picker sheet and full item form */
-.add-sheet { display: flex; flex-direction: column; gap: 10px; max-height: 86vh; overflow: hidden; }
+.add-sheet { display: flex; flex-direction: column; gap: 10px; max-height: 86vh; }
 .sheet-title { font: 600 20px var(--round); margin: 0; }
 input.search { width: 100%; padding: 10px 12px; border-radius: 14px; background: var(--chip); border-color: var(--line-strong); }
 .filter-chips { gap: 6px; }
@@ -976,6 +976,12 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
    changing the page's own overflow makes the phone redraw the whole page just as the pop-up opens, which flickers.
    With a mouse the page's overflow is locked, because the wheel ignores touch-action. */
 .scrim, .overlay, .roll-backdrop, .tumble, .popover, .slip-dim, .splash { touch-action: none; overscroll-behavior: contain; }
+/* Touch screens: bottom sheets appear at once (v1.120). When a slide or fade ends, the phone redraws the sheet and the page a
+   second time, and Omer saw that as a flicker. The scrim being a scroll box also stops a swipe from reaching the page. */
+@media (hover: none), (pointer: coarse) {
+  .pad, .scrim::before { animation: none; }
+  .scrim { overflow: hidden; }
+}
 @media (hover: hover) and (pointer: fine) {
   html:has(.scrim, .overlay, .roll-backdrop, .tumble, .popover, .slip-dim, .splash) { overflow: hidden; overscroll-behavior: none; }
   :root[data-look='pages']:has(.scrim, .overlay, .roll-backdrop, .tumble, .popover, .slip-dim) .sheet { overflow-y: hidden; }
