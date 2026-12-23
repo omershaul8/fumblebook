@@ -404,6 +404,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.124: critical hits setting (Omer chose "setting, rules as default"): Settings › Dice › Critical hits, Double dice (the rules, default) or Maximum dice
   (house rule: 8 + 1d8 + 3). `CritRule`/`DiceRoll.max`/`critText(expr, rule)` in dice.ts, `useCritRule` in Dice.tsx, localStorage `fumblebook.crit.v1`; also for extra
   damage dice and followers. Extras of a natural 20 don't grow.
+- v1.125: numbers on the d20 no longer touch the lines (Omer), in both dice styles and both looks. Flat d20: larger front triangle, smaller number set a little
+  lower (`DieDrawing.font`); solid d20: smaller number, lower (`fontOf`/`dropOf`). Also "10" on the d10 and the d100's numbers. Checked by measuring every value.
 
 ## Backlog / ideas raised
 
