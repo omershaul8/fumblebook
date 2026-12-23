@@ -43,12 +43,27 @@ describe('rests', () => {
     c.spellcasting.slots[0] = { max: 4, used: 3 };
     c.exhaustion = 1;
     c.features = [{ id: 'a', name: 'Second Wind', source: '', description: '', usesMax: 1, usesUsed: 1, recharge: 'short' }];
-    expect(shortRestLines(c)).toEqual([{ label: 'Second Wind', detail: '0 → 1 uses' }]);
+    expect(shortRestLines(c)).toEqual([{ label: 'Second Wind', detail: '0 → 1 use' }]);
     const lines = Object.fromEntries(longRestLines(c).map((l) => [l.label, l.detail]));
     expect(lines['Hit points']).toBe('12 → 27');
     expect(lines['Hit dice']).toBe('3 → 4 of 4 (all)');
     expect(lines['Spell slots']).toBe('1st 1→4');
     expect(lines.Exhaustion).toBe('1 → 0');
+  });
+  it('says what each spent feature and item gets back on a long rest', () => {
+    const c = hero();
+    const f = (name: string, usesMax: number, usesUsed: number, more = {}) => ({ id: name, name, source: '', description: '', usesMax, usesUsed, recharge: 'long' as const, ...more });
+    c.features = [
+      f('Font of Magic', 5, 4), f('Lay On Hands', 25, 10, { pool: true }), f('Bardic Inspiration (d8)', 3, 3), f('Free casting: Fly', 1, 1, { spellId: 'fly' }),
+      f('Action Surge', 1, 1), f('Rage', 3, 0),
+    ];
+    c.spellcasting.restoreUsed = true;
+    c.items = [{ id: 'r', name: 'Ring', qty: 1, weight: 0, equipped: false, attuned: false, charges: { max: 3, used: 2, regain: 'all', when: 'short rest' } }];
+    const lines = longRestLines(c).slice(2).map((l) => `${l.label}: ${l.detail}`);
+    expect(lines).toEqual([
+      'Font of Magic: 1 → 5 sorcery points', 'Lay On Hands: 15 → 25 HP to heal with', 'Bardic Inspiration (d8): 0 → 3 dice', 'Free casting: Fly: 0 → 1 free cast',
+      'Action Surge: 0 → 1 use', 'Sorcerous Restoration: 0 → 1 use', 'Ring: 1 → 3 charges',
+    ]);
   });
   it('rolls dice charges and heals allies on a long rest', () => {
     const c = hero();

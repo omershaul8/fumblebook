@@ -1,6 +1,7 @@
 import { abilityMod, applyHealing, longRest, shortRest } from './rules';
 import { restoreAmount, setPoints, shortRestPoints, sorceryPoints, sorcerousRestoration } from './metamagic';
-import type { Character, Item } from './types';
+import { baseName } from './featureUses';
+import type { Character, Feature, Item } from './types';
 
 export type RestKind = 'short' | 'long';
 
@@ -42,6 +43,22 @@ export function regainItem(c: Character, itemId: string, amount: number): Charac
 
 export interface RestLine { label: string; detail: string }
 
+/** What a limited feature's uses are called, one and many; the rest are plain "uses". */
+const UNITS: Record<string, [string, string]> = {
+  'Font of Magic': ['sorcery point', 'sorcery points'], Ki: ['ki point', 'ki points'], "Monk's Focus": ['focus point', 'focus points'],
+  Rage: ['rage', 'rages'], 'Bardic Inspiration': ['die', 'dice'],
+};
+
+/** "1 → 5 sorcery points": what a feature has left and will have after getting `back` uses. */
+function usesBack(f: Feature, back: number): string {
+  const left = f.usesMax - f.usesUsed;
+  const now = left + back;
+  const [one, many] = f.pool ? ['HP to heal with', 'HP to heal with'] : f.spellId ? ['free cast', 'free casts'] : UNITS[baseName(f.name)] ?? ['use', 'uses'];
+  return `${left} → ${now} ${now === 1 ? one : many}`;
+}
+
+const chargesBack = (max: number, used: number): string => `${max - used} → ${max} charge${max === 1 ? '' : 's'}`;
+
 /** What comes back on a short rest (besides hit dice, which you spend). */
 export function shortRestLines(c: Character): RestLine[] {
   const out: RestLine[] = [];
@@ -49,11 +66,11 @@ export function shortRestLines(c: Character): RestLine[] {
   if (pact.max > 0 && pact.used > 0) out.push({ label: 'Pact slots', detail: `${pact.max - pact.used} → ${pact.max}` });
   for (const f of c.features) {
     const back = f.recharge === 'short' ? f.usesUsed : Math.min(f.usesUsed, f.shortRegain ?? 0);
-    if (back > 0) out.push({ label: f.name, detail: `${f.usesMax - f.usesUsed} → ${f.usesMax - f.usesUsed + back} uses` });
+    if (back > 0) out.push({ label: f.name, detail: usesBack(f, back) });
   }
   const back = shortRestPoints(c);
   if (back) { const p = sorceryPoints(c)!; out.push({ label: 'Sorcery points', detail: `${p.left} → ${p.left + back} (Sorcerous Restoration)` }); }
-  for (const i of c.items) if (i.charges && i.charges.used > 0 && SHORT_TIMES.includes(i.charges.when)) out.push({ label: i.name, detail: i.charges.regain === 'all' ? 'all charges' : `+${i.charges.regain} charges (roll)` });
+  for (const i of c.items) if (i.charges && i.charges.used > 0 && SHORT_TIMES.includes(i.charges.when)) out.push({ label: i.name, detail: i.charges.regain === 'all' ? chargesBack(i.charges.max, i.charges.used) : `+${i.charges.regain} charges (roll)` });
   return out;
 }
 
@@ -73,14 +90,15 @@ export function longRestLines(c: Character): RestLine[] {
   if (slots.length) out.push({ label: 'Spell slots', detail: slots.join(' · ') });
   const made = (c.spellcasting.made ?? []).reduce((n, x) => n + x, 0);
   if (made) out.push({ label: 'Font of Magic slots', detail: `${made} made slot${made > 1 ? 's' : ''} vanish` });
-  const feats = c.features.filter((f) => f.usesUsed > 0).map((f) => f.name);
-  if (feats.length) out.push({ label: 'Features', detail: feats.join(', ') });
+  for (const f of c.features) if (f.usesUsed > 0) out.push({ label: f.name, detail: usesBack(f, f.usesUsed) });
+  if (c.spellcasting.restoreUsed) out.push({ label: 'Sorcerous Restoration', detail: '0 → 1 use' });
   if (c.exhaustion > 0) out.push({ label: 'Exhaustion', detail: `${c.exhaustion} → ${after.exhaustion}` });
   if (c.deathSaves.successes || c.deathSaves.failures) out.push({ label: 'Death saves', detail: 'cleared' });
-  const full = c.items.filter((i) => i.charges && i.charges.used > 0 && i.charges.regain === 'all' && LONG_TIMES.includes(i.charges.when)).map((i) => i.name);
-  if (full.length) out.push({ label: 'Item charges', detail: full.join(', ') });
-  const allies = (c.followers ?? []).filter((f) => f.block && (f.hp.current < f.hp.max || f.hp.temp)).map((f) => f.name);
-  if (allies.length) out.push({ label: 'Allies healed', detail: allies.join(', ') });
+  c.items.forEach((i, n) => {
+    if (i.charges && after.items[n].charges!.used < i.charges.used) out.push({ label: i.name, detail: chargesBack(i.charges.max, i.charges.used) });
+  });
+  const allies = (c.followers ?? []).filter((f) => f.block && (f.hp.current < f.hp.max || f.hp.temp)).map((f) => (f.hp.current < f.hp.max ? `${f.name} ${f.hp.current}→${f.hp.max} HP` : `${f.name} (temp HP ends)`));
+  if (allies.length) out.push({ label: 'Allies', detail: allies.join(' · ') });
   return out;
 }
 

@@ -98,7 +98,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
               </div>
             )}
             <p className="label-caps">Also comes back</p>
-            {short.length ? <ul className="rest-lines">{short.map((l) => <li key={l.label}><b>{l.label}</b><span>{l.detail}</span></li>)}</ul>
+            {short.length ? <ul className="rest-lines">{short.map((l, i) => <li key={i}><b>{l.label}</b><span>{l.detail}</span></li>)}</ul>
               : <p className="hint">Nothing else recharges on a short rest right now.</p>}
           </>
         )}
@@ -106,7 +106,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
         {kind === 'long' && (
           <>
             <p className="label-caps">After 8 hours ({c.edition} rules)</p>
-            {long.length ? <ul className="rest-lines">{long.map((l) => <li key={l.label}><b>{l.label}</b><span>{l.detail}</span></li>)}</ul>
+            {long.length ? <ul className="rest-lines">{long.map((l, i) => <li key={i}><b>{l.label}</b><span>{l.detail}</span></li>)}</ul>
               : <p className="hint">Nothing to recover: you're already fully rested.</p>}
           </>
         )}

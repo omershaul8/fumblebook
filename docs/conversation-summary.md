@@ -367,6 +367,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.114: Level up fixes (Omer's screenshot): a feat's name no longer runs under its book and "needs" tags (tags wrap to the next line on
   `.lv-card`); `ChipPick` fades the other options once all picks are made also when there is only one pick (`.chip.rest`; tapping a faded one
   then switches the pick).
+- v1.115: the rest sheet says what each feature gives back (Omer): one line per spent feature, "Font of Magic 1 → 5 sorcery points"
+  (`usesBack` in rest.ts, units by feature; also in the short rest list), items "2 → 6 charges", allies with their HP, and Sorcerous
+  Restoration when it was used. Was one "Features" line with names only.
 
 ## Backlog / ideas raised
 
