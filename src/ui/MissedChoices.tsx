@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { choiceOptions, missedCantrips, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, type MissedChoice } from '../lib/levelup';
+import { choiceOptions, missedCantrips, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, pickMissedLessons, type MissedChoice } from '../lib/levelup';
+import { cleanFeatPick, featPickIssues, missedLessons, newFeatPick } from '../lib/originFeat';
 import { SKILLS } from '../lib/rules';
 import { SRD } from '../lib/srd';
-import type { Character } from '../lib/types';
+import type { Character, Feature } from '../lib/types';
 import { ChipPick } from './create/parts';
+import { OriginFeatPick } from './levelup/OriginFeatPick';
 import { Section } from './fields';
 import type { Replace } from './types';
 
@@ -11,12 +13,14 @@ import type { Replace } from './types';
 export function MissedChoices({ c, replace }: { c: Character; replace: Replace }) {
   const missed = missedChoices(c);
   const expertise = missedExpertise(c);
-  if (!missed.length && !expertise) return null;
+  const lessons = missedLessons(c);
+  if (!missed.length && !expertise && !lessons) return null;
   return (
     <Section title="Choices to make">
       <p className="hint">Level up didn’t ask for these before. Pick them once and they’re added to your sheet.</p>
       {missed.map((m) => <One key={`${m.cls.id}-${m.choice.id}-${m.count}`} c={c} m={m} replace={replace} />)}
       {expertise && <Expertise c={c} count={expertise.count} options={expertise.options} replace={replace} />}
+      {lessons && <Lessons key={lessons.id} c={c} invocation={lessons} replace={replace} />}
     </Section>
   );
 }
@@ -45,6 +49,17 @@ function Expertise({ c, count, options, replace }: { c: Character; count: number
       <ChipPick label="Expertise (Ranger)" count={count} options={options} selected={picked} onChange={setPicked}
         name={(id) => SKILLS.find((s) => s.id === id)?.name ?? id} hint="Double your proficiency bonus for this skill." />
       {picked.length === count && <button type="button" className="primary" onClick={() => replace(pickMissedExpertise(c, picked))}>Add to sheet</button>}
+    </div>
+  );
+}
+
+function Lessons({ c, invocation, replace }: { c: Character; invocation: Feature; replace: Replace }) {
+  const [pick, setPick] = useState(newFeatPick());
+  const ready = !!pick.featId && !featPickIssues(c, pick).length;
+  return (
+    <div className="missed">
+      <OriginFeatPick c={c} pick={pick} onChange={(p) => setPick(cleanFeatPick(c, p))} />
+      {ready && <button type="button" className="primary" onClick={() => replace(pickMissedLessons(c, invocation.id, pick))}>Add to sheet</button>}
     </div>
   );
 }

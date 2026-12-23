@@ -6,9 +6,10 @@ import { newId } from './character';
 import { addFeatureSpells, applyFx, featureFields, featureHp } from './effects';
 import { baseName, setFeatureLimits } from './featureUses';
 import { otherProfsText } from './creation';
-import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, type Invocation, type InvocationContext } from './invocations';
+import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, PREFIX, invocationText, type Invocation, type InvocationContext } from './invocations';
 import { parseCost, srdItem, syncItemAttack } from './items';
 import { costText, knownMetamagic, metamagicGain, metamagicList } from './metamagic';
+import { addOriginFeat, cleanFeatPick, featPickIssues, LESSONS, pickedFeat, removeOriginFeat, syncAlert, type FeatPick, type Taken } from './originFeat';
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
 import { addSpeciesSpells, speciesSpellsGained } from './speciesSpells';
 import { srdSpell } from './spells';
@@ -30,6 +31,12 @@ export interface LevelDraft {
   invocations: string[];
   /** 2024 Sorcerer: swap one known Metamagic option for another on a sorcerer level. */
   metaSwap?: { from: string; to: string } | null;
+  /** Warlock: swap one known invocation (feature id) for another (name). */
+  invSwap?: { from: string; to: string } | null;
+  /** The Origin feat of a Lessons of the First Ones picked now. */
+  lessons?: FeatPick | null;
+  /** Swap one known spell (sheet spell id) for another (rules spell id). */
+  spellSwap?: { from: string; to: string } | null;
   /** 2024 Weapon Mastery: new weapon ids. */
   masteries?: string[];
   /** Multiclass skill picks (bard, ranger, rogue). */
@@ -197,7 +204,8 @@ function newFx(c: Character, d: LevelDraft): (FeatureFx | undefined)[] {
   const picking = subclassChoices(c, d).length > 0;
   const options = levelChoices(c, d).flatMap((ch) => (ch.options ?? []).filter((o) => d.choices[ch.id]?.includes(o.name)));
   const feat = asiDue(c, d) && d.asi.mode === 'feat' ? srdOf(c).levelFeats.find((f) => f.id === d.asi.featId) : undefined;
-  return [...newClassFeatures(c, d), ...newSubclassFeatures(c, d), ...options].map((f) => f.fx).concat(picking ? chosenSubclass(c, d)?.fx : undefined, feat?.fx);
+  const lesson = lessonsPicked(d) ? pickedFeat(c, d.lessons) : undefined;
+  return [...newClassFeatures(c, d), ...newSubclassFeatures(c, d), ...options].map((f) => f.fx).concat(picking ? chosenSubclass(c, d)?.fx : undefined, feat?.fx, lesson?.fx);
 }
 
 /** Class features this level adds (placeholders for the subclass and ASI are already left out of the data). */
@@ -275,15 +283,19 @@ export function invocationCount(c: Character, d: LevelDraft): number {
   const cls = chosenClass(c, d);
   if (!cls) return 0;
   const level = newClassLevel(c, d);
-  return (levelRow(cls, level)?.invocations ?? 0) - (level > 1 ? levelRow(cls, level - 1)?.invocations ?? 0 : 0);
+  const now = levelRow(cls, level)?.invocations ?? 0;
+  const gain = now - (level > 1 ? levelRow(cls, level - 1)?.invocations ?? 0 : 0);
+  // Up to v1.105 the 2014 table gave the invocations of levels 5 and 7 a level early: a sheet that has them gets no extra one.
+  return c.edition === '2014' ? Math.max(0, Math.min(gain, now - knownInvocations(c).length)) : gain;
 }
 
 /** What the prerequisites are checked against: the new warlock level, known and picked invocations, pact boon, spells. */
 export function invocationContext(c: Character, d: LevelDraft): InvocationContext {
+  const gone = c.features.find((f) => f.id === d.invSwap?.from);
   return {
     edition: c.edition,
     warlockLevel: newClassLevel(c, d),
-    have: [...knownInvocations(c), ...d.invocations],
+    have: [...knownInvocations({ features: c.features.filter((f) => f !== gone) }), ...d.invocations, ...(gone && d.invSwap?.to ? [d.invSwap.to] : [])],
     pact: pactBoon(c) ?? d.choices['pact-boon']?.[0] ?? null,
     spells: [...c.spells.map((s) => s.srdId ?? ''), ...Object.values(d.spells).flat()],
   };
@@ -292,8 +304,35 @@ export function invocationContext(c: Character, d: LevelDraft): InvocationContex
 /** Invocations the warlock can pick at this level. */
 export function levelInvocationOptions(c: Character, d: LevelDraft): Invocation[] {
   if (invocationCount(c, d) <= 0) return [];
-  return invocationOptions(invocationContext(c, d), knownInvocations(c), d.invocations);
+  return invocationOptions(invocationContext(c, d), knownInvocations(c), d.invocations).filter((x) => x.name !== d.invSwap?.to || d.invocations.includes(x.name));
 }
+
+const bareInvocation = (name: string) => name.replace(PREFIX, '').replace(/ \([^)]*\)$/, '').trim();
+
+/** Gaining a warlock level lets you replace one known invocation. Returns the known ones and what can come instead, or null. */
+export function invocationSwapOptions(c: Character, d: LevelDraft): { from: { id: string; name: string }[]; to: Invocation[] } | null {
+  const cls = chosenClass(c, d);
+  if (!cls || keyOf(cls) !== 'warlock') return null;
+  const from = c.features.filter((f) => f.name.startsWith(PREFIX)).map((f) => ({ id: f.id, name: f.name.slice(PREFIX.length) }));
+  if (!from.length) return null;
+  const old = from.find((f) => f.id === d.invSwap?.from);
+  const x = invocationContext(c, { ...d, invSwap: d.invSwap?.from ? { from: d.invSwap.from, to: '' } : null });
+  return { from, to: invocationOptions(x, knownInvocations(c), []).filter((i) => !d.invocations.includes(i.name) && (!old || i.name !== bareInvocation(old.name))) };
+}
+
+/** Is Lessons of the First Ones among this level's invocations (new or swapped in)? */
+export const lessonsPicked = (d: LevelDraft): boolean => d.invocations.includes(LESSONS) || (!!d.invSwap?.from && d.invSwap.to === LESSONS);
+/** The sheet the Lessons feat is picked for: without the feat of a Lessons that is being swapped away. */
+export function lessonsSheet(c: Character, d: LevelDraft): Character {
+  const old = c.features.find((f) => f.id === d.invSwap?.from);
+  return old ? removeOriginFeat(c, old) : c;
+}
+/** Skills and spells the other picks of this level take. */
+export const lessonsTaken = (c: Character, d: LevelDraft): Taken => ({
+  skills: [...d.skills, ...levelChoices(c, d).filter((ch) => ch.kind === 'skill').flatMap((ch) => (ch.options ?? []).filter((o) => d.choices[ch.id]?.includes(o.name)).map((o) => o.skill ?? ''))],
+  spells: [...Object.values(d.spells).flat(), ...(d.spellSwap?.to ? [d.spellSwap.to] : []), ...subclassSpells(c, d)],
+});
+const lessonsSpells = (d: LevelDraft): string[] => (lessonsPicked(d) && d.lessons ? [...d.lessons.cantrips, ...d.lessons.spell] : []);
 
 /** 2024: how many more weapons get Weapon Mastery at this class level. */
 export function masteryGain(c: Character, d: LevelDraft): number {
@@ -335,7 +374,7 @@ export function multiclassProfs(c: Character, d: LevelDraft): string[] {
 const hasFeatureStep = (c: Character, d: LevelDraft) =>
   newClassFeatures(c, d).length > 0 || subclassChoices(c, d).length > 0 || newSubclassFeatures(c, d).length > 0
   || levelChoices(c, d).length > 0 || expertiseCount(c, d) > 0 || invocationCount(c, d) > 0 || masteryGain(c, d) > 0 || !!multiclassSkills(c, d) || multiclassProfs(c, d).length > 0
-  || !!metaSwapOptions(c, d) || newSpeciesSpells(c, d).length > 0;
+  || !!metaSwapOptions(c, d) || !!invocationSwapOptions(c, d) || newSpeciesSpells(c, d).length > 0;
 
 /** Species spells this character level brings (2024 lineages, 2014 tiefling). */
 export const newSpeciesSpells = (c: Character, d: LevelDraft): string[] => (d.classId ? speciesSpellsGained(c, totalLevel(c) + 1).map((s) => s.id) : []);
@@ -453,6 +492,33 @@ export function levelSpellGroups(c: Character, d: LevelDraft): LevelSpellGroup[]
   return groups;
 }
 
+/**
+ * Classes that know their spells may replace one when they gain a level: 2014 classes with a "spells known" number, and
+ * the 2024 bard, sorcerer and warlock. Returns the spells that can go and those that can come, or null.
+ */
+export function spellSwapOptions(c: Character, d: LevelDraft): { cls: string; max: number; from: { id: string; name: string; level: number }[]; to: string[] } | null {
+  const base = chosenClass(c, d);
+  const level = newClassLevel(c, d);
+  if (!base || level < 2) return null;
+  const sub = chosenSubclass(c, d);
+  const cls = withSubclassMagic(base, sub);
+  const max = maxSpellLevel(cls, level);
+  if (!cls.spellcasting || cls.spellcasting.spellbook > 0 || !max) return null;
+  if (c.edition === '2014' ? (levelRow(cls, level)?.prepared ?? null) === null : !['bard', 'sorcerer', 'warlock'].includes(keyOf(cls))) return null;
+  // Sheets from before spells kept their source: a spell without one is the first class's, unless it has its own ability.
+  const first = classOfEntry(c, c.classes[0])?.id === base.id;
+  const from = c.spells.filter((s) => s.level > 0 && (s.source ? s.source === cls.name : first && (!s.ability || s.ability === cls.spellcasting!.ability)))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => ({ id: s.id, name: s.name, level: s.level }));
+  if (!from.length) return null;
+  // 2024 Magical Secrets also covers replaced spells.
+  const lists = c.edition === '2024' && keyOf(cls) === 'bard' && level >= 10 ? ['bard', 'cleric', 'druid', 'wizard'] : [spellListOf(cls)];
+  const extra = new Set(sub?.expandedList ? sub.spells.map((s) => s.id) : []);
+  const taken = new Set([...c.spells.map((s) => s.srdId), ...Object.values(d.spells).flat(), ...subclassSpells(c, d), ...lessonsSpells(d)]);
+  const to = srdOf(c).spells.filter((s) => s.level > 0 && s.level <= max && !taken.has(s.id) && (extra.has(s.id) || s.classes.some((x) => lists.includes(x))))
+    .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name)).map((s) => s.id);
+  return to.length ? { cls: cls.name, max, from, to } : null;
+}
+
 /** Spells a subclass always has (2014 domain and oath spells) that this level adds. */
 export function subclassSpells(c: Character, d: LevelDraft): string[] {
   const sub = chosenSubclass(c, d);
@@ -508,7 +574,7 @@ function addSubclassSpells(c: Character): Character {
 }
 
 export function spellGroupOptions(c: Character, d: LevelDraft, g: LevelSpellGroup): string[] {
-  const taken = new Set([...levelSpellGroups(c, d).filter((x) => x.key !== g.key).flatMap((x) => d.spells[x.key] ?? []), ...subclassSpells(c, d)]);
+  const taken = new Set([...levelSpellGroups(c, d).filter((x) => x.key !== g.key).flatMap((x) => d.spells[x.key] ?? []), ...subclassSpells(c, d), ...lessonsSpells(d), ...(d.spellSwap?.to ? [d.spellSwap.to] : [])]);
   return g.options.filter((o) => !taken.has(o));
 }
 
@@ -518,7 +584,7 @@ export function levelSteps(c: Character, d: LevelDraft): LevelStep[] {
   const out: LevelStep[] = ['class', 'hp'];
   if (d.classId && hasFeatureStep(c, d)) out.push('features');
   if (d.classId && asiDue(c, d)) out.push('asi');
-  if (d.classId && levelSpellGroups(c, d).length) out.push('spells');
+  if (d.classId && (levelSpellGroups(c, d).length || spellSwapOptions(c, d))) out.push('spells');
   out.push('review');
   return out;
 }
@@ -547,13 +613,21 @@ export function levelStepIssues(c: Character, d: LevelDraft, step: LevelStep): s
     if (inv > 0) {
       const need = Math.min(inv, levelInvocationOptions(c, d).length);
       if (d.invocations.length < need) out.push(`Eldritch Invocations: pick ${need}.`);
+    }
+    if (d.invSwap?.from && !d.invSwap.to) out.push(`Invocation swap: pick what replaces ${invocationSwapOptions(c, d)?.from.find((f) => f.id === d.invSwap!.from)?.name}.`);
+    if (inv > 0 || d.invSwap?.from) {
       const x = invocationContext(c, d);
-      for (const name of d.invocations) {
+      // A swap can't take away what a kept invocation needs.
+      const kept = d.invSwap?.from ? c.features.filter((f) => f.name.startsWith(PREFIX) && f.id !== d.invSwap!.from).map((f) => bareInvocation(f.name)) : [];
+      const known = knownInvocations(c).map(bareInvocation);
+      for (const name of new Set([...d.invocations, ...(d.invSwap?.to ? [d.invSwap.to] : []), ...kept])) {
         const it = findInvocation(c.edition, name);
         const miss = it && invocationNeeds(it, { ...x, have: x.have.filter((h) => h !== name) });
-        if (miss) out.push(`${name} needs ${miss}.`);
+        // A kept one that never met its prerequisite isn't this swap's doing.
+        if (miss && (!kept.includes(name) || known.includes(miss))) out.push(`${name} needs ${miss}.`);
       }
     }
+    if (lessonsPicked(d)) out.push(...featPickIssues(lessonsSheet(c, d), d.lessons, lessonsTaken(c, d)));
     const mg = Math.min(masteryGain(c, d), masteryOptions(c, d).length);
     if ((d.masteries ?? []).length < mg) out.push(`Weapon Mastery: pick ${mg}.`);
     if (d.metaSwap?.from && !d.metaSwap.to) out.push(`Metamagic swap: pick what replaces ${d.metaSwap.from}.`);
@@ -574,6 +648,7 @@ export function levelStepIssues(c: Character, d: LevelDraft, step: LevelStep): s
       const need = Math.min(g.count, spellGroupOptions(c, d, g).length + (d.spells[g.key]?.length ?? 0));
       if ((d.spells[g.key] ?? []).length < need) out.push(`${g.label}: pick ${need}.`);
     }
+    if (d.spellSwap?.from && !d.spellSwap.to) out.push(`Spell swap: pick what replaces ${c.spells.find((s) => s.id === d.spellSwap!.from)?.name}.`);
   }
   if (step === 'review') {
     for (const s of levelSteps(c, d).filter((x) => x !== 'review')) if (levelStepIssues(c, d, s).length) out.push(`Finish ${LEVEL_STEP_NAME[s]}.`);
@@ -589,14 +664,30 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
   for (const ch of levelChoices(c, d)) choices[ch.id] = (d.choices[ch.id] ?? []).slice(0, ch.count);
   const ms = multiclassSkills(c, d);
   const subOk = subclassChoices(c, d).some((s) => s.id === d.subclassId);
+  const invocations = d.invocations.filter((n) => !!findInvocation(c.edition, n)).slice(0, Math.max(0, invocationCount(c, d)));
+  const sheet: LevelDraft = { ...d, subclassId: subOk ? d.subclassId : null, choices, spells, invocations };
+  const invSwap = (() => {
+    const sw = invocationSwapOptions(c, sheet);
+    if (!sw || !d.invSwap?.from || !sw.from.some((f) => f.id === d.invSwap!.from)) return null;
+    return { from: d.invSwap.from, to: sw.to.some((i) => i.name === d.invSwap!.to) ? d.invSwap.to : '' };
+  })();
+  const spellSwap = (() => {
+    const sw = spellSwapOptions(c, { ...sheet, invSwap });
+    if (!sw || !d.spellSwap?.from || !sw.from.some((s) => s.id === d.spellSwap!.from)) return null;
+    return { from: d.spellSwap.from, to: sw.to.includes(d.spellSwap.to) ? d.spellSwap.to : '' };
+  })();
+  const withSwaps = { ...sheet, invSwap, spellSwap };
   return {
     ...d,
+    invSwap,
+    spellSwap,
+    lessons: lessonsPicked(withSwaps) && d.lessons ? cleanFeatPick(lessonsSheet(c, withSwaps), d.lessons, lessonsTaken(c, withSwaps)) : null,
     subclassId: subOk ? d.subclassId : null,
     choices,
     spells,
     skills: ms ? d.skills.filter((s) => ms.from.includes(s)).slice(0, ms.choose) : [],
     expertise: d.expertise.filter((s) => expertiseOptions(c, { ...d, skills: ms ? d.skills : [] }).includes(s)).slice(0, expertiseCount(c, d)),
-    invocations: d.invocations.filter((n) => !!findInvocation(c.edition, n)).slice(0, Math.max(0, invocationCount(c, d))),
+    invocations,
     masteries: (d.masteries ?? []).filter((id) => masteryOptions(c, d).some((w) => w.id === id)).slice(0, masteryGain(c, d)),
     metaSwap: (() => {
       const sw = metaSwapOptions(c, { ...d, choices });
@@ -636,7 +727,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   const cls = withSubclassMagic(chosenClass(c, d)!, chosenSubclass(c, d));
   const level = newClassLevel(c, d);
   const before = structuredClone({ ...c, levelUndo: null });
-  const n: Character = structuredClone(c);
+  let n: Character = structuredClone(c);
   const gain = hpGain(c, d);
   const sub = chosenSubclass(c, d);
   const picking = subclassChoices(c, d).length > 0;
@@ -702,6 +793,15 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     const count = n.features.filter((f) => f.name === `Eldritch Invocation: ${t}` || f.name.startsWith(`Eldritch Invocation: ${t} (`)).length;
     features.push({ id: newId(), name: `Eldritch Invocation: ${t}${count ? ` (${count + 1})` : ''}`, source: cls.name, description: inv ? (inv.prereq ? `Prerequisite: ${inv.prereq}.\n` : '') + inv.desc : '', usesMax: 0, usesUsed: 0, recharge: 'long' });
   }
+  let lessonsId = d.invocations.includes(LESSONS) ? features[features.length - d.invocations.length + d.invocations.indexOf(LESSONS)].id : null;
+  const oldInv = d.invSwap?.to ? c.features.find((f) => f.id === d.invSwap!.from) : undefined;
+  const newInv = d.invSwap && findInvocation(c.edition, d.invSwap.to);
+  if (oldInv && newInv) {
+    // The new invocation takes the old one's place on the sheet.
+    const others = features.filter((f) => f.id !== oldInv.id && bareInvocation(f.name) === newInv.name && f.name.startsWith(PREFIX)).length;
+    Object.assign(features.find((f) => f.id === oldInv.id)!, { name: `${PREFIX}${newInv.name}${others ? ` (${others + 1})` : ''}`, description: invocationText(newInv), usesMax: 0, usesUsed: 0 });
+    if (newInv.name === LESSONS) lessonsId = oldInv.id;
+  }
   // 2024 Weapon Mastery: new weapons.
   const newMasteries = (d.masteries ?? []).map((id) => srd.weapons.find((w) => w.id === id)).filter((w): w is SrdWeapon => !!w);
   if (newMasteries.length) n.masteries = [n.masteries, ...newMasteries.map((w) => `${w.name} (${w.mastery})`)].filter(Boolean).join(', ');
@@ -725,8 +825,10 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
   const groupSource: Record<string, string> = { arcanum: 'Mystic Arcanum' };
   for (const g of spellGroups) for (const id of d.spells[g.key] ?? []) addSpell(id, g.prepared, groupSource[g.key] ?? cls.name);
   for (const id of grantedSpells) addSpell(id, true, sub?.name ?? cls.name);
+  if (d.spellSwap?.from && d.spellSwap.to) { n.spells = n.spells.filter((s) => s.id !== d.spellSwap!.from); addSpell(d.spellSwap.to, true, cls.name); }
+  if (oldInv && newInv && bareInvocation(oldInv.name) === 'Pact of the Chain') n.spells = n.spells.filter((s) => s.source !== 'Pact of the Chain');
   // Pact of the Chain (2014 pact boon, 2024 invocation) teaches Find Familiar.
-  if (d.invocations.includes('Pact of the Chain') || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain');
+  if (d.invocations.includes('Pact of the Chain') || newInv?.name === 'Pact of the Chain' || d.choices['pact-boon']?.includes('Pact of the Chain')) addSpell('find-familiar', true, 'Pact of the Chain');
   if (newMasteries.length) for (const it of n.items) if (it.weapon) n.attacks = syncItemAttack(n, it.id).attacks;
   if (cls.spellcasting && !n.spellcasting.ability && (maxSpellLevel(cls, level) > 0 || cls.spellcasting.cantrips > 0)) n.spellcasting.ability = cls.spellcasting.ability;
   const anyCaster = n.classes.some((k) => { const x = casterClass(n, k); return !!x?.spellcasting; });
@@ -736,8 +838,12 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     if (pact) n.spellcasting.pact = { ...pact, used: Math.min(n.spellcasting.pact.used, pact.max) };
   }
 
+  if (oldInv && newInv) n = removeOriginFeat(n, oldInv);
+  if (lessonsId && d.lessons) { n = addOriginFeat(n, lessonsId, d.lessons); n.otherProfs = otherProfsText(n.profSources ?? {}); }
+  if (!n.spells.some((s) => s.name === n.spellcasting.concentration) && c.spells.some((s) => s.name === n.spellcasting.concentration)) n.spellcasting.concentration = '';
+
   n.levelUndo = { label: `${cls.name} ${level}`, before };
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(n)));
+  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(syncAlert(n))));
 }
 
 /** Skills, languages and proficiencies an option gives, with where they come from. */
@@ -782,6 +888,13 @@ export function missedChoices(c: Character): MissedChoice[] {
     if (count > 0) out.push({ ...m, count });
   }
   return out;
+}
+
+/** Add the Origin feat of a Lessons of the First Ones that was picked before Level up asked for it. */
+export function pickMissedLessons(c: Character, invocationId: string, p: FeatPick): Character {
+  const n = addOriginFeat(c, invocationId, p);
+  const hp = (pickedFeat(c, p)?.fx?.hpPerLevel ?? 0) * totalLevel(c);
+  return addFeatureSpells(setFeatureLimits({ ...n, otherProfs: otherProfsText(n.profSources ?? {}), hp: { ...n.hp, max: n.hp.max + hp, current: n.hp.current + hp } }));
 }
 
 /** 2024 ranger: Deft Explorer's Expertise, if Level up never asked for it. */
@@ -868,7 +981,7 @@ export function repairLevels(c: Character): Character {
       out = { ...out, spellcasting: { ...out.spellcasting, ability: out.spellcasting.ability || cls.spellcasting!.ability, slots: computeSlots(c).slots.map((max) => ({ max, used: 0 })) } };
     }
   }
-  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(mergeGrown(out))))));
+  return addFeatureSpells(addSpeciesSpells(setFeatureLimits(addSubclassSpells(refreshRules(mergeGrown(syncAlert(out)))))));
 }
 
 /** "Bardic Inspiration (d6)" and "(d8)" are one feature: keep the first with the newest name and text. */
@@ -966,10 +1079,15 @@ export function levelChanges(c: Character, n: Character): Change[] {
   if (newFeatures.length) out.push({ label: 'New features', to: newFeatures.map((f) => f.name).join(', ') });
   for (const f of changed) {
     const old = c.features.find((x) => x.id === f.id)!;
+    if (f.name !== old.name && f.name.startsWith(PREFIX)) { out.push({ label: 'Swapped invocation', from: old.name.slice(PREFIX.length), to: f.name.slice(PREFIX.length) }); continue; }
     out.push({ label: baseName(f.name), from: old.usesMax ? `${old.usesMax} uses` : old.name, to: f.usesMax ? `${f.usesMax} uses` : f.name });
   }
   if (n.masteries !== c.masteries) out.push({ label: 'Weapon Mastery', to: n.masteries.slice(c.masteries.length).replace(/^,\s*/, '').split(', ').map((m) => `+ ${m}`).join(', ') });
+  const lost = c.features.filter((f) => !n.features.some((x) => x.id === f.id));
+  if (lost.length) out.push({ label: 'Removed features', to: lost.map((f) => f.name).join(', ') });
   const spells = n.spells.filter((s) => !c.spells.some((x) => x.id === s.id));
+  const gone = c.spells.filter((s) => !n.spells.some((x) => x.id === s.id));
+  if (gone.length) out.push({ label: 'Forgotten spells', to: gone.map((s) => `− ${s.name}`).join(', ') });
   const cantrips = spells.filter((s) => s.level === 0);
   const leveled = spells.filter((s) => s.level > 0);
   if (cantrips.length) out.push({ label: 'Cantrips', to: cantrips.map((s) => `+ ${s.name}`).join(', ') });

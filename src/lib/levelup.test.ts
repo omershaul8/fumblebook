@@ -4,9 +4,11 @@ import {
   applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, repairLevels, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
   levelSteps, newLevelDraft, subclassChoices, undoLevelUp, levelInvocationOptions, masteryGain, masteryOptions, type LevelDraft,
   landOptions, levelChoices, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, setLand, spellGroupOptions, subclassSpells, choiceOptions, expertiseCount, epicBoonDue, asiDue, invocationCount, newSpeciesSpells,
+  invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, pickMissedLessons, spellSwapOptions,
 } from './levelup';
 import { longRest, shortRest } from './rules';
 import { castSlots, castSpell } from './metamagic';
+import { cleanFeatPick, featPickIssues, missedLessons, newFeatPick, originFeatOptions } from './originFeat';
 import { findSpells } from './spells';
 import { SRD } from './srd';
 import type { Character, Edition } from './types';
@@ -252,6 +254,7 @@ function climb(edition: Edition, classId: string, to: number): Character {
     for (const ch of levelChoices(c, d)) d.choices[ch.id] = choiceOptions(c, ch).slice(0, ch.count);
     d.expertise = expertiseOptions(c, d).slice(0, expertiseCount(c, d));
     for (let k = 0; k < invocationCount(c, d); k++) d.invocations.push(levelInvocationOptions(c, d).find((x) => !d.invocations.includes(x.name))!.name);
+    if (lessonsPicked(d)) d.lessons = newFeatPick(originFeatOptions(lessonsSheet(c, d), lessonsTaken(c, d)).find((id) => id === 'alert' || id === 'savage-attacker') ?? null);
     d.masteries = masteryOptions(c, d).slice(0, masteryGain(c, d)).map((w) => w.id);
     if (asiDue(c, d)) {
       const boon = epicBoonDue(c, d) ? featOptions(c, d).find((f) => f.ok && f.feat.type === 'epic-boon')!.feat : null;
@@ -429,5 +432,100 @@ describe('later species spells and 2014 subclass lists (v1.103)', () => {
     expect(g.options).not.toContain('wall-of-fire');
     expect(subclassSpells(c, draft(c))).toEqual([]);
     expect(findSpells(SRD['2014'], c, { q: 'fireball', level: null, mineOnly: true })).toHaveLength(1);
+  });
+});
+
+describe('swaps on level up and Lessons of the First Ones', () => {
+  const feature = (name: string, source = 'Warlock') => ({ id: name, name, source, description: '', usesMax: 0, usesUsed: 0, recharge: 'long' as const });
+  const inv = (name: string) => feature(`Eldritch Invocation: ${name}`);
+  const spell = (id: string, name: string, level: number, source?: string) => ({ id: `s-${id}`, srdId: id, name, level, concentration: false, ritual: false, prepared: true, ...(source ? { source } : {}) });
+
+  it('a 2014 sorcerer replaces a known spell, but not a cantrip or a species spell', () => {
+    const c = hero('2014', 'sorcerer', 4, { spells: [spell('fire-bolt', 'Fire Bolt', 0, 'Sorcerer'), spell('sleep', 'Sleep', 1, 'Sorcerer'), spell('hellish-rebuke', 'Hellish Rebuke', 1, 'Tiefling')] });
+    c.spellcasting.concentration = 'Sleep';
+    const sw = spellSwapOptions(c, draft(c))!;
+    expect(sw.from.map((s) => s.name)).toEqual(['Sleep']);
+    expect(sw.max).toBe(3);
+    expect(sw.to).toContain('fireball');
+    expect(sw.to).not.toContain('cure-wounds');
+    const half = draft(c, { spellSwap: { from: 's-sleep', to: '' } });
+    expect(levelStepIssues(c, half, 'spells')).toContain('Spell swap: pick what replaces Sleep.');
+    const d = draft(c, { spells: { spells: ['haste'] }, spellSwap: { from: 's-sleep', to: 'fireball' } });
+    expect(levelStepIssues(c, d, 'spells')).toEqual([]);
+    const n = applyLevelUp(c, d);
+    expect(n.spells.map((s) => s.name).sort()).toEqual(['Fire Bolt', 'Fireball', 'Haste', 'Hellish Rebuke']);
+    expect(n.spells.find((s) => s.name === 'Fireball')).toMatchObject({ source: 'Sorcerer', ability: 'cha' });
+    expect(n.spellcasting.concentration).toBe('');
+    expect(levelChanges(c, n)).toContainEqual({ label: 'Forgotten spells', to: '− Sleep' });
+    // The same spell can't be learned twice.
+    expect(draft(c, { spells: { spells: ['fireball'] }, spellSwap: { from: 's-sleep', to: 'fireball' } }).spellSwap?.to).toBe('');
+    expect(undoLevelUp(n).spells.map((s) => s.name)).toContain('Sleep');
+  });
+  it('offers the swap at levels with no new spell, and not to classes that prepare', () => {
+    const bard = hero('2014', 'bard', 11, { spells: [spell('sleep', 'Sleep', 1, 'Bard')] });
+    expect(levelSteps(bard, draft(bard))).toContain('spells');
+    for (const [ed, cls] of [['2014', 'cleric'], ['2014', 'wizard'], ['2024', 'cleric'], ['2024', 'wizard']] as const) {
+      const c = hero(ed, cls, 4, { spells: [spell('sleep', 'Sleep', 1)] });
+      expect(spellSwapOptions(c, draft(c))).toBeNull();
+    }
+    const w = hero('2024', 'warlock', 4, { spells: [spell('hex', 'Hex', 1, 'Warlock')] });
+    expect(spellSwapOptions(w, draft(w))?.from).toHaveLength(1);
+  });
+  it('swaps an invocation in place, checking prerequisites both ways', () => {
+    const c = hero('2014', 'warlock', 5, { features: [inv("Devil's Sight"), inv('Armor of Shadows')] });
+    const sw = invocationSwapOptions(c, draft(c))!;
+    expect(sw.from.map((f) => f.name)).toEqual(["Devil's Sight", 'Armor of Shadows']);
+    const names = sw.to.map((x) => x.name);
+    expect(names).toContain('Mire the Mind');
+    expect(names).not.toContain('Agonizing Blast'); // no Eldritch Blast
+    expect(names).not.toContain('Armor of Shadows');
+    const d = draft(c, { invSwap: { from: inv("Devil's Sight").id, to: 'Mire the Mind' } });
+    const n = applyLevelUp(c, d);
+    expect(n.features.filter((f) => f.name.startsWith('Eldritch Invocation')).map((f) => f.name)).toEqual(['Eldritch Invocation: Mire the Mind', 'Eldritch Invocation: Armor of Shadows']);
+    expect(n.features[0].description.length).toBeGreaterThan(20);
+    // 2024: Thirsting Blade needs Pact of the Blade, so that one can't go.
+    const b = hero('2024', 'warlock', 5, { features: [inv('Pact of the Blade'), inv('Thirsting Blade')] });
+    const bad = draft(b, { invSwap: { from: inv('Pact of the Blade').id, to: "Devil's Sight" } });
+    expect(levelStepIssues(b, bad, 'features')).toContain('Thirsting Blade needs Pact of the Blade.');
+  });
+  it('Lessons asks for a feat; Magic Initiate brings its spells and leaves with the invocation', () => {
+    const c = hero('2024', 'warlock', 1);
+    const picks = { invocations: [ "Devil's Sight", 'Lessons of the First Ones' ] };
+    expect(levelStepIssues(c, draft(c, picks), 'features')).toContain('Lessons of the First Ones: pick an Origin feat.');
+    const mi = { ...newFeatPick('magic-initiate'), list: 'Cleric', ability: 'wis' as const, cantrips: ['guidance', 'light'], spell: ['bless'] };
+    expect(levelStepIssues(c, draft(c, { ...picks, lessons: { ...mi, spell: [] } }), 'features')).toEqual(['Magic Initiate: pick a level 1 spell.']);
+    const d = draft(c, { ...picks, lessons: mi });
+    expect(levelStepIssues(c, d, 'features')).toEqual([]);
+    const n = applyLevelUp(c, d);
+    expect(n.features.map((f) => f.name)).toEqual(expect.arrayContaining(['Eldritch Invocation: Lessons of the First Ones (Magic Initiate)', 'Magic Initiate (Cleric)']));
+    expect(n.spells.find((s) => s.srdId === 'bless')).toMatchObject({ source: 'Magic Initiate (Cleric)', ability: 'wis', prepared: true });
+    expect(originFeatOptions(n)).not.toContain('magic-initiate');
+    const old = n.features.find((f) => f.name.includes('Lessons'))!;
+    const next = applyLevelUp(n, draft(n, { invSwap: { from: old.id, to: 'Eldritch Mind' } }));
+    expect(next.features.some((f) => f.name.startsWith('Magic Initiate'))).toBe(false);
+    expect(next.spells.some((s) => s.srdId === 'bless')).toBe(false);
+  });
+  it('Skilled gives and takes back its skills; Alert follows the proficiency bonus', () => {
+    let c = hero('2024', 'warlock', 3, { skills: { arcana: 1 }, features: [inv('Lessons of the First Ones')] });
+    expect(missedLessons(c)?.id).toBe(c.features[0].id);
+    const pick = cleanFeatPick(c, { ...newFeatPick('skilled'), skills: ['arcana', 'stealth', 'nature', 'insight'] });
+    expect(pick.skills).toEqual(['stealth', 'nature', 'insight']);
+    expect(featPickIssues(c, { ...pick, skills: [] })).toEqual(['Skilled: pick 3 skills.']);
+    c = pickMissedLessons(c, c.features[0].id, pick);
+    expect(c.skills.stealth).toBe(1);
+    expect(missedLessons(c)).toBeNull();
+    // Swap it for another Lessons-free invocation: only the feat's skills go.
+    const gone = applyLevelUp(c, draft(c, { invSwap: { from: c.features[0].id, to: "Devil's Sight" } }));
+    expect(gone.skills).toEqual({ arcana: 1 });
+    let a = hero('2024', 'warlock', 4, { features: [inv('Lessons of the First Ones')] });
+    a = pickMissedLessons(a, a.features[0].id, newFeatPick('alert'));
+    expect(a.initiativeBonus).toBe(2);
+    expect(applyLevelUp(a, draft(a)).initiativeBonus).toBe(3);
+    expect(repairLevels({ ...a, classes: [{ ...a.classes[0], level: 9 }] }).initiativeBonus).toBe(4);
+  });
+  it('2014 invocations come at levels 5 and 7, with none extra for a sheet that got them early', () => {
+    const at = (level: number, n: number) => { const c = hero('2014', 'warlock', level, { features: ["Devil's Sight", 'Armor of Shadows', 'Eldritch Sight'].slice(0, n).map(inv) }); return invocationCount(c, draft(c)); };
+    expect([at(3, 2), at(4, 2), at(5, 3), at(6, 3)]).toEqual([0, 1, 0, 1]);
+    expect(at(4, 3)).toBe(0);
   });
 });

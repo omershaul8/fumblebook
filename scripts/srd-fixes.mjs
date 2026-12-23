@@ -69,6 +69,10 @@ const LANDS_2014 = ['Arctic', 'Coast', 'Desert', 'Forest', 'Grassland', 'Mountai
 function fix2014(data, sub) {
   const name = (key) => byId(data.spells, key).name;
   const land = sub('druid', 'land');
+  // The source gives the warlock's third and fourth invocation at levels 4 and 6; the book gives them at 5 and 7.
+  const lock = byId(data.classes, 'warlock').levels;
+  lock[3].invocations = lock[2].invocations;
+  lock[5].invocations = lock[4].invocations;
   if (land.spells.length !== LANDS_2014.length * 8) throw new Error('srd-fixes: 2014 land spells changed');
   land.spells = land.spells.map((s, i) => ({ ...s, land: LANDS_2014[Math.floor(i / 8)] }));
   if (!land.features.some((f) => f.name === 'Circle Spells')) land.features.push({ name: 'Circle Spells', level: 3,

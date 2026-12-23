@@ -327,14 +327,21 @@ artifact build, Pages workflow, version = commit count).
   Test book: `src/data/template-book.json` (made up, "Tidewrack Coast"); don't add text from published books to the repo.
 - v1.105: fix (Omer): turning to the Notes page no longer slides the whole leaf sideways (Notes scrolled itself into view
   on opening, mid-turn); in Midnight, opening Notes no longer jumps past the header. Opening/closing a note still starts at its top.
+- v1.106: Level up gaps closed. Optional swaps when gaining a level: one known spell (2014 bard, ranger, sorcerer, warlock and
+  third casters; 2024 bard, sorcerer, warlock; `spellSwapOptions`) and one warlock invocation (both editions,
+  `invocationSwapOptions`; a kept invocation's prerequisite can't go; the new one takes the old one's place). Lessons of
+  the First Ones asks for its Origin feat (`src/lib/originFeat.ts`, `ui/levelup/OriginFeatPick.tsx`): Magic Initiate's list,
+  ability and spells, Skilled's skills; the feat is its own feature with source "Lessons of the First Ones" and leaves again
+  when the invocation is swapped; older sheets get asked under Features › Choices to make. Fixes: 2014 warlock invocations
+  come at levels 5 and 7 (were 4 and 6; all other 2014 class tables checked against SRD 5.1), and Alert's initiative
+  bonus follows the proficiency bonus (`syncAlert`, on load too).
 
 ## Backlog / ideas raised
 
 - Book import gaps: picks inside feats, feats raising more than one score, bonuses with a condition, and multiclass minimums
   other than 13 are not worked out (the check screen says so).
 - SRD magic items aren't in the app's own list yet (task row #54); a book file could hold them.
-- Level up gaps: 2014 known casters can't swap a spell in the wizard (nor swap an invocation); Lessons of the
-  First Ones doesn't ask for its origin feat.
+- Level up gaps: cantrips (2024) and Mystic Arcanum spells can't be swapped in the wizard; Skilled gives skills only, not tools.
 - Follower gaps: 2014 Find Steed and familiars keep their beast type (not changed to celestial/fey/fiend); no other summon
   spells in the SRD beyond these; custom creatures get one attack (more text in notes).
 - Metamagic gaps: Transmuted Spell's new damage type and Twinned/Heightened targets aren't tracked (just spent);
