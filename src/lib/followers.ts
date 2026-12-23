@@ -164,6 +164,22 @@ export function summonSpells(edition: Edition): SummonSpell[] {
 const spiritSpell = (edition: Edition, f: Follower): SummonSpell | undefined => (f.srdId && f.block ? SUMMONS[edition].find((s) => s.types && s.name === f.spell?.name) : undefined);
 export const spiritTypes = (edition: Edition, f: Follower): string[] => spiritSpell(edition, f)?.types ?? [];
 
+// A 2014 steed understands one language its rider speaks. It is kept as words in the stat block's languages.
+const STEED_LANGUAGE = /Understands (?:one language you speak \(your choice\)|(.+?) \(a language you speak\))/;
+const understands = (language: string) => (language ? `Understands ${language} (a language you speak)` : 'Understands one language you speak (your choice)');
+/** The language picked for a steed, '' when it's still open, null for followers without that pick. */
+export function steedLanguage(f: Follower): string | null {
+  const m = f.block?.languages.match(STEED_LANGUAGE);
+  return m ? m[1] ?? '' : null;
+}
+export const setSteedLanguage = (f: Follower, language: string): Follower => (f.block ? { ...f, block: { ...f.block, languages: f.block.languages.replace(STEED_LANGUAGE, () => understands(language)) } } : f);
+/** Languages the character speaks: from the creator's records, or the "Languages:" line of a blank sheet. */
+export function spokenLanguages(c: Character): string[] {
+  const known = Object.keys(c.profSources ?? {}).filter((k) => k.startsWith('language:')).map((k) => k.slice(9));
+  const line = c.otherProfs.match(/languages?:\s*(.+)/i)?.[1] ?? '';
+  return known.length ? known : line.split(',').map((x) => x.trim().replace(/\.$/, '')).filter(Boolean);
+}
+
 /** Make a summoned beast the chosen kind of spirit. A 2014 steed is also clever enough to understand you. */
 export function asSpirit(edition: Edition, f: Follower, type: string): Follower {
   const s = spiritSpell(edition, f);
@@ -171,7 +187,7 @@ export function asSpirit(edition: Edition, f: Follower, type: string): Follower 
   const block = { ...f.block, type: type.toLowerCase(), scores: [...f.block.scores] };
   if (s.id === 'find-steed' && block.scores[ORDER.indexOf('int')] <= 5) {
     block.scores[ORDER.indexOf('int')] = 6;
-    block.languages = [block.languages.replace(/^[—–-]+$/, ''), 'Understands one language you speak (your choice)'].filter(Boolean).join('; ');
+    block.languages = [block.languages.replace(/^[—–-]+$/, ''), understands('')].filter(Boolean).join('; ');
   }
   return { ...f, block };
 }

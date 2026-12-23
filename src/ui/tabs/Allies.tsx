@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   asSpirit, avatarFor, blockInit, blockMod, blockSave, blockSkill, damageFollower, emptyBlock, endedSummons, findMonsters,
-  fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, SPIRITS, spiritTypes, srdMonster, summon,
+  fromMonster, healFollower, KIND_NAMES, monsterTypes, newFollower, newHireling, setFollowerTemp, setSteedLanguage, SPIRITS, spiritTypes, spokenLanguages, steedLanguage, srdMonster, summon,
   summonSpells, type Monster, type SummonSpell,
 } from '../../lib/followers';
 import { pressKey, type PadKey } from '../../lib/hpPad';
@@ -62,7 +62,7 @@ export function AlliesTab({ c, edit }: TabProps) {
         {list.length === 0 && <EmptyAllies onAdd={() => setAdding(true)} />}
         <ul className="plain allies">
           {list.map((f) => openId === f.id
-            ? <li key={f.id}><FollowerCard f={f} edition={c.edition} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
+            ? <li key={f.id}><FollowerCard f={f} edition={c.edition} languages={spokenLanguages(c)} editF={editF(f.id)} onClose={() => setOpenId(null)} onHp={() => setHpFor(f.id)}
                 onRemove={() => { edit((d) => { d.followers = (d.followers ?? []).filter((x) => x.id !== f.id); }); setOpenId(null); }} /></li>
             : (
               <li key={f.id}>
@@ -87,7 +87,7 @@ export function AlliesTab({ c, edit }: TabProps) {
 
 // ---------- the full card ----------
 
-function FollowerCard({ f, edition, editF, onClose, onHp, onRemove }: { f: Follower; edition: Edition; editF: FEdit; onClose: () => void; onHp: () => void; onRemove: () => void }) {
+function FollowerCard({ f, edition, languages, editF, onClose, onHp, onRemove }: { f: Follower; edition: Edition; languages: string[]; editF: FEdit; onClose: () => void; onHp: () => void; onRemove: () => void }) {
   const { roll } = useDice();
   const [confirm, setConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -126,6 +126,13 @@ function FollowerCard({ f, edition, editF, onClose, onHp, onRemove }: { f: Follo
             <div className="row wrap chips" role="group" aria-label="Creature type">
               <span className="muted small">Creature type</span>
               {spiritTypes(edition, f).map((t) => { const on = b.type === t.toLowerCase(); return <button key={t} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} onClick={() => editF((x) => { Object.assign(x, asSpirit(edition, x, t)); })}>{t}</button>; })}
+            </div>
+          )}
+          {steedLanguage(f) !== null && (
+            <div className="row wrap chips" role="group" aria-label="Language it understands">
+              <span className="muted small">Understands</span>
+              {languages.map((l) => { const on = steedLanguage(f) === l; return <button key={l} type="button" className={on ? 'chip on' : 'chip'} aria-pressed={on} onClick={() => editF((x) => { Object.assign(x, setSteedLanguage(x, on ? '' : l)); })}>{l}</button>; })}
+              {!languages.length && <span className="small">one language you speak (add yours under Other proficiencies)</span>}
             </div>
           )}
           <p className="small"><span className="muted">Speed</span> {b.speed}</p>

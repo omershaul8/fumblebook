@@ -171,6 +171,8 @@ Any other book gets its own id in the same way.
 - `{ "count": 1, "write": "Favored enemy" }` lets the player type the answer.
 - Add `"label": "…"` to change the heading over the choice.
 
+An option can ask for picks of its own in `gives`, such as a skill or a cantrip, and a feat or an entry of `options` can have its own `choose` too. The app asks for them as soon as the option is picked. Spells picked inside an option are level 1 unless you add `"level"`.
+
 An option that needs a pick from the shop list has `pick` in the same style: `{ "label": "any martial weapon", "choose": 1, "from": "martial weapons" }`. `from` is a list of item ids or the name of an item `group`.
 
 **Effects.** Text alone changes nothing on the sheet. To make the app apply something, add `gives` to a feature, trait, feat, species, lineage, subclass or class option:
@@ -583,7 +585,7 @@ These work by themselves once a book is switched on:
 
 These are shown but not worked out, so set them by hand:
 
-- Picks inside an option of a `choose` (a fighting style that lets you pick a skill, for example).
+- The ability score increase of a feat picked inside another feat.
 - Requirements in `text`, `species` or `spellcasting`: the app shows them and trusts you.
 - What a feature's text says but `gives` doesn't.
 

@@ -36,6 +36,8 @@ export function ChipPick(props: {
   detail?: (o: string) => React.ReactNode;
   /** The Library book an option comes from; options then stand under their book's name. */
   book?: (o: string) => string | undefined;
+  /** A heading per option instead, such as Skills and Tools; the options come in that order. */
+  heading?: (o: string) => string;
 }) {
   const { count, options, selected, onChange } = props;
   const valid = selected.filter((s) => options.includes(s));
@@ -45,6 +47,7 @@ export function ChipPick(props: {
     else if (count === 1) onChange([o]);
     else if (valid.length < count) onChange([...valid, o]);
   };
+  const headed = (h: (o: string) => string) => [...new Set(options.map(h))].map((name) => ({ book: name, name, items: options.filter((o) => h(o) === name) }));
   return (
     <div className="pick">
       <div className="pick-head">
@@ -52,7 +55,7 @@ export function ChipPick(props: {
         <span className={valid.length === Math.min(count, options.length) ? 'count done' : 'count'}>{valid.length} / {Math.min(count, options.length)}</span>
       </div>
       {props.hint && <p className="hint">{props.hint}</p>}
-      {byBook(options, (o) => props.book?.(o)).map((g, _i, all) => (
+      {(props.heading ? headed(props.heading) : byBook(options, (o) => props.book?.(o))).map((g, _i, all) => (
       <div key={g.book} className="chips-wrap">
         {all.length > 1 && <h4 className="chips-book">{g.name}</h4>}
         {g.items.map((o) => {

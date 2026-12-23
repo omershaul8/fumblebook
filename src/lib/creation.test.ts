@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  abilityBonuses, buildCharacter, lineageCasting, chosenEquipment, cleanDraft, equipmentGroups, finalScores, groupOptions, isWeaponProficient,
+  abilityBonuses, askers, askTaken, buildCharacter, draftSheet, lineageCasting, chosenEquipment, cleanDraft, equipmentGroups, finalScores, groupOptions, isWeaponProficient,
   masteryWeapons, newDraft, spellGroupOptions, pointBuySpent, proficiencyGroups, setMethod, spellGroups, srdFor, stepIssues, steps, weaponKey,
   type Draft,
 } from './creation';
+import { askedOptions, noAnswers } from './featPicks';
 import { SRD } from './srd';
 import type { Edition } from './types';
 
@@ -22,6 +23,10 @@ function autofill(d: Draft): Draft {
   for (const { key, group } of equipmentGroups(x)) {
     const option = 0;
     x = { ...x, equipment: { ...x.equipment, [key]: { option, picks: group.options[option].picks.map((p) => p.from.slice(0, p.count)) } } };
+  }
+  for (const { key, ask } of askers(x)) for (const ch of ask.picks?.choices ?? []) {
+    const a = x.asked?.[key] ?? noAnswers();
+    x = { ...x, asked: { ...x.asked, [key]: { ...a, choices: { ...a.choices, [ch.id]: askedOptions(draftSheet(x), ask, a, ch, askTaken(x, key)).slice(0, ch.count) } } } };
   }
   // Twice: the prepared-from-spellbook group offers what the spellbook group picked.
   for (let pass = 0; pass < 2; pass++) for (const g of spellGroups(x)) {
@@ -266,4 +271,31 @@ describe('2024 gaps: invocations, masteries, lineage ability', () => {
     expect(cantrip.source).toBe('Elf');
     expect(c.spellcasting.ability).toBe('wis');
   });
+});
+
+describe('Skilled', () => {
+  it('takes any mix of three skills and tools, without what the character already has', () => {
+    let d = autofill(draft('2024', { classId: 'rogue', speciesId: 'human', backgroundId: 'criminal', bgPlus2: 'dex', bgPlus1: 'con', speciesFeat: 'skilled',
+      base: { str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 } }));
+    const { key, ask } = askers(d).find((x) => x.key === 'species')!;
+    const ch = ask.picks!.choices[0];
+    const options = askedOptions(draftSheet(d), ask, noAnswers(), ch, askTaken(d, key));
+    expect(options).toEqual(expect.arrayContaining(["Smith's Tools", 'Drum', 'Disguise Kit', 'Playing Cards']));
+    expect(options).not.toContain("Thieves' Tools");
+    expect(options).not.toContain('Stealth');
+    const skill = options[0];
+    d = cleanDraft({ ...d, asked: { species: { ...noAnswers(), choices: { skilled: [skill, 'Stealth', 'Drum', "Smith's Tools"] } } } });
+    expect(d.asked!.species.choices.skilled).toEqual([skill, 'Drum', "Smith's Tools"]);
+    expect(stepIssues(d, 'proficiencies')).toEqual([]);
+    const c = buildCharacter(d);
+    expect(c.profSources!["tool:Smith's Tools"]).toEqual(['Skilled (origin feat)']);
+    expect(c.skills[ch.options!.find((o) => o.name === skill)!.skill!]).toBeGreaterThan(0);
+    expect(c.otherProfs).toContain('Drum');
+  });
+});
+
+it('the 2024 Soldier picks a gaming set', () => {
+  const d = autofill(draft('2024', { classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier' }));
+  expect(proficiencyGroups(d).find((g) => g.key === 'bg-tools')!.options).toEqual(['Dice', 'Dragonchess', 'Playing Cards', 'Three-Dragon Ante']);
+  expect(buildCharacter(d).profSources!['tool:Dice']).toEqual(['Soldier (background)']);
 });

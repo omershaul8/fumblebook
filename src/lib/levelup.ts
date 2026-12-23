@@ -9,8 +9,8 @@ import { otherProfsText } from './creation';
 import { findInvocation, invocationNeeds, invocationOptions, knownInvocations, pactBoon, PREFIX, invocationText, type Invocation, type InvocationContext } from './invocations';
 import { parseCost, srdItem, syncItemAttack } from './items';
 import { costText, knownMetamagic, metamagicGain, metamagicList } from './metamagic';
-import { addOriginFeat, cleanFeatPick, featPickIssues, LESSONS, pickedFeat, removeOriginFeat, syncAlert, type FeatPick } from './originFeat';
-import { applyAnswers, askedSkills, askedSpells, askIssues, castAbility, choiceOptions, cleanAnswers, grantChoice, noAnswers, pickedOptionFx, raiseIssues, raiseScores, type FeatAnswers, type Taken } from './featPicks';
+import { addOriginFeat, cleanFeatPick, featPickIssues, lessonAsk, LESSONS, pickedFeat, removeOriginFeat, syncAlert, type FeatPick } from './originFeat';
+import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, choiceOptions, cleanAnswers, grantChoice, noAnswers, optionAsk, pickedOptionFx, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { ABILITIES, modifier, SKILLS, totalLevel, weaponKey } from './rules';
 import { addSpeciesSpells, speciesSpellsGained } from './speciesSpells';
 import { srdSpell } from './spells';
@@ -28,6 +28,8 @@ export interface LevelDraft {
   subclassId: string | null;
   /** Class-feature choices (fighting style, metamagic…) by choice id → picked option names or text. */
   choices: Record<string, string[]>;
+  /** What the picked options (from books) ask for themselves, by `levelAskers` key. */
+  asked?: Record<string, FeatAnswers>;
   expertise: string[];
   invocations: string[];
   /** 2024 Sorcerer: swap one known Metamagic option for another on a sorcerer level. */
@@ -152,6 +154,7 @@ export const averageHp = (hitDie: number): number => Math.floor(hitDie / 2) + 1;
 /** Ability scores after this level's ASI or feat. */
 export function scoresAfter(c: Character, d: LevelDraft): Record<Ability, number> {
   const out = { ...c.abilities };
+  for (const { key, ask } of levelAskers(c, d)) Object.assign(out, raiseScores(out, ask, d.asked?.[key]));
   if (!asiDue(c, d)) return out;
   const { mode, abilities } = d.asi;
   const feat = pickedLevelFeat(c, d);
@@ -212,7 +215,7 @@ function newFx(c: Character, d: LevelDraft): (FeatureFx | undefined)[] {
   const options = levelChoices(c, d).flatMap((ch) => (ch.options ?? []).filter((o) => d.choices[ch.id]?.includes(o.name)));
   const feat = pickedLevelFeat(c, d);
   const lesson = lessonsPicked(d) ? pickedFeat(c, d.lessons) : undefined;
-  return [...newClassFeatures(c, d), ...newSubclassFeatures(c, d), ...options].map((f) => f.fx).concat(picking ? chosenSubclass(c, d)?.fx : undefined, feat?.fx, lesson?.fx, ...pickedOptionFx(feat, d.asi.answers), ...pickedOptionFx(lesson, d.lessons?.answers));
+  return [...newClassFeatures(c, d), ...newSubclassFeatures(c, d), ...options].map((f) => f.fx).concat(picking ? chosenSubclass(c, d)?.fx : undefined, feat?.fx, lesson?.fx, ...levelAskers(c, d).flatMap(({ key, ask }) => pickedOptionFx(ask, d.asked?.[key])), ...pickedOptionFx(feat, d.asi.answers), ...pickedOptionFx(lesson, d.lessons?.answers));
 }
 
 /** Class features this level adds (placeholders for the subclass and ASI are already left out of the data). */
@@ -246,6 +249,14 @@ export function levelChoices(c: Character, d: LevelDraft): ClassChoice[] {
   if (sub && cls.subclass && cls.subclass.name === sub.name && picking) out.push(...cls.subclass.choices);
   if (sub) out.push(...sub.choices.filter((ch) => ch.kind !== 'expertise' && (picking ? ch.level <= level : ch.level === level)));
   return out;
+}
+
+/** Picked options that ask for something themselves (books only). */
+export function levelAskers(c: Character, d: LevelDraft): { key: string; ask: Asking; feature: string }[] {
+  const cls = chosenClass(c, d);
+  const ability = cls && withSubclassMagic(cls, chosenSubclass(c, d)).spellcasting?.ability;
+  return levelChoices(c, d).filter((ch) => ch.kind === 'option').flatMap((ch) => (ch.options ?? []).filter((o) => d.choices[ch.id]?.includes(o.name))
+    .flatMap((o) => { const ask = optionAsk(o, ability); return ask ? [{ key: `${ch.id}-${o.name}`, ask, feature: `${ch.label}: ${o.name}` }] : []; }));
 }
 
 export { choiceOptions };
@@ -334,19 +345,28 @@ const levelTaken = (c: Character, d: LevelDraft): Taken => ({
   skills: [...d.skills, ...levelChoices(c, d).filter((ch) => ch.kind === 'skill').flatMap((ch) => (ch.options ?? []).filter((o) => d.choices[ch.id]?.includes(o.name)).map((o) => o.skill ?? ''))],
   spells: [...Object.values(d.spells).flat(), ...(d.spellSwap?.to ? [d.spellSwap.to] : []), ...subclassSpells(c, d)],
 });
+/** What picked options, the level's feat and the Lessons feat take, except for one of them ('feat', 'lessons' or an option's key). */
+function takenExcept(c: Character, d: LevelDraft, except: string): Taken {
+  const l = lessonsPicked(d) ? d.lessons : null;
+  const asks: { key: string; ask: Asking | null | undefined; a: FeatAnswers | null | undefined }[] = [
+    ...levelAskers(c, d).map((x) => ({ ...x, a: d.asked?.[x.key] })),
+    { key: 'feat', ask: pickedLevelFeat(c, d), a: d.asi.answers }, { key: 'lessons', ask: lessonAsk(c, l), a: l?.answers },
+  ].filter((x) => x.key !== except && x.ask);
+  const own = levelTaken(c, d);
+  return {
+    skills: [...own.skills, ...asks.flatMap((x) => askedSkills(x.ask, x.a))],
+    spells: [...own.spells, ...asks.flatMap((x) => askedSpells(x.a)), ...(except !== 'lessons' && l ? [...l.cantrips, ...l.spell] : [])],
+    expertise: [...(own.expertise ?? []), ...asks.flatMap((x) => x.a?.expertise ?? [])],
+    training: asks.flatMap((x) => askedTraining(x.ask, x.a)),
+  };
+}
+export const optionTaken = (c: Character, d: LevelDraft, key: string): Taken => takenExcept(c, d, key);
+const optionSpells = (c: Character, d: LevelDraft): string[] => levelAskers(c, d).flatMap((x) => askedSpells(d.asked?.[x.key]));
 const lessonsSpells = (d: LevelDraft): string[] => (lessonsPicked(d) && d.lessons ? [...d.lessons.cantrips, ...d.lessons.spell, ...askedSpells(d.lessons.answers)] : []);
 const featSpellIds = (d: LevelDraft): string[] => (d.asi.mode === 'feat' ? askedSpells(d.asi.answers) : []);
-const both = (a: Taken, skills: string[], spells: string[], expertise: string[]): Taken => ({ skills: [...a.skills, ...skills], spells: [...a.spells, ...spells], expertise: [...(a.expertise ?? []), ...expertise] });
-/** What is already taken for the Lessons feat: the class's picks and the level's own feat. */
-export function lessonsTaken(c: Character, d: LevelDraft): Taken {
-  const f = pickedLevelFeat(c, d);
-  return f ? both(levelTaken(c, d), askedSkills(f.picks, d.asi.answers), featSpellIds(d), d.asi.answers?.expertise ?? []) : levelTaken(c, d);
-}
-/** The same for the feat taken instead of an Ability Score Improvement. */
-export function featTaken(c: Character, d: LevelDraft): Taken {
-  const l = lessonsPicked(d) ? d.lessons : null;
-  return l ? both(levelTaken(c, d), [...l.skills, ...askedSkills(pickedFeat(c, l)?.picks, l.answers)], lessonsSpells(d), l.answers?.expertise ?? []) : levelTaken(c, d);
-}
+/** What is already taken for the Lessons feat, and for the feat taken instead of an Ability Score Improvement. */
+export const lessonsTaken = (c: Character, d: LevelDraft): Taken => takenExcept(c, d, 'lessons');
+export const featTaken = (c: Character, d: LevelDraft): Taken => takenExcept(c, d, 'feat');
 
 /** 2024: how many more weapons get Weapon Mastery at this class level. */
 export function masteryGain(c: Character, d: LevelDraft): number {
@@ -588,7 +608,7 @@ function addSubclassSpells(c: Character): Character {
 }
 
 export function spellGroupOptions(c: Character, d: LevelDraft, g: LevelSpellGroup): string[] {
-  const taken = new Set([...levelSpellGroups(c, d).filter((x) => x.key !== g.key).flatMap((x) => d.spells[x.key] ?? []), ...subclassSpells(c, d), ...lessonsSpells(d), ...featSpellIds(d), ...(d.spellSwap?.to ? [d.spellSwap.to] : [])]);
+  const taken = new Set([...levelSpellGroups(c, d).filter((x) => x.key !== g.key).flatMap((x) => d.spells[x.key] ?? []), ...subclassSpells(c, d), ...lessonsSpells(d), ...featSpellIds(d), ...optionSpells(c, d), ...(d.spellSwap?.to ? [d.spellSwap.to] : [])]);
   return g.options.filter((o) => !taken.has(o));
 }
 
@@ -619,6 +639,7 @@ export function levelStepIssues(c: Character, d: LevelDraft, step: LevelStep): s
       const need = ch.kind === 'text' ? ch.count : Math.min(ch.count, choiceOptions(c, ch).length);
       if (n < need) out.push(`${ch.label}: pick ${need}.`);
     }
+    for (const { key, ask } of levelAskers(c, d)) out.push(...raiseIssues(ask, d.asked?.[key], c.abilities), ...askIssues(c, ask, d.asked?.[key], optionTaken(c, d, key)));
     const ms = multiclassSkills(c, d);
     if (ms && d.skills.length < Math.min(ms.choose, ms.from.length)) out.push(`Pick ${ms.choose} skill${ms.choose > 1 ? 's' : ''}.`);
     const ex = Math.min(expertiseCount(c, d), expertiseOptions(c, d).length);
@@ -690,7 +711,8 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
     if (!sw || !d.spellSwap?.from || !sw.from.some((s) => s.id === d.spellSwap!.from)) return null;
     return { from: d.spellSwap.from, to: sw.to.includes(d.spellSwap.to) ? d.spellSwap.to : '' };
   })();
-  const withSwaps = { ...sheet, invSwap, spellSwap };
+  const withSwaps: LevelDraft = { ...sheet, invSwap, spellSwap };
+  if (d.asked) withSwaps.asked = Object.fromEntries(levelAskers(c, withSwaps).filter(({ key }) => d.asked![key]).map(({ key, ask }) => [key, cleanAnswers(c, ask, d.asked![key], optionTaken(c, withSwaps, key), c.abilities)]));
   return {
     ...d,
     invSwap,
@@ -699,6 +721,7 @@ export function cleanLevelDraft(c: Character, d: LevelDraft): LevelDraft {
     asi: d.asi.mode === 'feat' ? { ...d.asi, answers: cleanAnswers(c, pickedLevelFeat(c, withSwaps), d.asi.answers, featTaken(c, withSwaps), c.abilities) } : d.asi,
     subclassId: subOk ? d.subclassId : null,
     choices,
+    ...(withSwaps.asked ? { asked: withSwaps.asked } : {}),
     spells,
     skills: ms ? d.skills.filter((s) => ms.from.includes(s)).slice(0, ms.choose) : [],
     expertise: d.expertise.filter((s) => expertiseOptions(c, { ...d, skills: ms ? d.skills : [] }).includes(s)).slice(0, expertiseCount(c, d)),
@@ -797,6 +820,10 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
       if (o) add(`${ch.label}: ${o.name}`, cls.name, o.desc, o.fx);
     }
   }
+  for (const { key, ask, feature } of levelAskers(c, d)) {
+    const a = d.asked?.[key] ?? noAnswers();
+    applyAnswers(n, ask, a, features.find((f) => f.name === feature && f.source === cls.name) ?? null, grant, ask.name, cls.spellcasting?.ability ?? a.ability);
+  }
   if (d.metaSwap?.from && d.metaSwap.to) {
     const to = metamagicList(c.edition).find((o) => o.name === d.metaSwap!.to);
     const f = features.find((x) => new RegExp(`^Metamagic:\\s*(?:Metamagic:\\s*)?${d.metaSwap!.from}$`).test(x.name));
@@ -856,7 +883,7 @@ export function applyLevelUp(c: Character, d: LevelDraft): Character {
     if (pact) n.spellcasting.pact = { ...pact, used: Math.min(n.spellcasting.pact.used, pact.max) };
   }
 
-  if (oldInv && newInv) n = removeOriginFeat(n, oldInv);
+  if (oldInv && newInv) { n = removeOriginFeat(n, oldInv); n.otherProfs = otherProfsText(n.profSources ?? {}); }
   if (lessonsId && d.lessons) { n = addOriginFeat(n, lessonsId, d.lessons); n.otherProfs = otherProfsText(n.profSources ?? {}); }
   if (!n.spells.some((s) => s.name === n.spellcasting.concentration) && c.spells.some((s) => s.name === n.spellcasting.concentration)) n.spellcasting.concentration = '';
 
@@ -927,20 +954,33 @@ export function pickMissedExpertise(c: Character, skills: string[]): Character {
   return n;
 }
 
+/** What a late option from a book asks for itself. */
+export const missedAsk = (m: MissedChoice, picked: string[]): Asking | null => { const o = m.choice.options?.find((x) => picked.includes(x.name)); return o ? optionAsk(o, m.cls.spellcasting?.ability) : null; };
+
 /** Apply a late pick to the sheet; cantrips that come with it are picked from their list. */
-export function pickMissed(c: Character, m: MissedChoice, picked: string[], cantrips: string[] = []): Character {
+export function pickMissed(c: Character, m: MissedChoice, picked: string[], cantrips: string[] = [], answers: FeatAnswers = noAnswers()): Character {
   const n: Character = structuredClone(c);
   const sources = (n.profSources ??= {});
-  grantChoice(n, m.choice, picked, (key, source) => { (sources[key] ??= []).includes(source) || sources[key].push(source); });
-  n.otherProfs = otherProfsText(sources);
+  const grant = (key: string, source: string) => { (sources[key] ??= []).includes(source) || sources[key].push(source); };
+  grantChoice(n, m.choice, picked, grant);
   if (m.choice.kind === 'option') for (const o of (m.choice.options ?? []).filter((x) => picked.includes(x.name))) {
-    n.features.push({ id: newId(), name: `${m.choice.label}: ${o.name}`, source: m.source, description: o.desc, usesMax: 0, usesUsed: 0, recharge: 'long' });
+    applyFx(n, o.fx, `${m.choice.label}: ${o.name} (${m.source})`, grant);
+    const feature = { id: newId(), name: `${m.choice.label}: ${o.name}`, source: m.source, description: o.desc, usesMax: 0, usesUsed: 0, recharge: 'long' as const, ...featureFields(o.fx) };
+    n.features.push(feature);
+    const ask = missedAsk(m, [o.name]);
+    if (ask) {
+      n.abilities = raiseScores(n.abilities, ask, answers);
+      applyAnswers(n, ask, answers, feature, grant, ask.name, m.cls.spellcasting?.ability ?? answers.ability);
+    }
   }
+  n.otherProfs = otherProfsText(sources);
+  const hp = (featureHp(n) - featureHp(c) + modifier(n.abilities.con) - modifier(c.abilities.con)) * totalLevel(c);
+  n.hp = { ...n.hp, max: n.hp.max + hp, current: n.hp.current + hp };
   for (const id of cantrips) {
     const s = srdOf(c).spells.find((x) => x.id === id);
     if (s && !n.spells.some((x) => x.srdId === id)) n.spells.push({ ...srdSpell(s), id: newId(), prepared: true, source: m.cls.name, ...(m.cls.spellcasting ? { ability: m.cls.spellcasting.ability } : {}) });
   }
-  return setFeatureLimits(addSubclassSpells(n));
+  return addFeatureSpells(setFeatureLimits(addSubclassSpells(n)));
 }
 
 /** Cantrips to pick along with a late option (Blessed Warrior, Druidic Warrior). */

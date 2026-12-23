@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  abilityBonuses, abilityName, askers, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
+  abilityBonuses, abilityName, askers, featNeed, speciesFeats, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
   castsAtFirst, proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, lineageAbilities, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
   subraceOf, firstSubclass, firstSubclasses, type Draft,
@@ -23,10 +23,9 @@ const bonusText = (b: Partial<Record<Ability, number>>) =>
   Object.entries(b).filter(([, v]) => v).map(([k, v]) => `${k.toUpperCase()} ${signed(v!)}`).join(', ');
 
 const answer = (d: Draft, key: string, a: FeatAnswers): Draft => ({ ...d, asked: { ...d.asked, [key]: a } });
-/** The scores an origin feat from a book raises, next to the feat. */
-function FeatRaisePick({ d, set, from }: StepProps & { from: 'background' | 'species' }) {
-  const x = askers(d).find((y) => y.key === from);
-  return x ? <RaisePick ask={x.ask} answers={d.asked?.[from]} onChange={(a) => set(answer(d, from, a))} /> : null;
+/** The scores raised by feats from books that this step gives. */
+function FeatRaisePick({ d, set, from }: StepProps & { from: 'background' | 'species' | 'class' }) {
+  return <>{askers(d).filter((x) => x.step === from).map((x) => <RaisePick key={x.key} ask={x.ask} answers={d.asked?.[x.key]} onChange={(a) => set(answer(d, x.key, a))} />)}</>;
 }
 
 export function BasicsStep({ d, set }: StepProps) {
@@ -108,6 +107,7 @@ export function ClassStep({ d, set }: StepProps) {
               onChange={(v) => set({ ...d, classChoices: { ...d.classChoices, [c.id]: v } })}
               detail={(o) => c.options?.find((x) => x.name === o)?.desc || null} />
           ))}
+          <FeatRaisePick d={d} set={set} from="class" />
         </section>
       )}
     </div>
@@ -160,10 +160,11 @@ export function SpeciesStep({ d, set }: StepProps) {
               selected={d.bonusChoice} onChange={(v) => set({ ...d, bonusChoice: v as Ability[] })} />
           )}
           {sp.featChoice && (
-            <ChipPick label={d.edition === '2014' ? 'Feat' : 'Versatile: origin feat'} count={1} options={srd.feats.map((f) => f.id)} name={(id) => srd.feats.find((f) => f.id === id)?.name ?? id}
+            <ChipPick label={d.edition === '2014' ? 'Feat' : 'Versatile: origin feat'} count={1} options={speciesFeats(d).map((f) => f.id)} name={(id) => srd.feats.find((f) => f.id === id)?.name ?? id}
               selected={d.speciesFeat ? [d.speciesFeat] : []} onChange={(v) => set({ ...d, speciesFeat: v[0] ?? null })}
               detail={(id) => srd.feats.find((f) => f.id === id)?.desc} book={(id) => srd.feats.find((f) => f.id === id)?.book} hint={d.edition === '2024' ? 'Skilled is recommended.' : undefined} />
           )}
+          {sp.featChoice && featNeed(d, d.speciesFeat) && <p className="hint">Needs {featNeed(d, d.speciesFeat)} on the Abilities step.</p>}
           <FeatRaisePick d={d} set={set} from="species" />
         </section>
       )}

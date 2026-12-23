@@ -3,6 +3,7 @@
 import srd2014 from '../data/srd-2014.json';
 import srd2024 from '../data/srd-2024.json';
 import { invocationList, invocationText } from './invocations';
+import { SKILLS } from './rules';
 import type { Ability, Edition, Item, ItemModifier, UnarmoredDefense, UsesRule } from './types';
 
 /** What a feature from a Library book changes on the sheet, besides its text. */
@@ -23,8 +24,11 @@ export interface SpellPick { key: string; label: string; count: number; list: st
   /** Highest spell level to pick from, when the book says so. */
   maxLevel?: number }
 /** `cantripsFrom`: the extra cantrips come from this class's list. `skill`: the skill the option gives. */
-export interface OptionNamed extends Named { profs?: string[]; cantrips?: number; cantripsFrom?: string; skill?: string }
-export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool'; count: number; options?: OptionNamed[];
+export interface OptionNamed extends Named { profs?: string[]; cantrips?: number; cantripsFrom?: string; skill?: string;
+  /** What the option itself lets you pick, and the scores it raises when it is a feat (books only). */
+  picks?: AskedPicks; raise?: FeatRaise }
+/** `training`: skills and tools in one list; the options without a `skill` are tools. */
+export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool' | 'training'; count: number; options?: OptionNamed[];
   /** Level up only asks for this since v1.102, so older sheets may still have to choose. */
   late?: boolean }
 /** What a feat (or species trait) from a book asks the player to pick. */
@@ -218,6 +222,16 @@ for (const ch of SRD['2024'].classes.find((x) => x.id === 'warlock')?.choices ??
   ch.kind = 'option';
   ch.options = invocationList('2024').filter((x) => x.level === 0 && !x.pact && !x.cantrip).map((x) => ({ name: x.name, desc: invocationText(x) }));
 }
+
+/** Skilled: any three skills or tools. */
+export function skilledPicks(edition: Edition): AskedPicks {
+  const isTool = /^(Artisan's Tools?|Gaming Sets?|Musical Instrument|Other Tools?)$/;
+  // The equipment lists file some kits under other headings.
+  const kits = ['Disguise Kit', 'Forgery Kit', 'Herbalism Kit', "Poisoner's Kit"];
+  const tools = BASE_SRD[edition].gear.filter((g) => isTool.test(g.category) || kits.includes(g.name)).map((g) => g.name).sort((a, b) => a.localeCompare(b));
+  return { choices: [{ id: 'skilled', label: 'Skilled', kind: 'training', count: 3, options: [...SKILLS.map((s) => ({ name: s.name, desc: '', skill: s.id })), ...tools.map((name) => ({ name, desc: '' }))] }], expertise: 0, spells: [] };
+}
+for (const f of SRD['2024'].feats) if (f.id === 'skilled') f.picks = skilledPicks('2024');
 
 export const SRD_CREDIT =
   'Rules content from the System Reference Document 5.1 and 5.2.1 by Wizards of the Coast LLC, licensed under CC-BY-4.0. Full credits in Settings.';

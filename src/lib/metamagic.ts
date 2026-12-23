@@ -97,6 +97,17 @@ export const INNATE_ADVANTAGE = 'Innate Sorcery: advantage on sorcerer spell att
 /** Arcane Apotheosis: one Metamagic option each turn costs nothing during Innate Sorcery. */
 export const freeOption = (c: Character): boolean => innateOn(c) && !c.turn.freeMeta && c.features.some((f) => /^Arcane Apotheosis/.test(f.name));
 
+/** Seeking Spell's reroll: null when it can't be paid, else its cost (0 while Arcane Apotheosis has its free option left this turn). */
+export function seekCost(c: Character): number | null {
+  if (!knownMetamagic(c).some((o) => o.name === 'Seeking Spell')) return null;
+  return freeOption(c) ? 0 : (sorceryPoints(c)?.left ?? 0) > 0 ? 1 : null;
+}
+export function paySeeking(c: Character): Character {
+  const cost = seekCost(c);
+  if (cost === null) return c;
+  return cost ? setPoints(c, sorceryPoints(c)!.left - cost) : { ...c, turn: { ...c.turn, freeMeta: true } };
+}
+
 // ---------- Font of Magic ----------
 
 /** Points to make a slot of level 1–5, and the 2024 minimum sorcerer level for it. */

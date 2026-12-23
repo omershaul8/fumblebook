@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import {
   applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
-  hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelChanges, levelChoices, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
+  hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
   multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices,
   subclassSpells, newSpeciesSpells, type LevelDraft, type LevelStep,
 } from '../../lib/levelup';
@@ -14,6 +14,7 @@ import { FeatAsk, RaisePick } from '../create/FeatAsk';
 import { ChipPick, Rule } from '../create/parts';
 import { bookLine, BookTag } from '../library/BookTag';
 import { findInvocation, invocationText } from '../../lib/invocations';
+import type { FeatAnswers } from '../../lib/featPicks';
 import { newFeatPick } from '../../lib/originFeat';
 import { OriginFeatPick } from './OriginFeatPick';
 
@@ -196,6 +197,10 @@ function FeaturesStep({ c, d, set }: StepProps) {
             ? <TextPicks key={ch.id} label={ch.label} count={ch.count} values={d.choices[ch.id] ?? []} onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} />
             : <ChipPick key={ch.id} label={ch.label} count={ch.count} options={choiceOptions(c, ch)} selected={d.choices[ch.id] ?? []}
                 onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} detail={ch.options?.some((x) => x.desc) ? (o) => <p className="rule-text">{ch.options?.find((x) => x.name === o)?.desc}</p> : undefined} />)}
+          {levelAskers(c, d).map(({ key, ask }) => {
+            const p = { ask, answers: d.asked?.[key], onChange: (a: FeatAnswers) => set({ ...d, asked: { ...d.asked, [key]: a } }) };
+            return <Fragment key={key}><RaisePick {...p} scores={c.abilities} /><FeatAsk {...p} c={c} taken={optionTaken(c, d, key)} /></Fragment>;
+          })}
           {ex > 0 && <ChipPick label="Expertise" count={ex} options={expertiseOptions(c, d)} name={skillName} selected={d.expertise} onChange={(v) => set({ ...d, expertise: v })} hint="Double your proficiency bonus for these skills." />}
           {inv > 0 && <ChipPick label="Eldritch Invocations" count={inv} options={levelInvocationOptions(c, d).map((x) => x.name)} selected={d.invocations} book={(o) => findInvocation(c.edition, o)?.book}
             onChange={(v) => set({ ...d, invocations: v })} hint="Only invocations you qualify for are listed. Tap i for the rules."

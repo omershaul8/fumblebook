@@ -1,4 +1,4 @@
-import { asksAbility, askedExpertise, askedOptions, askedSpellOptions, castAbilities, noAnswers, raiseCount, raised, raiseOptions, type Asking, type FeatAnswers, type Taken } from '../../lib/featPicks';
+import { asksAbility, askedExpertise, askedOptions, askedSpellOptions, castAbilities, noAnswers, openPicks, raiseCount, raised, raiseOptions, type Asking, type FeatAnswers, type Taken } from '../../lib/featPicks';
 import { ABILITIES, SKILLS } from '../../lib/rules';
 import { LEVEL_LABEL } from '../../lib/spells';
 import { SRD } from '../../lib/srd';
@@ -22,11 +22,13 @@ export function RaisePick({ ask, answers, scores, onChange }: { ask: Asking; ans
 export function FeatAsk({ c, ask, answers, taken, onChange }: { c: Character; ask: Asking; answers?: FeatAnswers | null; taken?: Taken; onChange: (a: FeatAnswers) => void }) {
   const a = answers ?? noAnswers();
   const srd = SRD[c.edition];
+  // Also what the options picked in it ask for.
+  const open = openPicks(ask, a);
   const spell = (id: string) => srd.spells.find((s) => s.id === id);
   const choose = (id: string, v: string[]) => onChange({ ...a, choices: { ...a.choices, [id]: v } });
   return (
     <>
-      {(ask.picks?.choices ?? []).map((ch) => {
+      {open.choices.map((ch) => {
         const mine = a.choices[ch.id] ?? [];
         if (ch.kind === 'text') return Array.from({ length: ch.count }, (_, i) => (
           <label key={`${ch.id}-${i}`} className="field"><span>{ch.label}{ch.count > 1 ? ` ${i + 1}` : ''}</span>
@@ -34,16 +36,17 @@ export function FeatAsk({ c, ask, answers, taken, onChange }: { c: Character; as
           </label>
         ));
         return <ChipPick key={ch.id} label={ch.label} count={ch.count} options={askedOptions(c, ask, a, ch, taken)} selected={mine} onChange={(v) => choose(ch.id, v)}
+          hint={ch.kind === 'training' ? 'Any mix of skills and tools.' : undefined} heading={ch.kind === 'training' ? (n) => (ch.options?.find((o) => o.name === n)?.skill ? 'Skills' : 'Tools') : undefined}
           detail={ch.options?.some((o) => o.desc) ? (n) => <p className="rule-text">{ch.options?.find((o) => o.name === n)?.desc}</p> : undefined} />;
       })}
-      {!!ask.picks?.expertise && (
-        <ChipPick label={`${ask.name}: Expertise`} count={ask.picks.expertise} options={askedExpertise(c, ask, a, taken)} name={(id) => SKILLS.find((s) => s.id === id)?.name ?? id}
+      {open.expertise > 0 && (
+        <ChipPick label={`${ask.name}: Expertise`} count={open.expertise} options={askedExpertise(c, ask, a, taken)} name={(id) => SKILLS.find((s) => s.id === id)?.name ?? id}
           selected={a.expertise} onChange={(v) => onChange({ ...a, expertise: v })} hint="Double your proficiency bonus for these skills." />
       )}
-      {asksAbility(ask) && (
+      {asksAbility(ask, a) && (
         <ChipPick label={`${ask.name}: spellcasting ability`} count={1} options={castAbilities} name={abilityName} selected={a.ability ? [a.ability] : []} onChange={(v) => onChange({ ...a, ability: (v[0] as Ability) ?? null })} />
       )}
-      {(ask.picks?.spells ?? []).map((p) => (
+      {open.spells.map((p) => (
         <ChipPick key={p.key} label={p.label} count={p.count} options={askedSpellOptions(c, ask, a, p, taken)} selected={a.spells[p.key] ?? []} book={(id) => spell(id)?.book}
           name={(id) => { const s = spell(id); return s ? `${s.name}${s.level && (p.maxLevel ?? 1) > 1 ? ` · ${LEVEL_LABEL[s.level]}` : ''}` : id; }}
           detail={(id) => <p className="rule-text">{spell(id)?.desc}</p>} onChange={(v) => onChange({ ...a, spells: { ...a.spells, [p.key]: v } })} />

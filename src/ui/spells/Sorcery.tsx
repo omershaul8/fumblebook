@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   addPoints, castDC, effectLevel, endInnate, freeOption, hasInnate, INNATE_ADVANTAGE, innateCost, innateHelps, innateOn, metaLines, metaTarget, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, costText, empowerDice, knownMetamagic, metaComboOk, metaCost, metaFits, metaLimit, metaTotal, pointsToSlot,
-  setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack, spellBeams,
+  seekCost, setPoints, slotGain, slotOptions, slotsLeft, sorceryPoints, spellDamage, spellDamageType, STACKS, charLevel, slotToPoints, spellSave, isSpellAttack, spellBeams,
 } from '../../lib/metamagic';
 import { signed, spellAttack } from '../../lib/rules';
 import type { Character, Spell } from '../../lib/types';
@@ -169,8 +169,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     const empower = picked.includes('Empowered Spell') ? empowerDice(c) : undefined;
     // Attack spells roll to hit first (with Seeking ready), then damage.
     if (attack) {
-      const pts2 = sorceryPoints(next);
-      roll({ kind: 'attack', label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && (pts2?.left ?? 0) > 0, notes: lines, advantage: innate ? INNATE_ADVANTAGE : undefined });
+      roll({ kind: 'attack', label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && seekCost(next) !== null, notes: lines, advantage: innate ? INNATE_ADVANTAGE : undefined });
     } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower, notes: lines });
     onCast();
   };

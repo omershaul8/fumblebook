@@ -3,7 +3,7 @@ import { newCharacter } from './character';
 import { applyLevelUp, cleanLevelDraft, levelChoices, levelStepIssues, metaSwapOptions, newLevelDraft } from './levelup';
 import {
   addPoints, castDC, effectLevel, endInnate, innateCost, innateHelps, innateOn, metaLines, missingPoints, startInnate, transmutedType, transmuteTypes, castSlots, castSpell, knownMetamagic, metaComboOk, metaCost, metaFits, metamagicGain, metamagicList, metaTotal, pointsToSlot,
-  restoreAmount, slotOptions, slotsLeft, slotToPoints, sorceryPoints, sorcerousRestoration, spellDamage, spellDamageType, spellSave, isSpellAttack, spellBeams,
+  paySeeking, restoreAmount, seekCost, setPoints, slotOptions, slotsLeft, slotToPoints, sorceryPoints, sorcerousRestoration, spellDamage, spellDamageType, spellSave, isSpellAttack, spellBeams,
 } from './metamagic';
 import { longRest } from './rules';
 import { shortRestAll } from './rest';
@@ -230,6 +230,20 @@ describe('metamagic gaps (v1.107)', () => {
     expect(sorceryPoints(c)!.left).toBe(20);
     expect(metaTotal(c, hold, 2, ['Heightened Spell'])).toBe(2);
     expect(metaTotal({ ...c, turn: { action: false, bonus: false, reaction: false, movement: false } }, hold, 2, ['Heightened Spell'])).toBe(0);
+  });
+  it('Seeking Spell costs a point, or is the free option of the turn', () => {
+    let c = add(add(sorc('2024', 20, ['Seeking Spell', 'Heightened Spell']), 'Innate Sorcery', 2), 'Arcane Apotheosis');
+    expect(seekCost(sorc('2024', 20, ['Heightened Spell']))).toBeNull();
+    expect(seekCost(c)).toBe(1);
+    expect(sorceryPoints(paySeeking(c))!.left).toBe(19);
+    c = startInnate(c);
+    expect(seekCost(c)).toBe(0);
+    expect(seekCost(setPoints(c, 0))).toBe(0);
+    const paid = paySeeking(c);
+    expect(sorceryPoints(paid)!.left).toBe(20);
+    expect([seekCost(paid), seekCost(setPoints(paid, 0))]).toEqual([1, null]);
+    // Another option on the same spell already took the free one.
+    expect(seekCost(castSpell(c, spell('2024', 'Hold Person'), '2', ['Heightened Spell'])!)).toBe(1);
   });
   it('a blank sheet can add its sorcery points, and raise them later', () => {
     const c = { ...sorc('2014', 4), locked: false, features: [] };

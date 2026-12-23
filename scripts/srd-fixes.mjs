@@ -189,6 +189,9 @@ export function fixSrd(data, { skillNames }) {
   cut(byId(data.spells, 'control-weather'), 'When you cast the spell', null, WEATHER);
   cut(byId(data.spells, 'prismatic-spray'), 'Prismatic Rays 1d8 Ray', null, RAYS);
 
+  // The Soldier's tool proficiency is a gaming set of the player's choice.
+  byId(data.backgrounds, 'soldier').toolChoice = { choose: 1, desc: 'Choose one kind of gaming set', from: data.categories['gaming-sets'].map((x) => byId(data.gear, x).name) };
+
   // ---------- items ----------
   Object.assign(byId(data.weapons, 'trident'), { damage: '1d8', versatile: '1d10' });
   byId(data.weapons, 'sling').damageType = 'Bludgeoning';

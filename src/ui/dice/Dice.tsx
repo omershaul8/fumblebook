@@ -5,7 +5,7 @@ import {
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { signed } from '../../lib/rules';
-import { setPoints, sorceryPoints } from '../../lib/metamagic';
+import { paySeeking, seekCost } from '../../lib/metamagic';
 import type { Ability, Character } from '../../lib/types';
 import type { Edit } from '../types';
 
@@ -261,12 +261,12 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
     setRound({ ...round, dmg: { ...round.dmg, dice, total: dice.reduce((n, d) => n + d.sign * d.value, 0) + round.dmg.flat } });
     setEmp({ sel: [], done: emp.sel });
   };
-  // Seeking Spell: reroll the d20 that counts, for 1 sorcery point, once.
-  const pts = sorceryPoints(c);
+  // Seeking Spell: reroll the d20 that counts, once, for 1 sorcery point or as Arcane Apotheosis's free option.
+  const seekFor = seekCost(c);
   const [sought, setSought] = useState(false);
   const seek = () => {
-    if (!pts || pts.left < 1 || !test) return;
-    edit((d) => { d.features = setPoints(d, pts.left - 1).features; });
+    if (seekFor === null || !test) return;
+    edit((d) => { const paid = paySeeking(d); d.features = paid.features; d.turn = paid.turn; });
     const i = mode === 'normal' ? 0 : round.d20.indexOf(test.kept);
     setRound((r) => ({ ...r, n: r.n + 1, d20: r.d20.map((v, j) => (j === i ? rollDie(20) : v)) }));
     setSought(true);
@@ -334,10 +334,10 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
             {empOpen && <button type="button" className="primary" disabled={!emp.sel.length} onClick={empower}>Reroll {emp.sel.length || ''}</button>}
           </div>
         )}
-        {test && req.seeking && !sought && pts && (
+        {test && req.seeking && !sought && seekFor !== null && (
           <div className="row emp-row">
             <span className="grow muted small">Missed? Seeking Spell rerolls the d20.</span>
-            <button type="button" className="ghost accent" disabled={pts.left < 1} onClick={seek}>Seeking · 1 pt</button>
+            <button type="button" className="ghost accent" onClick={seek}>Seeking · {seekFor ? '1 pt' : 'free'}</button>
           </div>
         )}
         <div className="row roll-btns">

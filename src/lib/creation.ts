@@ -2,7 +2,7 @@
 // what each step still needs, and turning a finished draft into a character sheet. Pure logic, no React.
 import { newCharacter, newId } from './character';
 import { addFeatureSpells, applyFx, featureFields, featureHp } from './effects';
-import { applyAnswers, askedSkills, askedSpells, askIssues, castAbility, cleanAnswers, hasPicks, noAnswers, raised, raiseIssues, type Asking, type FeatAnswers, type Taken } from './featPicks';
+import { applyAnswers, askedSkills, askedSpells, askedTraining, askIssues, castAbility, cleanAnswers, hasPicks, noAnswers, optionAsk, raised, raiseIssues, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { setFeatureLimits } from './featureUses';
 import { srdItem } from './items';
 import { speciesAbilities, addSpeciesSpells } from './speciesSpells';
@@ -123,21 +123,45 @@ export function originFeats(d: Draft): FeatGrant[] {
   return out;
 }
 
-/** The app's own questions for Skilled and Magic Initiate, unless a book's version says what to pick. */
-const isBuiltIn = (d: Draft, f: { id: string }, name: 'skilled' | 'magic-initiate'): boolean => localId(f.id) === name && !srdFor(d).feats.find((x) => x.id === f.id)?.picks;
-export const magicInitiates = (d: Draft): FeatGrant[] => originFeats(d).filter((f) => isBuiltIn(d, f, 'magic-initiate'));
+/** The app's own questions for Magic Initiate, unless a book's version says what to pick. */
+const isInitiate = (d: Draft, f: { id: string }): boolean => localId(f.id) === 'magic-initiate' && !srdFor(d).feats.find((x) => x.id === f.id)?.picks;
+export const magicInitiates = (d: Draft): FeatGrant[] => originFeats(d).filter((f) => isInitiate(d, f));
 
-/** Feats and species traits from books that ask for something, with the key their answers are kept under. */
-export function askers(d: Draft): { key: string; ask: Asking }[] {
-  const feats = originFeats(d).flatMap((f) => { const feat = srdFor(d).feats.find((x) => x.id === f.id); return feat ? [{ key: f.source as string, ask: feat as Asking }] : []; });
-  const traits = [speciesOf(d), subraceOf(d)].flatMap((b, i) => (b?.picks ? [{ key: `trait-${i}`, ask: { name: b.name, picks: b.picks, knownAbility: lineageAbilities(d).length > 0 } as Asking }] : []));
-  return [...feats, ...traits].filter(({ ask }) => !!ask.increase?.length || hasPicks(ask));
+/** The level and scores the feat picked with the species needs, e.g. "STR 13"; '' for none. Scores count without what the feat itself raises. */
+export function featNeed(d: Draft, featId: string | null, scores?: Record<Ability, number>): string {
+  const rule = srdFor(d).levelFeats.find((f) => f.id === featId);
+  if (!rule) return '';
+  const short = (s: { ability: Ability; min: number }) => !scores || scores[s.ability] < s.min;
+  const name = (s: { ability: Ability; min: number }) => `${s.ability.toUpperCase()} ${s.min}`;
+  const any = rule.scoreAny.length && rule.scoreAny.every(short) ? rule.scoreAny.map(name).join(' or ') : '';
+  return [rule.minLevel > 1 ? `level ${rule.minLevel}` : '', any, ...(rule.scoreAll ?? []).filter(short).map(name)].filter(Boolean).join(', ');
+}
+/** Feats a 1st-level character can take from the species; the ones for higher levels are left out. */
+export const speciesFeats = (d: Draft) => srdFor(d).feats.filter((f) => (srdFor(d).levelFeats.find((x) => x.id === f.id)?.minLevel ?? 1) <= 1);
+
+/** A question in the creator. `feature` is what it belongs to on the finished sheet; `step` is where its scores are picked. */
+interface Asker { key: string; ask: Asking; step: StepId; feature?: { name: string; source: string } }
+
+/** Feats, species traits and picked options that ask for something, with the key their answers are kept under. */
+export function askers(d: Draft): Asker[] {
+  const feats = originFeats(d).flatMap((f) => { const feat = srdFor(d).feats.find((x) => x.id === f.id); return feat ? [{ key: f.source as string, step: f.source, ask: feat as Asking }] : []; });
+  const traits = [speciesOf(d), subraceOf(d)].flatMap((b, i) => (b?.picks ? [{ key: `trait-${i}`, step: 'species' as const, ask: { name: b.name, picks: b.picks, knownAbility: lineageAbilities(d).length > 0 } as Asking }] : []));
+  const cls = classOf(d);
+  const from = (list: ClassChoice[], picked: Record<string, string[]>, step: StepId, ability: Ability | null, feature: (ch: ClassChoice, name: string) => Asker['feature']): Asker[] =>
+    list.filter((ch) => ch.kind === 'option').flatMap((ch) => (ch.options ?? []).filter((o) => picked[ch.id]?.includes(o.name))
+      .flatMap((o) => { const ask = optionAsk(o, ability); return ask ? [{ key: `option-${ch.id}-${o.name}`, ask, step, feature: feature(ch, o.name) }] : []; }));
+  const options = [
+    ...from(classStepChoices(d), d.classChoices, 'class', cls?.spellcasting?.ability ?? null, (ch, name) => ({ name: `${ch.label}: ${name}`, source: cls?.name ?? '' })),
+    ...from(speciesTraitChoices(d), d.traitChoices, 'species', lineageAbilities(d)[0] ?? null, (_ch, name) => ({ name, source: speciesOf(d)?.name ?? '' })),
+  ];
+  return [...feats, ...traits, ...options].filter(({ ask }) => !!ask.increase?.length || hasPicks(ask));
 }
 /** Skills, spells and expertise picked everywhere except in one asker. */
 export function askTaken(d: Draft, key: string): Taken {
   const others = askers(d).filter((x) => x.key !== key);
   return {
-    skills: others.flatMap((x) => askedSkills(x.ask.picks, d.asked?.[x.key])),
+    skills: others.flatMap((x) => askedSkills(x.ask, d.asked?.[x.key])),
+    training: others.flatMap((x) => askedTraining(x.ask, d.asked?.[x.key])),
     spells: [...Object.values(d.spellPicks).flat(), ...grantedSpells(d).map((s) => s.id), ...others.flatMap((x) => askedSpells(d.asked?.[x.key]))],
     expertise: [...(d.picks['class-expertise'] ?? []), ...others.flatMap((x) => d.asked?.[x.key]?.expertise ?? [])],
   };
@@ -168,7 +192,7 @@ export const speciesTraitChoices = (d: Draft): ClassChoice[] => [...(speciesOf(d
 // ---------- ability scores ----------
 
 /** Bonuses from race/subrace (2014) or background (2024), and from an origin feat that raises scores. */
-export function abilityBonuses(d: Draft): Record<Ability, number> {
+export function abilityBonuses(d: Draft, except = ''): Record<Ability, number> {
   const out: Record<Ability, number> = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
   const add = (b: Partial<Record<Ability, number>> | undefined) => { for (const [k, v] of Object.entries(b ?? {})) out[k as Ability] += v ?? 0; };
   if (d.edition === '2014') {
@@ -183,7 +207,7 @@ export function abilityBonuses(d: Draft): Record<Ability, number> {
       if (d.bgPlus1 && opts.includes(d.bgPlus1) && d.bgPlus1 !== d.bgPlus2) out[d.bgPlus1] += 1;
     }
   }
-  for (const { key, ask } of askers(d)) for (const a of raised(ask, d.asked?.[key])) out[a] += ask.raiseBy ?? 1;
+  for (const { key, ask } of askers(d)) if (key !== except) for (const a of raised(ask, d.asked?.[key])) out[a] += ask.raiseBy ?? 1;
   return out;
 }
 
@@ -192,7 +216,11 @@ export const pointBuySpent = (d: Draft): number =>
 
 /** Final scores (base + bonuses, capped at 20). Unset bases count as 8 so the sheet still shows something. */
 export function finalScores(d: Draft): Record<Ability, number> {
-  const b = abilityBonuses(d);
+  return scoresWithout(d);
+}
+/** Final scores without what one feat raises. */
+function scoresWithout(d: Draft, except = ''): Record<Ability, number> {
+  const b = abilityBonuses(d, except);
   return Object.fromEntries(ABILITIES.map((a) => [a.id, Math.min(20, (d.base[a.id] ?? 8) + b[a.id])])) as Record<Ability, number>;
 }
 
@@ -237,9 +265,6 @@ export function proficiencyGroups(d: Draft): PickGroup[] {
   }
   if (backgroundOf(d)?.skillChoice) groups.push({ key: 'bg-skills', label: `${backgroundOf(d)!.name} skills`, count: backgroundOf(d)!.skillChoice!.choose, options: backgroundOf(d)!.skillChoice!.from, kind: 'skill' });
   if (backgroundOf(d)?.toolChoice) groups.push({ key: 'bg-tools', label: backgroundOf(d)!.toolChoice!.desc, count: backgroundOf(d)!.toolChoice!.choose, options: backgroundOf(d)!.toolChoice!.from, kind: 'tool' });
-  for (const f of originFeats(d)) {
-    if (isBuiltIn(d, f, 'skilled')) groups.push({ key: `feat-skilled-${f.source}`, label: 'Skilled (feat)', count: 3, options: allSkills, kind: 'skill' });
-  }
   if (dupes > 0) groups.push({ key: 'replacement-skills', label: 'Replacement skills', count: dupes, options: allSkills, kind: 'skill', hint: 'Your background and species give the same skill, so pick another.' });
   if (cls?.toolChoice) groups.push({ key: 'class-tools', label: cls.toolChoice.desc, count: cls.toolChoice.choose, options: cls.toolChoice.from, kind: 'tool' });
   for (const [i, bits] of [sp, sub].entries()) {
@@ -267,10 +292,10 @@ export function proficiencyGroups(d: Draft): PickGroup[] {
 /** All proficient skills from fixed grants and every skill group (except the one named). */
 function skillsSoFar(d: Draft, exceptKey?: string): string[] {
   const keys = SKILL_GROUP_KEYS.filter((k) => k !== exceptKey);
-  return [...new Set([...fixedSkills(d).map((f) => f.skill), ...keys.flatMap((k) => d.picks[k] ?? []), ...askers(d).flatMap((x) => askedSkills(x.ask.picks, d.asked?.[x.key]))])];
+  return [...new Set([...fixedSkills(d).map((f) => f.skill), ...keys.flatMap((k) => d.picks[k] ?? []), ...askers(d).flatMap((x) => askedSkills(x.ask, d.asked?.[x.key]))])];
 }
 // Keys of the skill groups, listed here so the expertise group can read them without building the groups again.
-const SKILL_GROUP_KEYS = ['class-skills', 'bg-skills', 'species-skills-0', 'species-skills-1', 'feat-skilled-background', 'feat-skilled-species', 'replacement-skills'];
+const SKILL_GROUP_KEYS = ['class-skills', 'bg-skills', 'species-skills-0', 'species-skills-1', 'replacement-skills'];
 
 /** Options for a group, without the skills already taken elsewhere. */
 export function groupOptions(d: Draft, g: PickGroup): string[] {
@@ -415,7 +440,7 @@ export function spellGroupOptions(d: Draft, g: SpellGroup): string[] {
 export function stepIssues(d: Draft, step: StepId): string[] {
   const issues: string[] = [];
   const need = (n: number, have: number | undefined, what: string) => { if ((have ?? 0) !== n) issues.push(`Choose ${n} ${what} (${have ?? 0} chosen).`); };
-  const askRaise = (key: string) => askers(d).filter((x) => x.key === key).flatMap((x) => raiseIssues(x.ask, d.asked?.[key]));
+  const askRaise = () => askers(d).filter((x) => x.step === step).flatMap((x) => raiseIssues(x.ask, d.asked?.[x.key]));
   switch (step) {
     case 'basics':
       if (!d.name.trim()) issues.push('Give your character a name.');
@@ -427,6 +452,7 @@ export function stepIssues(d: Draft, step: StepId): string[] {
         if (c.kind === 'text') { if (!(d.classChoices[c.id]?.[0] ?? '').trim()) issues.push(`Fill in ${c.label}.`); }
         else need(c.count, d.classChoices[c.id]?.length, c.label);
       }
+      issues.push(...askRaise());
       break;
     case 'species': {
       const sp = speciesOf(d);
@@ -436,7 +462,7 @@ export function stepIssues(d: Draft, step: StepId): string[] {
       if (sp.bonusChoice) need(sp.bonusChoice.choose, d.bonusChoice.length, 'abilities for +1');
       if (sp.featChoice && !d.speciesFeat) issues.push('Choose an origin feat.');
       if (lineageCasting(d) && !d.featAbility.lineage) issues.push('Choose the spellcasting ability for your lineage spells.');
-      issues.push(...askRaise('species'));
+      issues.push(...askRaise());
       break;
     }
     case 'background': {
@@ -446,7 +472,7 @@ export function stepIssues(d: Draft, step: StepId): string[] {
         if (!d.bgPlus2 || !d.bgPlus1) issues.push('Choose which abilities get +2 and +1.');
         else if (d.bgPlus2 === d.bgPlus1) issues.push('+2 and +1 must go to different abilities.');
       }
-      issues.push(...askRaise('background'));
+      issues.push(...askRaise());
       break;
     }
     case 'abilities': {
@@ -462,6 +488,9 @@ export function stepIssues(d: Draft, step: StepId): string[] {
         if (vals.some((v) => v !== null && (v < 8 || v > 15))) issues.push('Point buy scores go from 8 to 15.');
       }
       if (d.method === 'manual' && vals.some((v) => v !== null && (v < 3 || v > 18))) issues.push('Rolled scores go from 3 to 18.');
+      const feat = originFeats(d).find((f) => f.source === 'species');
+      const lacks = feat && !vals.some((v) => v === null) ? featNeed(d, feat.id, scoresWithout(d, 'species')) : '';
+      if (feat && lacks) issues.push(`${feat.name} needs ${lacks}. Raise the score or pick another feat.`);
       break;
     }
     case 'proficiencies':
@@ -614,7 +643,6 @@ export function buildCharacter(d: Draft): Character {
     key === 'class-skills' || key === 'class-tools' ? clsSrc
       : key.startsWith('bg-') ? `${bg.name} (background)`
       : key.startsWith('species-') ? (key.endsWith('-1') && sub ? sub.name : sp.name)
-        : key.startsWith('feat-skilled') ? 'Skilled (origin feat)'
           : key === 'replacement-skills' ? 'Replacement: your background and species gave the same skill'
             : key === 'languages' ? (d.edition === '2024' ? 'Chosen at creation' : `Chosen (${[sp.languageChoice || sub?.languageChoice ? spSrc : '', bg.languageChoice ? bg.name : ''].filter(Boolean).join(' and ')})`)
               : 'Character creation';
@@ -744,12 +772,17 @@ export function buildCharacter(d: Draft): Character {
   for (const f of originFeats(d)) {
     const feat = srd.feats.find((x) => x.id === f.id);
     const ability = d.featAbility[f.source];
-    const extra = isBuiltIn(d, f, 'magic-initiate') ? `\n\nSpell list: ${f.note || 'Wizard'}. Spellcasting ability: ${ability ? abilityName(ability) : '—'}.` : '';
+    const extra = isInitiate(d, f) ? `\n\nSpell list: ${f.note || 'Wizard'}. Spellcasting ability: ${ability ? abilityName(ability) : '—'}.` : '';
     addFeature(f.note ? `${f.name} (${f.note})` : f.name, `${f.source === 'background' ? bg.name : sp.name} (origin feat)`, (feat?.desc ?? '') + extra, feat?.fx);
   }
   c.features = features;
-  for (const { key, ask } of askers(d)) {
+  for (const { key, ask, step, feature } of askers(d)) {
     const a = d.asked?.[key] ?? noAnswers();
+    if (feature) {
+      applyAnswers(c, ask, a, features.find((f) => f.name === feature.name && f.source === feature.source) ?? null, grant, ask.name, (step === 'class' ? classAbility : lineage) ?? a.ability);
+      if (a.ability && !c.spellcasting.ability) c.spellcasting.ability = a.ability;
+      continue;
+    }
     const feat = key.startsWith('trait-') ? null : features.find((f) => f.source === `${key === 'background' ? bg.name : sp.name} (origin feat)`) ?? null;
     const ability = feat ? castAbility(ask, a) : lineage ?? a.ability;
     applyAnswers(c, ask, a, feat, grant, feat ? `${ask.name} (origin feat)` : ask.name, ability);

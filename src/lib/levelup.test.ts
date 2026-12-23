@@ -4,7 +4,7 @@ import {
   applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, repairLevels, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
   levelSteps, newLevelDraft, subclassChoices, undoLevelUp, levelInvocationOptions, masteryGain, masteryOptions, type LevelDraft,
   landOptions, levelChoices, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, setLand, spellGroupOptions, subclassSpells, choiceOptions, expertiseCount, epicBoonDue, asiDue, invocationCount, newSpeciesSpells,
-  invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, pickMissedLessons, spellSwapOptions,
+  invocationSwapOptions, lessonsPicked, lessonsSheet, pickMissedLessons, spellSwapOptions,
 } from './levelup';
 import { longRest, shortRest } from './rules';
 import { castSlots, castSpell } from './metamagic';
@@ -255,7 +255,7 @@ function climb(edition: Edition, classId: string, to: number): Character {
     for (const ch of levelChoices(c, d)) d.choices[ch.id] = choiceOptions(c, ch).slice(0, ch.count);
     d.expertise = expertiseOptions(c, d).slice(0, expertiseCount(c, d));
     for (let k = 0; k < invocationCount(c, d); k++) d.invocations.push(levelInvocationOptions(c, d).find((x) => !d.invocations.includes(x.name))!.name);
-    if (lessonsPicked(d)) d.lessons = newFeatPick(originFeatOptions(lessonsSheet(c, d), lessonsTaken(c, d)).find((id) => id === 'alert' || id === 'savage-attacker') ?? null);
+    if (lessonsPicked(d)) d.lessons = newFeatPick(originFeatOptions(lessonsSheet(c, d)).find((id) => id === 'alert' || id === 'savage-attacker') ?? null);
     d.masteries = masteryOptions(c, d).slice(0, masteryGain(c, d)).map((w) => w.id);
     if (asiDue(c, d)) {
       const boon = epicBoonDue(c, d) ? featOptions(c, d).find((f) => f.ok && f.feat.type === 'epic-boon')!.feat : null;
@@ -509,15 +509,17 @@ describe('swaps on level up and Lessons of the First Ones', () => {
   it('Skilled gives and takes back its skills; Alert follows the proficiency bonus', () => {
     let c = hero('2024', 'warlock', 3, { skills: { arcana: 1 }, features: [inv('Lessons of the First Ones')] });
     expect(missedLessons(c)?.id).toBe(c.features[0].id);
-    const pick = cleanFeatPick(c, { ...newFeatPick('skilled'), skills: ['arcana', 'stealth', 'nature', 'insight'] });
-    expect(pick.skills).toEqual(['stealth', 'nature', 'insight']);
-    expect(featPickIssues(c, { ...pick, skills: [] })).toEqual(['Skilled: pick 3 skills.']);
+    const pick = cleanFeatPick(c, { ...newFeatPick('skilled'), answers: { ...noAnswers(), choices: { skilled: ['Arcana', 'Stealth', "Smith's Tools", 'Insight', 'Nature'] } } });
+    expect(pick.answers!.choices.skilled).toEqual(['Stealth', "Smith's Tools", 'Insight']);
+    expect(featPickIssues(c, { ...pick, answers: null })).toEqual(['Skilled: pick 3.']);
     c = pickMissedLessons(c, c.features[0].id, pick);
     expect(c.skills.stealth).toBe(1);
+    expect(c.otherProfs).toContain("Smith's Tools");
     expect(missedLessons(c)).toBeNull();
     // Swap it for another Lessons-free invocation: only the feat's skills go.
     const gone = applyLevelUp(c, draft(c, { invSwap: { from: c.features[0].id, to: "Devil's Sight" } }));
     expect(gone.skills).toEqual({ arcana: 1 });
+    expect(gone.otherProfs).not.toContain("Smith's Tools");
     let a = hero('2024', 'warlock', 4, { features: [inv('Lessons of the First Ones')] });
     a = pickMissedLessons(a, a.features[0].id, newFeatPick('alert'));
     expect(a.initiativeBonus).toBe(2);

@@ -1,5 +1,5 @@
-import { featLists, featSkills, featSpells, isMagicInitiate, isSkilled, lessonAsk, LESSONS, MI_ABILITIES, newFeatPick, originFeatOptions, type FeatPick, type Taken } from '../../lib/originFeat';
-import { ABILITIES, SKILLS } from '../../lib/rules';
+import { featLists, featSpells, isMagicInitiate, lessonAsk, LESSONS, MI_ABILITIES, newFeatPick, originFeatOptions, type FeatPick, type Taken } from '../../lib/originFeat';
+import { ABILITIES } from '../../lib/rules';
 import { SRD } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
 import { FeatAsk } from '../create/FeatAsk';
@@ -16,11 +16,8 @@ export function OriginFeatPick({ c, pick, taken, onChange }: { c: Character; pic
   const ask = lessonAsk(c, pick);
   return (
     <>
-      <ChipPick label={`${LESSONS}: Origin feat`} count={1} options={originFeatOptions(c, taken)} name={(id) => feat(id)?.name ?? id} book={(id) => feat(id)?.book}
+      <ChipPick label={`${LESSONS}: Origin feat`} count={1} options={originFeatOptions(c)} name={(id) => feat(id)?.name ?? id} book={(id) => feat(id)?.book}
         selected={pick.featId ? [pick.featId] : []} onChange={(v) => onChange(newFeatPick(v[0] ?? null))} detail={(id) => <p className="rule-text">{feat(id)?.desc}</p>} />
-      {isSkilled(pick.featId) && (
-        <ChipPick label="Skilled: skills" count={3} options={featSkills(c, taken)} name={(id) => SKILLS.find((s) => s.id === id)?.name ?? id} selected={pick.skills} onChange={(v) => onChange({ ...pick, skills: v })} />
-      )}
       {ask && <FeatAsk c={c} ask={ask} answers={pick.answers} taken={taken} onChange={(answers) => onChange({ ...pick, answers })} />}
       {isMagicInitiate(pick.featId) && (
         <>

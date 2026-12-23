@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { choiceOptions, missedCantrips, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, pickMissedLessons, type MissedChoice } from '../lib/levelup';
+import { choiceOptions, missedAsk, missedCantrips, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, pickMissedLessons, type MissedChoice } from '../lib/levelup';
+import { askIssues, noAnswers, raiseIssues } from '../lib/featPicks';
 import { cleanFeatPick, featPickIssues, missedLessons, newFeatPick } from '../lib/originFeat';
 import { SKILLS } from '../lib/rules';
 import { SRD } from '../lib/srd';
 import type { Character, Feature } from '../lib/types';
+import { FeatAsk, RaisePick } from './create/FeatAsk';
 import { ChipPick } from './create/parts';
 import { OriginFeatPick } from './levelup/OriginFeatPick';
 import { Section } from './fields';
@@ -28,16 +30,19 @@ export function MissedChoices({ c, replace }: { c: Character; replace: Replace }
 function One({ c, m, replace }: { c: Character; m: MissedChoice; replace: Replace }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [spells, setSpells] = useState<string[]>([]);
+  const [answers, setAnswers] = useState(noAnswers());
+  const ask = missedAsk(m, picked);
   const info = (o: string) => m.choice.options?.find((x) => x.name === o)?.desc ?? '';
   const extra = missedCantrips(c, m, picked);
-  const ready = picked.length === m.count && (!extra || spells.length === Math.min(extra.count, extra.options.length));
+  const ready = picked.length === m.count && !(ask && (raiseIssues(ask, answers, c.abilities).length || askIssues(c, ask, answers).length)) && (!extra || spells.length === Math.min(extra.count, extra.options.length));
   return (
     <div className="missed">
       <ChipPick label={`${m.choice.label} (${m.cls.name})`} count={m.count} options={choiceOptions(c, m.choice)} selected={picked}
-        onChange={(v) => { setPicked(v); setSpells([]); }} detail={m.choice.kind === 'option' ? (o) => <p className="rule-text">{info(o)}</p> : undefined} />
+        onChange={(v) => { setPicked(v); setSpells([]); setAnswers(noAnswers()); }} detail={m.choice.kind === 'option' ? (o) => <p className="rule-text">{info(o)}</p> : undefined} />
       {extra && <ChipPick label="Cantrips" count={extra.count} options={extra.options} selected={spells} onChange={setSpells}
         name={(id) => SRD[c.edition].spells.find((s) => s.id === id)?.name ?? id} />}
-      {ready && <button type="button" className="primary" onClick={() => replace(pickMissed(c, m, picked, spells))}>Add to sheet</button>}
+      {ask && <><RaisePick ask={ask} answers={answers} scores={c.abilities} onChange={setAnswers} /><FeatAsk c={c} ask={ask} answers={answers} onChange={setAnswers} /></>}
+      {ready && <button type="button" className="primary" onClick={() => replace(pickMissed(c, m, picked, spells, answers))}>Add to sheet</button>}
     </div>
   );
 }

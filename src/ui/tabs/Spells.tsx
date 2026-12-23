@@ -8,7 +8,7 @@ import { SpellCard } from '../spells/SpellCard';
 import { SpellForm } from '../spells/SpellForm';
 import { CastBlock, SorcerySection } from '../spells/Sorcery';
 import { Floating } from '../outside';
-import { INNATE_ADVANTAGE, innateOn, knownMetamagic, madeSlots, sorceryPoints } from '../../lib/metamagic';
+import { INNATE_ADVANTAGE, innateOn, madeSlots, seekCost } from '../../lib/metamagic';
 import { RollButton, useDice } from '../dice/Dice';
 import { ABILITIES, signed, spellAttack, spellSaveDC } from '../../lib/rules';
 import type { Ability, Spell } from '../../lib/types';
@@ -40,7 +40,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   const locked = !!c.locked;
   const hasSlots = sc.slots.some((x) => x.max > 0) || sc.pact.max > 0 || (sc.made ?? []).some((n) => n > 0);
   // Seeking Spell (2024) offers a d20 reroll on spell attacks while you have a point.
-  const seeking = knownMetamagic(c).some((o) => o.name === 'Seeking Spell') && (sorceryPoints(c)?.left ?? 0) > 0;
+  const seeking = seekCost(c) !== null;
   const hasCasting = !!sc.ability || hasSlots;
   const lands = landOptions(c);
   const levels = [...new Set(c.spells.map((s) => s.level))].sort((a, b) => a - b);

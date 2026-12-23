@@ -2,16 +2,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 import guide from '../../docs/book-format.md?raw';
 import template from '../data/template-book.json';
 import { bookFileText, checkEntry, KINDS, readBookFile, type Kind, type Raw } from './bookFile';
-import { askers, askTaken, buildCharacter, cleanDraft, draftSheet, equipmentGroups, finalScores, firstSubclasses, groupOptions, newDraft, proficiencyGroups, spellGroupOptions, spellGroups, stepIssues, steps, type Draft } from './creation';
+import { askers, askTaken, featNeed, speciesFeats, buildCharacter, cleanDraft, draftSheet, equipmentGroups, finalScores, firstSubclasses, groupOptions, newDraft, proficiencyGroups, spellGroupOptions, spellGroups, stepIssues, steps, type Draft } from './creation';
 import { defenseList } from './defenses';
 import { findMonsters } from './followers';
 import { sometimes } from './effects';
-import { askedOptions, askedSpellOptions, noAnswers } from './featPicks';
+import { askedExpertise, askedOptions, askedSpellOptions, cleanAnswers, noAnswers, openPicks, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { featPickIssues, lessonAsk, newFeatPick, removeOriginFeat } from './originFeat';
 import { invocationList } from './invocations';
 import { addSrdItem, catalog } from './items';
 import {
-  applyLevelUp, asiDue, canLevelUp, classOptions, multiclassNeed, pickMissedLessons, choiceOptions, epicBoonDue, expertiseCount, expertiseOptions, featOptions, invocationCount, levelChoices, levelInvocationOptions, levelSpellGroups, levelStepIssues, masteryGain, masteryOptions,
+  applyLevelUp, cleanLevelDraft, levelAskers, optionTaken, asiDue, canLevelUp, classOptions, multiclassNeed, pickMissedLessons, choiceOptions, epicBoonDue, expertiseCount, expertiseOptions, featOptions, invocationCount, levelChoices, levelInvocationOptions, levelSpellGroups, levelStepIssues, masteryGain, masteryOptions,
   missingBooks, newLevelDraft, repairLevels, spellGroupOptions as lvOptions, subclassChoices, type LevelDraft,
 } from './levelup';
 import { applyBooks, booksFromBackup, crossNotes, mergeBooks } from './library';
@@ -353,5 +353,96 @@ describe('book gaps (v1.107)', () => {
     const ok = (over: Partial<Character['abilities']>) => classOptions({ ...c, abilities: { ...c.abilities, str: 15, dex: 13, int: 8, wis: 8, ...over } }).find((o) => o.cls.id === cls.id)!.ok;
     expect([ok({ int: 11 }), ok({ wis: 11, str: 14 }), ok({})]).toEqual([true, false, false]);
     expect(multiclassNeed(SRD['2024'].classes.find((x) => x.id === 'paladin')!)).toBe('STR 13, CHA 13');
+  });
+});
+
+describe('picks inside an option (v1.108)', () => {
+  const STYLE = { id: 'reef-guard', name: 'Reef Guard', source: 'T', category: 'fighting-style', text: 'x', gives: { skills: { choose: 1, from: ['athletics', 'nature', 'survival'] }, expertise: 1, cantrips: { choose: 1, list: 'druid' } },
+    choose: { count: 1, label: 'Watch', from: [{ name: 'Night watch', text: 'x', gives: { hpPerLevel: 1, tools: { choose: 1, from: ['Drum', 'Horn'] } } }, { name: 'Day watch', text: 'x' }] } };
+  const TOUGH = { id: 'salted', name: 'Salted', source: 'T', category: 'general', text: 'x', abilityIncrease: { choose: 1, from: ['con', 'cha'] } };
+  const FOLK = { id: 'folk', name: 'Folk', source: 'T', size: ['Medium'], speed: 30, traits: [{ name: 'Calling', text: 'x', choose: { count: 1, from: [{ name: 'Wanderer', text: 'x', gives: { languages: 1 } }, { name: 'Homebody', text: 'x' }] } }] };
+  const load = (more: Raw = {}, rules = '2024') => { const f = book({ feats: [STYLE, TOUGH], species: [FOLK], ...more }, rules); expect(f.books[0].entries.flatMap((e) => [...e.errors, ...e.notes])).toEqual([]); return use(f); };
+  const fill = (c: Character, ask: Asking, taken = undefined as Taken | undefined): FeatAnswers => {
+    let a = { ...noAnswers(), raise: ask.increase?.slice(0, 1) ?? [], ability: 'wis' as const } as FeatAnswers;
+    for (let i = 0; i < 4; i++) {
+      for (const ch of openPicks(ask, a).choices) a = { ...a, choices: { ...a.choices, [ch.id]: askedOptions(c, ask, a, ch, taken).slice(0, ch.count) } };
+      for (const p of openPicks(ask, a).spells) a = { ...a, spells: { ...a.spells, [p.key]: askedSpellOptions(c, ask, a, p, taken).slice(0, p.count) } };
+      a = { ...a, expertise: askedExpertise(c, ask, a, taken).slice(0, openPicks(ask, a).expertise) };
+    }
+    return cleanAnswers(c, ask, a, taken, c.abilities);
+  };
+  const fighter = (): Partial<Draft> => ({ classId: 'fighter', speciesId: 'T:folk', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Reef Guard'] }, traitChoices: { [SRD['2024'].species.find((s) => s.id === 'T:folk')!.traitChoices[0].id]: ['Wanderer'] } });
+
+  it('the check screen no longer says to add them by hand', () => {
+    const notes = crossNotes(load(), ['T']);
+    expect([notes('T', 'feats', 'reef-guard'), notes('T', 'species', 'folk')]).toEqual([[], []]);
+  });
+  it('the creator asks for them, two deep, and puts them on the sheet', () => {
+    load();
+    let d: Draft = { ...newDraft('2024'), ...fighter() };
+    expect(askers(d).map((x) => [x.ask.name, x.step])).toEqual([['Reef Guard', 'class'], ['Wanderer', 'species']]);
+    const open = stepIssues(d, 'proficiencies').join(' ');
+    for (const x of ['Reef Guard: skills: pick 1', 'Watch: pick 1', 'Druid cantrips: pick 1', 'spellcasting ability', 'Wanderer: languages: pick 1']) expect(open).toContain(x);
+    for (const { key, ask } of askers(d)) d = { ...d, asked: { ...d.asked, [key]: fill(draftSheet(d), ask, askTaken(d, key)) } };
+    // The Skills step's own languages are picked first come, first served in this test.
+    const second = askers(d)[1];
+    d.asked![second.key].choices = { [second.ask.picks!.choices[0].id]: ['Undercommon'] };
+    const guard = d.asked![askers(d)[0].key];
+    expect(Object.values(guard.choices).flat()).toEqual(expect.arrayContaining(['Night watch', 'Drum']));
+    const c = create({ ...fighter(), asked: d.asked });
+    expect(names(c)).toEqual(expect.arrayContaining(['Fighting Style: Reef Guard', 'Watch: Night watch', 'Wanderer']));
+    expect(c.hp.max).toBe(10 + 2 + 1);
+    expect(Object.keys(c.profSources!)).toContain('tool:Drum');
+    expect(c.profSources!['language:Undercommon']).toEqual(['Wanderer']);
+    expect(c.spells.map((s) => [s.level, s.source, s.ability])).toEqual([[0, 'Reef Guard', 'wis']]);
+    expect(Object.values(c.skills)).toContain(2);
+  });
+  it('picking another option drops what was picked inside the old one', () => {
+    load();
+    let d: Draft = { ...newDraft('2024'), ...fighter() };
+    const { key, ask } = askers(d)[0];
+    const a = fill(draftSheet(d), ask);
+    const watch = ask.picks!.choices.find((x) => x.label === 'Watch')!.id;
+    d = cleanDraft({ ...d, asked: { [key]: { ...a, choices: { ...a.choices, [watch]: ['Day watch'] } } } });
+    expect(Object.values(d.asked![key].choices).flat()).not.toContain('Drum');
+    expect(cleanDraft({ ...d, classChoices: { 'fighting-style': ['Defense'] } }).asked![key]).toBeUndefined();
+  });
+  const CLASS = { ...template.classes[0], id: 'guide', name: 'Guide', source: 'T', spellcasting: undefined, features: [{ level: 1, name: 'Start', text: 'x' }, { level: 2, name: 'Path', text: 'x', choose: { count: 1, feats: 'fighting-style' } }, { level: 3, name: 'Gift', text: 'x', choose: { count: 1, feats: 'general' } }] };
+  it('Level up asks for them, and a feat offered by a class feature raises its score', () => {
+    load({ classes: [CLASS] });
+    const start = create({ classId: 'T:guide', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con' });
+    let d: LevelDraft = newLevelDraft(start);
+    const ch = levelChoices(start, d)[0];
+    d = cleanLevelDraft(start, { ...d, choices: { [ch.id]: ['Reef Guard'] } });
+    expect(levelStepIssues(start, d, 'features').join(' ')).toContain('Reef Guard: skills: pick 1');
+    const { key, ask } = levelAskers(start, d)[0];
+    d = cleanLevelDraft(start, { ...d, asked: { [key]: fill(start, ask, optionTaken(start, d, key)) } });
+    expect(levelStepIssues(start, d, 'review')).toEqual([]);
+    const two = applyLevelUp(start, d);
+    expect(names(two)).toEqual(expect.arrayContaining(['Path: Reef Guard', 'Watch: Night watch']));
+    expect(two.spells.some((s) => s.source === 'Reef Guard' && s.ability === 'wis')).toBe(true);
+    // 8 on average for a d10 or 5 for a d8, CON +2, and Night watch's point for both levels.
+    expect(two.hp.max - start.hp.max).toBe(template.classes[0].hitDie / 2 + 1 + 2 + 2);
+    let e: LevelDraft = newLevelDraft(two);
+    e.subclassId = subclassChoices(two, e)[0]?.id ?? null;
+    e = cleanLevelDraft(two, { ...e, choices: { [levelChoices(two, e)[0].id]: ['Salted'] } });
+    expect(levelStepIssues(two, e, 'features')).toContain('Pick the score the feat raises.');
+    e = cleanLevelDraft(two, { ...e, asked: { [levelAskers(two, e)[0].key]: { ...noAnswers(), raise: ['cha'] } } });
+    expect(applyLevelUp(two, e).abilities.cha).toBe(two.abilities.cha + 1);
+  });
+  it('a feat that offers feats doesn’t go on forever', () => {
+    const notes = crossNotes(load({ feats: [TOUGH, { id: 'loop', name: 'Loop', source: 'T', category: 'general', text: 'x', choose: { count: 1, feats: 'general' } }] }), ['T']);
+    expect(notes('T', 'feats', 'salted').join(' ')).toContain('added by hand');
+  });
+  it('2014: a race’s feat needs its scores, without counting what the feat raises', () => {
+    load({ species: [{ ...FOLK, languages: ['Common'], traits: [], gives: { feat: 'origin' } }], feats: [
+      { id: 'brawler', name: 'Brawler', source: 'T', text: 'x', requires: { scores: { con: 14 }, anyScore: { str: 13, dex: 13 } }, abilityIncrease: { choose: 1, from: ['con'] } },
+      { id: 'late', name: 'Late', source: 'T', text: 'x', requires: { level: 4 } }] }, '2014');
+    const base = (str: number, con: number, speciesFeat = 'T:brawler'): Draft => ({ ...newDraft('2014'), method: 'manual', speciesId: 'T:folk', classId: 'fighter', speciesFeat, base: { str, dex: 10, con, int: 10, wis: 10, cha: 10 } });
+    expect(speciesFeats(base(10, 10)).map((f) => f.id)).toEqual(['grappler', 'T:brawler']);
+    expect(featNeed(base(10, 10), 'T:brawler')).toBe('STR 13 or DEX 13, CON 14');
+    expect(stepIssues(base(13, 13), 'abilities')).toEqual(['Brawler needs CON 14. Raise the score or pick another feat.']);
+    expect(stepIssues(base(13, 14), 'abilities')).toEqual([]);
+    expect(stepIssues(base(12, 14, 'grappler'), 'abilities')).toEqual(['Grappler needs STR 13. Raise the score or pick another feat.']);
   });
 });

@@ -345,12 +345,17 @@ artifact build, Pages workflow, version = commit count).
   (`spellcasting.metaNote`) until cleared, the next cast or a rest; 2024 Twinned counts as one level higher. Innate Sorcery is a switch in the
   sorcery points section (`spellcasting.innate`: +1 DC, advantage; Incarnate's 2-point start), Arcane Apotheosis makes one option free per turn
   (`turn.freeMeta`, back with New turn). Blank sorcerer sheets get an "Add N sorcery points" button.
+- v1.108: the leftovers of v1.107 (Omer asked why they were still missing: **finish what a "gaps" task lists before calling it done**). Options of a
+  book choice ask for their own picks, up to three deep (`OptionNamed.picks`/`raise`, `openPicks`, `optionAsk` in featPicks; creator `askers` with
+  `step`/`feature`, Level up `levelAskers` + `LevelDraft.asked`, `missedAsk` for late picks). Skilled is an ordinary asker now: one `training` choice of
+  skills and tools (`skilledPicks` in srd.ts; books' Skilled without `gives` gets it too). A race's feat must meet its scores on the Abilities step
+  (`featNeed`, without what the feat itself raises) and feats for higher levels aren't offered (`speciesFeats`). 2014 steeds: tap the language they
+  understand (`setSteedLanguage`, kept as words in the stat block). Seeking Spell can be Arcane Apotheosis's free option (`seekCost`/`paySeeking`).
+  The 2024 Soldier picks a gaming set (missing in the source data, fixed in srd-fixes).
 
 ## Backlog / ideas raised
 
-- Book import gaps: picks inside an option of a `choose` aren't asked for (the check screen says so); requirements written as text are only shown.
+- Book import: a feat picked inside another feat doesn’t raise its score (the check screen says so); requirements written as text are only shown.
 - SRD magic items aren't in the app's own list yet (task row #54); a book file could hold them.
-- Level up gaps: cantrips (2024) and Mystic Arcanum spells can't be swapped in the wizard; Skilled gives skills only, not tools.
-- Follower gaps: no summon spells beyond the SRD's; a steed's one language is a line of text, not a pick.
-- Metamagic gaps: Seeking Spell on the roll card always costs its point (Arcane Apotheosis isn't offered there).
-- Creator gaps: a 2014 feat's score requirement isn't checked in the creator.
+- Level up gaps: cantrips (2024) and Mystic Arcanum spells can't be swapped in the wizard.
+- Followers: no summon spells beyond the SRD's.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { asSpirit, blockInit, blockSave, blockSkill, crValue, damageFollower, draconicSpirit, endedSummons, findMonsters, fromMonster, healFollower, monsterTypes, monsters, newHireling, otherworldlySteed, spiritTypes, srdMonster, summon, summonSpells } from './followers';
+import { asSpirit, blockInit, blockSave, blockSkill, crValue, damageFollower, draconicSpirit, endedSummons, findMonsters, fromMonster, healFollower, monsterTypes, monsters, newHireling, otherworldlySteed, setSteedLanguage, spiritTypes, spokenLanguages, steedLanguage, srdMonster, summon, summonSpells } from './followers';
 
 const caster = () => {
   const c = newCharacter('2024');
@@ -108,6 +108,13 @@ describe('spirits (v1.107)', () => {
     expect([horse.block!.type, horse.block!.scores[3], horse.block!.languages]).toEqual(['celestial', 6, 'Understands one language you speak (your choice)']);
     const fey = asSpirit('2014', horse, 'Fey');
     expect([fey.block!.type, fey.block!.languages]).toEqual(['fey', horse.block!.languages]);
+    expect([steedLanguage(horse), steedLanguage(owl)]).toEqual(['', null]);
+    const speaks = setSteedLanguage(horse, 'Elvish');
+    expect([steedLanguage(speaks), speaks.block!.languages]).toEqual(['Elvish', 'Understands Elvish (a language you speak)']);
+    expect(steedLanguage(asSpirit('2014', speaks, 'Fiend'))).toBe('Elvish');
+    expect(steedLanguage(setSteedLanguage(setSteedLanguage(speaks, 'Dwarvish'), ''))).toBe('');
+    expect(spokenLanguages({ ...c, otherProfs: 'Armor: Shields\nLanguages: Common, Dwarvish' })).toEqual(['Common', 'Dwarvish']);
+    expect(spokenLanguages({ ...c, profSources: { 'language:Orc': ['x'], 'tool:Drum': ['x'] } })).toEqual(['Orc']);
     // A plain creature stays what it is.
     const wolf = fromMonster(srdMonster('2014', 'wolf')!, 'companion');
     expect(spiritTypes('2014', wolf)).toEqual([]);
