@@ -945,6 +945,14 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 .lib-check { display: flex; flex-direction: column; gap: 4px; }
 .lib-have { border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; margin: 6px 0; }
 .lib-have p { margin: 0 0 6px; }
+.lib-list li.lib-group { padding: 10px 0 4px; color: var(--muted); font-weight: 700; font-size: 13px; }
+.lib-block { border-top: 1px solid var(--line); }
+.lib-block summary { cursor: pointer; padding: 9px 0; font-weight: 600; }
+.lib-table { overflow-x: auto; margin-bottom: 8px; }
+.lib-table table { border-collapse: collapse; font-size: 13px; }
+.lib-table th, .lib-table td { padding: 4px 8px; text-align: center; border-bottom: 1px solid var(--line); }
+.lib-table th { color: var(--muted); font-weight: 600; vertical-align: bottom; }
+.info-body .facts { margin: 4px 0 8px; }
 .lib-kind summary { cursor: pointer; font: 600 16px var(--round); padding: 8px 0; }
 .book-tag { color: var(--accent); border-color: var(--accent); max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; flex: none; }
 .source-filter { width: 100%; box-sizing: border-box; }

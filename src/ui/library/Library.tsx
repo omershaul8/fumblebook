@@ -5,13 +5,14 @@ import { bookFileText, describeEntry, KIND_ONE, kindCount, KINDS, parseJson, rea
 import { bookEntries, crossNotes, inFreeRules, libraryBooks, mergeBooks, saveLibrary } from '../../lib/library';
 import { loadCharacters } from '../../lib/storage';
 import { InfoPop } from '../create/parts';
+import { FreeRules } from './FreeRules';
 
 const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
 const RULES = { '2014': '2014', '2024': '2024', both: '2014 and 2024' };
 /** A colour for the spine that stays the same for each book. */
 const spine = (id: string) => ({ ['--hue' as string]: String([...id].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 7)) });
 
-type View = { name: 'shelf' } | { name: 'import' } | { name: 'text'; title: string; text: string; file: string; hint: string } | { name: 'check'; file: BookFile; from: string } | { name: 'book'; id: string };
+type View = { name: 'shelf' } | { name: 'free' } | { name: 'import' } | { name: 'text'; title: string; text: string; file: string; hint: string } | { name: 'check'; file: BookFile; from: string } | { name: 'book'; id: string };
 
 /** Settings › Library: the shelf of imported books. */
 export function Library({ onBack }: { onBack: () => void }) {
@@ -26,7 +27,7 @@ export function Library({ onBack }: { onBack: () => void }) {
     setKept(await saveLibrary(next));
   };
   const book = view.name === 'book' ? books.find((b) => b.id === view.id) : undefined;
-  const title = view.name === 'check' ? 'Check the book' : view.name === 'import' ? 'Import a book' : view.name === 'text' ? view.title : book ? book.name : 'Library';
+  const title = view.name === 'free' ? 'The free rules' : view.name === 'check' ? 'Check the book' : view.name === 'import' ? 'Import a book' : view.name === 'text' ? view.title : book ? book.name : 'Library';
 
   return (
     <>
@@ -41,7 +42,10 @@ export function Library({ onBack }: { onBack: () => void }) {
             <p className="hint">Books of your own content. Switched-on books appear everywhere in the app.</p>
             {message && <p className="lib-said" role="status">{message}</p>}
             <ul className="shelf">
-              <li><i className="spine free" aria-hidden /><span className="grow"><b>The free rules (SRD)</b><small>Built in · 2014 and 2024</small></span><span className="tag">always on</span></li>
+              <li>
+                <button type="button" className="shelf-open" onClick={() => show({ name: 'free' })}><i className="spine free" aria-hidden /><span className="grow"><b>The free rules (SRD)</b><small>Built in · 2014 and 2024 · tap to read</small></span></button>
+                <span className="tag">always on</span>
+              </li>
               {books.map((b) => (
                 <li key={b.id} className={b.on ? '' : 'off'}>
                   <button type="button" className="shelf-open" onClick={() => show({ name: 'book', id: b.id })}>
@@ -59,6 +63,8 @@ export function Library({ onBack }: { onBack: () => void }) {
             </div>
             <p className="hint">The template is a file with one filled-in example of everything. Copy an example, change the words, import it.</p>
           </>
+        ) : view.name === 'free' ? (
+          <FreeRules />
         ) : view.name === 'import' ? (
           <ImportView books={books} onRead={(file, from) => show({ name: 'check', file, from })} />
         ) : view.name === 'text' ? (

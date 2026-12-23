@@ -12,6 +12,8 @@ const LIST = DATA as Record<Edition, MetaOption[]>;
 let extra: Record<Edition, MetaOption[]> = { '2014': [], '2024': [] };
 /** Metamagic from switched-on Library books. */
 export const setBookMetamagic = (lists: Record<Edition, MetaOption[]>): void => { extra = lists; };
+/** The free rules' options, without Library books. */
+export const freeMetamagic = (edition: Edition): MetaOption[] => LIST[edition];
 export const metamagicList = (edition: Edition): MetaOption[] => (extra[edition].length ? [...LIST[edition], ...extra[edition]] : LIST[edition]);
 
 /** Options that can join another option on the same spell. */

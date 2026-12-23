@@ -92,6 +92,13 @@ const LINEAGE_SPELLS = {
   'fiendish-legacy-infernal': ['Fire Bolt', 'Hellish Rebuke', 'Darkness'],
 };
 
+/** Words cut at a line end of the printed rules ("ex- pended"), put back together in every text. */
+const joinWords = (x) => {
+  if (typeof x === 'string') return x.replace(/\btime- the\b/g, 'time—the').replace(/\b(two|\d(?:st|nd|rd|th))- (?=[a-z])/g, '$1-').replace(/([A-Za-z])- (?=[a-z])/g, '$1');
+  if (Array.isArray(x)) return x.map(joinWords);
+  return x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, joinWords(v)])) : x;
+};
+
 export function fixSrd(data, { skillNames }) {
   const cls = (key) => byId(data.classes, key);
   const sub = (c, key) => byId(cls(c).subclasses, key);
@@ -202,5 +209,5 @@ export function fixSrd(data, { skillNames }) {
     if (weight !== null) for (const x of [g, ...data.weapons, ...data.armor]) if (x.id === g.id) x.weight = weight;
     if (cost) g.cost = cost;
   }
-  return data;
+  return joinWords(data);
 }

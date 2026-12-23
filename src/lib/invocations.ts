@@ -25,6 +25,8 @@ export const PREFIX = 'Eldritch Invocation: ';
 let extra: Record<Edition, Invocation[]> = { '2014': [], '2024': [] };
 /** Invocations from switched-on Library books. */
 export const setBookInvocations = (lists: Record<Edition, Invocation[]>): void => { extra = lists; };
+/** The free rules' invocations, without Library books. */
+export const freeInvocations = (ed: Edition): Invocation[] => LISTS[ed];
 export const invocationList = (ed: Edition): Invocation[] => (extra[ed].length ? [...LISTS[ed], ...extra[ed]] : LISTS[ed]);
 export const findInvocation = (ed: Edition, name: string): Invocation | undefined => invocationList(ed).find((x) => x.name === name);
 

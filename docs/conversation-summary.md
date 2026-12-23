@@ -370,6 +370,10 @@ artifact build, Pages workflow, version = commit count).
 - v1.115: the rest sheet says what each feature gives back (Omer): one line per spent feature, "Font of Magic 1 → 5 sorcery points"
   (`usesBack` in rest.ts, units by feature; also in the short rest list), items "2 → 6 charges", allies with their HP, and Sorcerous
   Restoration when it was used. Was one "Features" line with names only.
+- v1.116: the free rules can be read (Omer: "why can't I see what's inside"). Library › The free rules opens `src/ui/library/FreeRules.tsx`:
+  2024/2014 switch, name search, a foldable list per kind, tap an entry for its facts, text and (classes) level table. Entries come from
+  `src/lib/freeRules.ts` (`freeSections`, free rules only: `BASE_SRD`, `freeMonsters`, `freeInvocations`, `freeMetamagic`). Words cut by the
+  printed rules' line ends ("ex- pended") are joined in the data (`joinWords` in srd-fixes).
 
 ## Backlog / ideas raised
 

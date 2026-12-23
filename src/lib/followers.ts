@@ -18,6 +18,8 @@ export const setBookMonsters = (lists: Record<Edition, Monster[]>): void => {
   MONSTERS = { '2014': [...BASE['2014'], ...lists['2014']], '2024': [...BASE['2024'], ...lists['2024']] };
 };
 
+/** The free rules' creatures, without Library books. */
+export const freeMonsters = (edition: Edition): Monster[] => BASE[edition];
 export const monsters = (edition: Edition): Monster[] => MONSTERS[edition];
 export const srdMonster = (edition: Edition, id: string): Monster | undefined => MONSTERS[edition].find((m) => m.id === id);
 
