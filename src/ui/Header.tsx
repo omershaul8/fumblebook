@@ -12,6 +12,7 @@ import { NumInput, Pips } from './fields';
 import { NameField } from './Pages';
 import { Icon } from './icons';
 import { PortraitImg } from './Portrait';
+import { shownPortrait } from '../lib/defaultPortraits';
 import { archName, healthStage, heartbeat, hpReaction } from '../lib/portrait';
 import type { TabProps } from './types';
 import { Floating } from './outside';
@@ -31,12 +32,13 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const low = frac <= 0.25;
   const react = useHpReaction(c.hp.current);
   const stage = healthStage(c, maxHp(c));
-  const stunned = !!c.portrait?.effects && c.conditions.includes('Stunned');
+  const pic = shownPortrait(c);
+  const stunned = pic.effects && c.conditions.includes('Stunned');
 
   const missing = c.locked ? missingBooks(c) : [];
 
   return (
-    <header className={c.portrait ? 'hero framed' : 'hero'}>
+    <header className="hero framed">
       <div className="hero-top">
         <div className="hero-id">
           <button type="button" className="back" onClick={onBack}>‹ Characters</button>
@@ -54,21 +56,15 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
         <div className={['ring-wrap', react ? `re-${react.kind} re-${react.n % 2 ? 'a' : 'b'}` : ''].filter(Boolean).join(' ')}>
           <button
             type="button"
-            className={['ring', low ? 'low' : '', c.portrait ? `photo st-${healthStage(c, maxHp(c))}` : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
+            className={['ring', low ? 'low' : '', `photo st-${stage}`, c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
             style={{ ['--p' as string]: `${frac * 100}%`, ['--beat' as string]: `${heartbeat(c.hp.current, maxHp(c))}s` }}
             onClick={onHp}
             aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
-            {c.portrait ? <PortraitImg c={c} className="in-ring" live react={react} /> : (
-              <span>
-                <b>{c.hp.current}</b>
-                <small>of {maxHp(c)} HP</small>
-                {c.hp.temp > 0 && <em>+{c.hp.temp} temp</em>}
-              </span>
-            )}
+            <PortraitImg c={c} className="in-ring" live react={react} />
           </button>
           {react?.kind === 'heal' && <i key={react.n} className="ring-heal" aria-hidden />}
-          {!!c.portrait?.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden>
+          {pic.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden>
             {/* Turning Pages: the spell's name is written round the top of the arch instead of a turning circle */}
             <svg viewBox="0 0 146 216" preserveAspectRatio="xMidYMin meet">
               <path id="conc-arch" d="M-6 110 V73 A79 79 0 0 1 152 73 V110" fill="none" />
@@ -76,11 +72,9 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             </svg>
           </span>}
           {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
-          {c.portrait && (
-            <span className="hp-badge" aria-hidden>
-              {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {maxHp(c)}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
-            </span>
-          )}
+          <span className="hp-badge" aria-hidden>
+            {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {maxHp(c)}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
+          </span>
           <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}><Icon name="camera" size={16} /></button>
         </div>
       </div>

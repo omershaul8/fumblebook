@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { cropRect, healthStage, iconCondition, portraitMotion, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
+import { shownPortrait } from '../lib/defaultPortraits';
 import { maxHp } from '../lib/rules';
 import { HEALTH_STAGES, type Character, type HealthStage } from '../lib/types';
 import type { Edit } from './types';
 import { scrimClose } from './outside';
 
 /**
- * The character's photo with its health effect (or nothing if there is no portrait).
+ * The character's photo, or the drawn portrait for their race, with its health effect.
  * `live` (the sheet header only) adds the moving condition effects and plays `react` (damage / healing) once per `n`.
  */
 export function PortraitImg({ c, className, icon = true, live = false, react }: {
   c: Character; className?: string; icon?: boolean; live?: boolean; react?: { kind: 'hit' | 'heal'; n: number } | null;
 }) {
-  if (!c.portrait) return null;
+  const portrait = shownPortrait(c);
   const stage = healthStage(c, maxHp(c));
-  const view = portraitView(c.portrait, stage);
-  const fx = c.portrait.effects;
+  const view = portraitView(portrait, stage);
+  const fx = portrait.effects;
   const motion = live && fx ? portraitMotion(c.conditions, !!c.spellcasting?.concentration) : [];
   const cond = fx ? (live ? iconCondition(c.conditions) : topCondition(c.conditions)) : null;
   return (
@@ -141,7 +142,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
         {cropping ? <Cropper arch file={cropping.file} onDone={done} onCancel={() => setCropping(null)} /> : (
           <>
             <div className="row portrait-main">
-              {p ? <PortraitImg c={c} className="big" /> : <span className="portrait-empty">📷</span>}
+              <PortraitImg c={c} className="big" />
               <div className="grow col-gap">
                 <PickImage className="primary" label="Choose photo" onPick={(file) => setCropping({ file, target: 'main' })}>{p ? 'Change photo…' : 'Choose photo…'}</PickImage>
                 {p && (confirm
@@ -149,7 +150,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
                   : <button type="button" className="ghost danger-text" onClick={() => setConfirm(true)}>Remove portrait</button>)}
               </div>
             </div>
-            {!p && <p className="hint">Pick a picture from your device, then drag and zoom it into the circle. It's shrunk to a small square, so saves stay light.</p>}
+            {!p && <p className="hint">This is the drawn portrait for {c.species.trim() ? 'your race' : 'a character without a race'}. To use your own, pick a picture from your device, then drag and zoom it into place. It's shrunk to a small square, so saves stay light.</p>}
             {p && (
               <>
                 <p className="label-caps">Health stages</p>

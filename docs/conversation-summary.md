@@ -418,6 +418,11 @@ artifact build, Pages workflow, version = commit count).
   doesn't move when concentration starts or ends (Omer).
 - v1.130: Turning Pages: Level up's class, subclass and feat cards (`.lv-card`) show the chosen one (Omer: "it's not clear what class is
   chosen"; the look had wiped its border and tint): inked circle on each card, red dot, red name and red box on the chosen one.
+- v1.131: characters without a picture get a simple drawn portrait for their race (Omer), so the sheet header is always the framed portrait
+  (Midnight: the photo ring). `src/lib/defaultPortraits.ts`: SVG faces for human, elf, half-elf, dwarf, halfling, gnome, orc/half-orc, goliath,
+  tiefling, dragonborn, and a hooded stranger for unknown or empty races; `faceFor` goes by the race's name, `tintFor` colours drow and
+  dragonborn (kind of dragon). `shownPortrait(c)` = own picture or the drawn one with health effects on; never saved in the character. The
+  character lists still show the initial without a picture. The old no-picture wax seal/number ring in the header is no longer used.
 
 ## Backlog / ideas raised
 

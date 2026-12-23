@@ -653,7 +653,6 @@ button.stat { font: inherit; color: inherit; }
 .avatar.photo .fx-cond { display: none; }
 .portrait-sheet { display: flex; flex-direction: column; gap: 12px; max-height: 92vh; overflow: auto; }
 .portrait-main { gap: 16px; }
-.portrait-empty { width: 110px; height: 110px; border-radius: 50%; border: 2px dashed rgb(var(--accent-rgb) / .5); display: grid; place-items: center; font-size: 32px; flex: none; }
 .col-gap { display: flex; flex-direction: column; gap: 8px; }
 .danger-text { color: var(--bad-ink); }
 .label-caps { margin: 4px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--muted); text-transform: uppercase; }
