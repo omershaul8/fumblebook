@@ -411,6 +411,10 @@ artifact build, Pages workflow, version = commit count).
   122 × 190 on phones up to 375 px), Level up and Rest below. HP is on the badge only. Hit, heal, temp HP, concentration (gold dots running round the arch; since v1.127 inside the gap between picture and ink frame, off the line, Omer's screenshot) and condition effects fit the
   arch. Names shrink so a long word doesn't break (`--word` from `NameField`). The cropper marks the arch; portraits are saved at 512 px (were 320). Without a portrait the wax seal
   stays; Midnight keeps its ring. Next idea, demo made, Omer to pick: a living portrait that breathes, turns and blinks (`ui-redesign/fantasy/portrait-anim/living/`).
+- v1.128: concentration in the framed portrait is the spell's name in red-to-gold ink round the top of the arch (Omer chose B from
+  project files `portrait/concentration/`; replaces the gold dots). `archName` in portrait.ts shrinks long names and cuts them after 36
+  letters. Shown while health effects are on, as before; Midnight keeps its turning dotted circle, which
+  no longer makes the page wider than the screen.
 
 ## Backlog / ideas raised
 

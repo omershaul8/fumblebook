@@ -12,7 +12,7 @@ import { NumInput, Pips } from './fields';
 import { NameField } from './Pages';
 import { Icon } from './icons';
 import { PortraitImg } from './Portrait';
-import { healthStage, heartbeat, hpReaction } from '../lib/portrait';
+import { archName, healthStage, heartbeat, hpReaction } from '../lib/portrait';
 import type { TabProps } from './types';
 import { Floating } from './outside';
 
@@ -22,6 +22,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const { roll } = useDice();
   const [lvMenu, setLvMenu] = useState<'menu' | 'confirm' | null>(null);
   const [explain, setExplain] = useState<'ac' | 'speed' | null>(null);
+  const conc = archName(c.spellcasting.concentration);
   const ac = acBreakdown(c);
   const speed = speedBreakdown(c);
   const toggle = (k: 'ac' | 'speed') => setExplain((e) => (e === k ? null : k));
@@ -68,8 +69,11 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           </button>
           {react?.kind === 'heal' && <i key={react.n} className="ring-heal" aria-hidden />}
           {!!c.portrait?.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden>
-            {/* Turning Pages: the gold dots run in the gap between the picture and its ink frame instead of a turning circle */}
-            <svg viewBox="0 0 146 216" preserveAspectRatio="none" fill="none"><path pathLength="640" d="M73 213 H8 A5 5 0 0 1 3 208 V73 A70 70 0 0 1 143 73 V208 A5 5 0 0 1 138 213 Z" /></svg>
+            {/* Turning Pages: the spell's name is written round the top of the arch instead of a turning circle */}
+            <svg viewBox="0 0 146 216" preserveAspectRatio="xMidYMin meet">
+              <path id="conc-arch" d="M-6 110 V73 A79 79 0 0 1 152 73 V110" fill="none" />
+              <text fontSize={conc.size}><textPath href="#conc-arch" startOffset="50%" textAnchor="middle">✦ {conc.text} ✦</textPath></text>
+            </svg>
           </span>}
           {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
           {c.portrait && (

@@ -86,3 +86,11 @@ export function heartbeat(current: number, max: number): number {
   const f = max > 0 ? Math.max(0, Math.min(0.25, current / max)) : 0.25;
   return Math.round((0.6 + f * 2) * 100) / 100;
 }
+
+/** The concentration spell as written round the portrait's arch: long names get smaller letters, very long ones are cut. */
+export function archName(spell: string): { text: string; size: number } {
+  const name = spell.trim();
+  const text = name.length > 36 ? `${name.slice(0, 35).trimEnd()}…` : name;
+  // A letter is about 0.55 of the font size wide; the ✦ on each side and their spaces count as four letters
+  return { text, size: Math.min(15, Math.round((215 / (0.55 * (text.length + 4))) * 10) / 10) };
+}

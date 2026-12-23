@@ -803,6 +803,8 @@ html, body { touch-action: pan-x pan-y; }
 .ring-wrap .mv-stars i:nth-child(1) { left: 46%; top: 0; }
 .ring-wrap .mv-stars i:nth-child(2) { left: 4%; top: 64%; }
 .ring-wrap .mv-stars i:nth-child(3) { right: 4%; top: 64%; }
+/* The turning circle's square corners must not make the page wider than the screen (v1.128) */
+.hero:has(.mv-conc) { overflow-x: clip; }
 .ring-wrap .mv-conc { position: absolute; left: -6px; top: -6px; width: calc(100% + 12px); aspect-ratio: 1; border-radius: 50%; border: 3px dotted rgb(214 170 60 / .9); pointer-events: none; animation: mv-spin 9s linear infinite; }
 @keyframes mv-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {

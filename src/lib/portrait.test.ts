@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cropRect, healthStage, heartbeat, hpReaction, iconCondition, portraitMotion, portraitView, topCondition } from './portrait';
+import { archName, cropRect, healthStage, heartbeat, hpReaction, iconCondition, portraitMotion, portraitView, topCondition } from './portrait';
 
 const hp = (current: number, max = 20, failures = 0) => ({ hp: { current, max, temp: 0 }, deathSaves: { successes: 0, failures } });
 
@@ -51,5 +51,18 @@ describe('portrait motion', () => {
     expect(hpReaction(4, 4)).toBeNull();
     expect(heartbeat(5, 20)).toBe(1.1);
     expect(heartbeat(1, 100)).toBeLessThan(0.65);
+  });
+});
+
+describe('spell name on the arch', () => {
+  it('writes short names large, long names smaller, and cuts very long ones', () => {
+    expect(archName(' Bless ')).toEqual({ text: 'Bless', size: 15 });
+    const long = archName('Protection from Evil and Good');
+    expect(long.text).toBe('Protection from Evil and Good');
+    expect(long.size).toBeLessThan(15);
+    const cut = archName('A spell of my own with a really very long name');
+    expect(cut.text).toHaveLength(36);
+    expect(cut.text.endsWith('…')).toBe(true);
+    expect(cut.size).toBeGreaterThan(9);
   });
 });
