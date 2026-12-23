@@ -169,7 +169,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     const empower = picked.includes('Empowered Spell') ? empowerDice(c) : undefined;
     // Attack spells roll to hit first (with Seeking ready), then damage.
     if (attack) {
-      roll({ kind: 'attack', label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && seekCost(next) !== null, notes: lines, advantage: innate ? INNATE_ADVANTAGE : undefined });
+      roll({ kind: 'attack', spell: true, label: `${s.name}${tag}${beams > 1 ? ` · ${beams} beams` : ''}`, bonus: spellAttack(c, s.ability) ?? 0, damage: dmg || undefined, damageType: dmgType, empower, seeking: seeking && seekCost(next) !== null, notes: lines, advantage: innate ? INNATE_ADVANTAGE : undefined });
     } else if (dmg) roll({ kind: 'damage', label: `${s.name}${tag}`, damage: dmg, damageType: dmgType, empower, notes: lines });
     onCast();
   };

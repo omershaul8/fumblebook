@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  addToLog, ago, critText, d20Detail, d20From, diceDetail, rollDice, rollDie, rollEffects, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
+  addToLog, ago, critText, d20Detail, d20From, diceDetail, modeOf, rollDice, rollDie, rollEffects, type D20Kind, type DiceRoll, type RollEffects, type RollMode,
 } from '../../lib/dice';
 import { newId } from '../../lib/character';
 import { compose, dieFaces, dot, rollPath, tilt, rotate, rotationCss, type Vec } from '../../lib/polyhedra';
 import { signed } from '../../lib/rules';
 import { paySeeking, seekCost } from '../../lib/metamagic';
+import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
 import type { Edit } from '../types';
 
@@ -75,6 +76,12 @@ export interface RollRequest {
   advantage?: string;
   /** Lines to show with the result, such as who a twinned spell also hits. */
   notes?: string[];
+  /** Skill checks: which skill, for what items do to it. */
+  skill?: string;
+  /** The attack on the sheet being rolled, for its extra damage. */
+  attackId?: string;
+  /** A spell attack. */
+  spell?: boolean;
   /** Roll for someone else (a follower): their conditions set advantage/disadvantage instead of yours. */
   who?: { conditions: string[]; exhaustion?: number };
 }
@@ -225,43 +232,72 @@ const MODE_NAME: Record<RollMode, string> = { normal: 'Normal', adv: 'Advantage'
 function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: RollRequest; onClose: () => void }) {
   const [look] = useDiceLook();
   const isD20 = req.kind !== 'damage';
-  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(req.who ? { edition: c.edition, conditions: req.who.conditions, exhaustion: req.who.exhaustion ?? 0 } : c, req.kind as D20Kind, req.ability, req.advantage) : { mode: 'normal', penalty: 0, notes: [] }),
+  // What items do to this roll: some of it counts by itself, the rest is ticked below the dice.
+  const { notes: itemNotes, options } = useMemo(() => (req.who ? { notes: [], options: [] } : rollSituations(c, req)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [req]);
+  const effects: RollEffects = useMemo(() => (isD20 ? rollEffects(req.who ? { edition: c.edition, conditions: req.who.conditions, exhaustion: req.who.exhaustion ?? 0 } : c, req.kind as D20Kind, req.ability, req.advantage, itemNotes) : { mode: 'normal', penalty: 0, notes: [] }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [req]);
   const [mode, setMode] = useState<RollMode>(effects.mode);
   const dmgExpr = req.damage ?? '';
   const isCrit = (d20: number[], m: RollMode) => req.kind === 'attack' && d20From(d20, 0, m).kept === 20;
+  /** The weapon's dice, and those of every extra that can apply (shown and added when ticked). Extras of a natural 20 are never doubled. */
+  const rollDamage = (crit: boolean) => ({
+    dmg: dmgExpr ? rollDice(dmgExpr, { crit }) : null,
+    extra: Object.fromEntries(options.filter((o) => o.dice).map((o) => [o.id, rollDice(o.dice!, { crit: crit && !o.nat20 })])) as Record<string, DiceRoll>,
+  });
   const [round, setRound] = useState(() => {
     const d20 = [rollDie(20), rollDie(20)];
-    return { n: 0, d20, dmg: dmgExpr ? rollDice(dmgExpr, { crit: isCrit(d20, effects.mode) }) : null };
+    return { n: 0, d20, ...rollDamage(isCrit(d20, effects.mode)) };
   });
+  const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [ids] = useState(() => ({ test: newId(), dmg: newId() }));
-  const bonus = (req.bonus ?? 0) + effects.penalty;
-  const test = isD20 ? d20From(round.d20, bonus, mode) : null;
   const crit = isCrit(round.d20, mode);
+  const offered = options.filter((o) => !o.nat20 || crit || !isD20);
+  const isOn = (o: RollOption) => picked[o.id] ?? (o.on && (!o.nat20 || crit));
+  const ticked = offered.filter(isOn);
+  const bonus = (req.bonus ?? 0) + effects.penalty + ticked.reduce((n, o) => n + (o.bonus ?? 0), 0);
+  const test = isD20 ? d20From(round.d20, bonus, mode) : null;
+  const extras = round.dmg ? ticked.filter((o) => o.dice).map((o) => ({ o, roll: round.extra[o.id] })) : [];
+  const dmgFlat = (round.dmg?.flat ?? 0) + ticked.reduce((n, o) => n + (o.damageBonus ?? 0), 0);
+  const dmgTotal = (round.dmg?.total ?? 0) - (round.dmg?.flat ?? 0) + dmgFlat + extras.reduce((n, e) => n + e.roll.total, 0);
   const [tumbling, setTumbling] = useState(look === '3d');
   const pickMode = (m: RollMode) => {
     setMode(m);
     // A crit appearing or going away changes the damage dice.
-    if (dmgExpr && isCrit(round.d20, m) !== crit) setRound((r) => ({ ...r, dmg: rollDice(dmgExpr, { crit: isCrit(r.d20, m) }) }));
+    if (dmgExpr && isCrit(round.d20, m) !== crit) setRound((r) => ({ ...r, ...rollDamage(isCrit(r.d20, m)) }));
   };
+  /** Tick or untick an option: pays for it, and lets go of another one of its group. */
+  const tick = (o: RollOption) => {
+    const on = !isOn(o);
+    const gone = on && o.group ? offered.filter((x) => x !== o && x.group === o.group && isOn(x)) : [];
+    if (on && o.cost && !canPay(gone.reduce((d, x) => { settle(d, x, true); return d; }, structuredClone(c)), o)) return;
+    if ([o, ...gone].some((x) => x.cost || x.lasting)) edit((d) => { gone.forEach((x) => settle(d, x, true)); settle(d, o, !on); });
+    const next = { ...picked, [o.id]: on, ...Object.fromEntries(gone.map((x) => [x.id, false])) };
+    setPicked(next);
+    if (o.effect) pickMode(modeOf([...effects.notes, ...options.filter((x) => x.effect && next[x.id])]));
+  };
+  /** The next attack starts without what was used up; "against a dragon" and the like stay ticked. */
+  const nextRoll = () => setPicked((p) => Object.fromEntries(Object.entries(p).filter(([id]) => !options.some((o) => o.id === id && (o.cost || o.nat20)))));
 
   // Log the roll (same ids while you switch modes on this card). One edit, so the two entries don't overwrite each other.
   useEffect(() => {
     edit((d) => {
       if (test) d.rollLog = addToLog(d.rollLog, { id: ids.test, label: req.label, total: test.total, detail: d20Detail(test), crit: test.kept === 20, fumble: test.kept === 1 });
-      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: round.dmg.total, detail: diceDetail(round.dmg) + (crit ? ' · crit' : ''), crit });
+      if (round.dmg) d.rollLog = addToLog(d.rollLog, { id: ids.dmg, label: req.kind === 'damage' ? req.label : `${req.label} damage`, total: dmgTotal, detail: [diceDetail({ ...round.dmg, flat: dmgFlat }), ...extras.map((e) => `+ ${e.roll.total} ${e.o.type}`), crit ? '· crit' : ''].filter(Boolean).join(' '), crit });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [round, mode]);
+  }, [round, mode, picked]);
 
   const again = () => {
     const d20 = [rollDie(20), rollDie(20)];
-    setRound((r) => ({ n: r.n + 1, d20, dmg: dmgExpr ? rollDice(dmgExpr, { crit: isCrit(d20, mode) }) : null }));
+    setRound((r) => ({ n: r.n + 1, d20, ...rollDamage(isCrit(d20, mode)) }));
+    nextRoll();
     setEmp({ sel: [], done: [] });
     if (look === '3d') setTumbling(true);
   };
-  const rollDamageAgain = () => { setRound((r) => ({ ...r, dmg: rollDice(dmgExpr, { crit }) })); setEmp({ sel: [], done: [] }); };
+  const rollDamageAgain = () => { setRound((r) => ({ ...r, ...rollDamage(crit) })); setEmp({ sel: [], done: [] }); };
   // Empowered Spell: pick damage dice, reroll them once.
   const [emp, setEmp] = useState<{ sel: number[]; done: number[] }>({ sel: [], done: [] });
   const empMax = req.empower ?? 0;
@@ -293,7 +329,7 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const done = useCallback(() => setTumbling(false), []);
 
   if (tumbling) {
-    const dice = isD20 ? round.d20.slice(0, mode === 'normal' ? 1 : 2).map((v) => ({ sides: 20, value: v })) : dmgDice.map((d) => ({ sides: d.sides, value: d.value }));
+    const dice = isD20 ? round.d20.slice(0, mode === 'normal' ? 1 : 2).map((v) => ({ sides: 20, value: v })) : [...dmgDice, ...extras.flatMap((e) => e.roll.dice)].map((d) => ({ sides: d.sides, value: d.value }));
     if (dice.length) return <Tumble dice={dice} onDone={done} />;
   }
 
@@ -328,6 +364,17 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
           </>
         )}
 
+        {offered.length > 0 && (
+          <div className="roll-opts">
+            <small className="muted">{isD20 && !round.dmg ? 'Tick what applies' : 'Tick what applies to this hit'}</small>
+            <div className="row wrap filter-chips">
+              {offered.map((o) => (
+                <button key={o.id} type="button" className={isOn(o) ? 'chip on' : 'chip'} aria-pressed={isOn(o)} disabled={!isOn(o) && !o.group && !canPay(c, o)} onClick={() => tick(o)}>{o.label}{o.source !== req.label && <small> ({o.source})</small>}</button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {round.dmg && (
           <div className={isD20 ? 'roll-dmg card' : 'roll-dmg'}>
             {isD20 && <div className="row"><b className="grow">Damage · {crit ? critText(dmgExpr) : dmgExpr} {req.damageType}</b>{crit && <span className="tag gold">dice doubled</span>}</div>}
@@ -337,8 +384,11 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
                     <Die sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 48} spin={flickerMs > 0} tone={emp.done.includes(i) ? 'gold' : emp.sel.includes(i) ? 'rose' : 'teal'} />
                   </button>
                 : <Die key={i} sides={d.sides} value={dmgShown[i] ?? d.value} size={isD20 ? 40 : 56} spin={flickerMs > 0} />)}
-              {round.dmg.flat !== 0 && <span className="muted">{round.dmg.flat < 0 ? '−' : '+'} {Math.abs(round.dmg.flat)}</span>}
-              <span className="muted">=</span><b className="dmg-total">{round.dmg.total}</b>
+              {dmgFlat !== 0 && <span className="muted">{dmgFlat < 0 ? '−' : '+'} {Math.abs(dmgFlat)}</span>}
+              {extras.map(({ o, roll }) => (
+                <span key={o.id} className="dmg-extra"><span className="muted">+</span>{roll.dice.map((d, i) => <Die key={i} sides={d.sides} value={d.value} size={isD20 ? 34 : 44} tone="rose" />)}<span>{roll.dice.length > 1 || roll.flat ? `${roll.total} ` : ''}{o.type}</span></span>
+              ))}
+              <span className="muted">=</span><b className="dmg-total">{dmgTotal}</b>
             </div>
           </div>
         )}

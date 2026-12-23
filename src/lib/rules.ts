@@ -55,14 +55,15 @@ export const activeItems = (c: Character): Item[] =>
   (c.items ?? []).filter((i) => i.equipped && (!i.requiresAttunement || i.attuned) && i.modifiers?.length);
 
 /** Active items and features from Library books that change numbers (the ones that only count sometimes: while switched on). */
-const modifierSources = (c: Character): { name: string; modifiers?: ItemModifier[] }[] =>
+export const modifierSources = (c: Character): { name: string; modifiers?: ItemModifier[] }[] =>
   [...activeItems(c), ...(c.features ?? []).filter((f) => f.modifiers?.length && (!f.when || f.on))];
 
 /** Keep current HP within the highest HP after an item that raised it comes off. */
 export const fitHp = (c: Character): Character => (c.hp.current > maxHp(c) ? { ...c, hp: { ...c.hp, current: maxHp(c) } } : c);
 
-/** Whether a bonus with a condition counts now. */
+/** Whether a bonus with a condition counts now. One for a situation ("against spells") is never in the numbers. */
 function counts(c: Character, m: ItemModifier): boolean {
+  if (m.when) return false;
   if (m.if === 'unarmored') return !c.items.some((i) => i.equipped && i.armor);
   if (m.if === 'giant-strength') {
     const worn = (id: string) => activeItems(c).some((i) => i.srdId?.startsWith(id));
@@ -82,7 +83,7 @@ export const itemBonus = (c: Character, ...targets: string[]): number =>
 
 /** Items that set a number ("your Strength is 19", "your speed becomes 30"): the highest one. */
 const itemSet = (c: Character, target: string): Part | undefined =>
-  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && m.set).map((m) => ({ label: i.name, value: m.amount }))).sort((x, y) => y.value - x.value)[0];
+  modifierSources(c).flatMap((i) => i.modifiers!.filter((m) => m.target === target && m.set && !m.when).map((m) => ({ label: i.name, value: m.amount }))).sort((x, y) => y.value - x.value)[0];
 
 /** Proficiency bonus, with an Ioun Stone of Mastery. */
 export const profBonus = (c: Character): number => proficiencyBonus(totalLevel(c)) + itemBonus(c, 'prof');
@@ -109,7 +110,7 @@ export const saveBonus = (c: Character, a: Ability): number =>
 export function checkBonus(c: Character, a: Ability, prof: ProfLevel): number {
   const pb = profBonus(c);
   const extra = prof === 2 ? pb * 2 : prof === 1 ? pb : c.jackOfAllTrades ? Math.floor(pb / 2) : 0;
-  return abilityMod(c, a) + extra + itemBonus(c, 'checks');
+  return abilityMod(c, a) + extra + itemBonus(c, 'checks', `check:${a}`);
 }
 
 export function skillBonus(c: Character, skillId: string): number {
@@ -118,7 +119,12 @@ export function skillBonus(c: Character, skillId: string): number {
   return checkBonus(c, skill.ability, c.skills[skillId] ?? 0) + itemBonus(c, `skill:${skillId}`);
 }
 
-export const passive = (c: Character, skillId: string): number => 10 + skillBonus(c, skillId);
+/** Passive score: advantage that always counts (a Sentinel Shield) adds 5. */
+export function passive(c: Character, skillId: string): number {
+  const all = modifierSources(c).flatMap((i) => i.modifiers!).filter((m) => !m.when).map((m) => m.target);
+  const has = (side: string) => all.includes(`${side}:skill:${skillId}`) || all.includes(`${side}:checks`);
+  return 10 + skillBonus(c, skillId) + (has('adv') ? 5 : 0) - (has('dis') ? 5 : 0);
+}
 
 export const initiative = (c: Character): number => checkBonus(c, 'dex', 0) + c.initiativeBonus + itemBonus(c, 'initiative');
 

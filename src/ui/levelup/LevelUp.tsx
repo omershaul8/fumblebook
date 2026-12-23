@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import {
-  applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
-  hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
+  applyLevelUp, averageHp, chosenClass, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
+  hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, arcanumSwapOptions, cantripSwapOptions, invocationAsks, levelChoiceOptions, sheetAt, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
   multiclassSkills, newClassFeatures, newClassLevel, newLevelDraft, newSubclassFeatures, scoresAfter, spellGroupOptions, subclassChoices,
   subclassSpells, newSpeciesSpells, type LevelDraft, type LevelStep,
 } from '../../lib/levelup';
@@ -10,7 +10,8 @@ import { LEVEL_LABEL } from '../../lib/spells';
 import { SRD, SRD_CREDIT } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
 import { noAnswers } from '../../lib/featPicks';
-import { FeatAsk, RaisePick } from '../create/FeatAsk';
+import { FeatAsk, NeedTicks, RaisePick } from '../create/FeatAsk';
+import { Swap } from './Swap';
 import { ChipPick, Rule } from '../create/parts';
 import { useStepInView } from '../create/useStepInView';
 import { bookLine, BookTag } from '../library/BookTag';
@@ -194,11 +195,11 @@ function FeaturesStep({ c, d, set }: StepProps) {
           {ms && <ChipPick label={`${cls.name} skill`} count={ms.choose} options={ms.from} name={skillName} selected={d.skills} onChange={(v) => set({ ...d, skills: v })} />}
           {choices.map((ch) => ch.kind === 'text'
             ? <TextPicks key={ch.id} label={ch.label} count={ch.count} values={d.choices[ch.id] ?? []} onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} />
-            : <ChipPick key={ch.id} label={ch.label} count={ch.count} options={choiceOptions(c, ch)} selected={d.choices[ch.id] ?? []}
+            : <ChipPick key={ch.id} label={ch.label} count={ch.count} options={levelChoiceOptions(c, d, ch)} selected={d.choices[ch.id] ?? []}
                 onChange={(v) => set({ ...d, choices: { ...d.choices, [ch.id]: v } })} detail={ch.options?.some((x) => x.desc) ? (o) => <p className="rule-text">{ch.options?.find((x) => x.name === o)?.desc}</p> : undefined} />)}
           {levelAskers(c, d).map(({ key, ask }) => {
             const p = { ask, answers: d.asked?.[key], onChange: (a: FeatAnswers) => set({ ...d, asked: { ...d.asked, [key]: a } }) };
-            return <Fragment key={key}><RaisePick {...p} scores={c.abilities} /><FeatAsk {...p} c={c} taken={optionTaken(c, d, key)} /></Fragment>;
+            return <Fragment key={key}><RaisePick {...p} c={sheetAt(c, d)} scores={c.abilities} /><FeatAsk {...p} c={sheetAt(c, d)} scores={c.abilities} taken={optionTaken(c, d, key)} /></Fragment>;
           })}
           {ex > 0 && <ChipPick label="Expertise" count={ex} options={expertiseOptions(c, d)} name={skillName} selected={d.expertise} onChange={(v) => set({ ...d, expertise: v })} hint="Double your proficiency bonus for these skills." />}
           {inv > 0 && <ChipPick label="Eldritch Invocations" count={inv} options={levelInvocationOptions(c, d).map((x) => x.name)} selected={d.invocations} book={(o) => findInvocation(c.edition, o)?.book}
@@ -212,6 +213,7 @@ function FeaturesStep({ c, d, set }: StepProps) {
               onChange={(v) => set({ ...d, invSwap: v })} hint="Whenever you gain a Warlock level you can replace one invocation with another you qualify for."
               about={(n) => { const x = findInvocation(c.edition, n); return x ? invocationText(x) : ''; }} />
           )}
+          <NeedTicks asks={[...new Set(invocationAsks(c, d).map((x) => x.text))]} confirmed={d.confirmed} onChange={(confirmed) => set({ ...d, confirmed })} />
           {lessonsPicked(d) && <OriginFeatPick c={lessonsSheet(c, d)} pick={d.lessons ?? newFeatPick()} taken={lessonsTaken(c, d)} onChange={(p) => set({ ...d, lessons: p })} />}
           {sw && (
             <Swap title="Swap a Metamagic option (optional)" from={sw.from.map((n) => [n, n])} to={sw.to.map((n) => [n, n])} value={d.metaSwap}
@@ -220,38 +222,6 @@ function FeaturesStep({ c, d, set }: StepProps) {
         </section>
       )}
       {level === 1 && <p className="hint">Multiclassing: you get this class’s level 1 features, but not its saving throws or full starting proficiencies.</p>}
-    </div>
-  );
-}
-
-/** Optional swap when gaining a level: forget one thing, learn another. */
-function Swap(props: {
-  title: string; hint: string; from: [string, string][]; to: [string, string][]; value?: { from: string; to: string } | null;
-  onChange: (v: { from: string; to: string } | null) => void; about?: (to: string) => string;
-}) {
-  const { value } = props;
-  const text = value?.to ? props.about?.(value.to) : '';
-  return (
-    <div className="meta-swap">
-      <p className="label-caps">{props.title}</p>
-      <div className="row wrap">
-        <label className="field"><span>Forget</span>
-          <select value={value?.from ?? ''} onChange={(e) => props.onChange(e.target.value ? { from: e.target.value, to: value?.to ?? '' } : null)}>
-            <option value="">Keep them all</option>
-            {props.from.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>
-        {value?.from && (
-          <label className="field"><span>Learn instead</span>
-            <select value={value.to} onChange={(e) => props.onChange({ from: value.from, to: e.target.value })}>
-              <option value="">Pick one</option>
-              {props.to.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-      {text && <p className="rule-text">{text}</p>}
-      <p className="hint">{props.hint}</p>
     </div>
   );
 }
@@ -319,8 +289,8 @@ function AsiStep({ c, d, set }: StepProps) {
               <small className="clamp">{feat.desc}</small>
             </button>
           ))}
-          {chosen && <RaisePick ask={chosen.feat} answers={d.asi.answers} scores={c.abilities} onChange={(answers) => setAsi({ answers })} />}
-          {chosen && <FeatAsk c={c} ask={chosen.feat} answers={d.asi.answers} taken={featTaken(c, d)} onChange={(answers) => setAsi({ answers })} />}
+          {chosen && <RaisePick c={sheetAt(c, d)} ask={chosen.feat} answers={d.asi.answers} scores={c.abilities} onChange={(answers) => setAsi({ answers })} />}
+          {chosen && <FeatAsk c={sheetAt(c, d)} scores={c.abilities} ask={chosen.feat} answers={d.asi.answers} taken={featTaken(c, d)} onChange={(answers) => setAsi({ answers })} />}
           {chosen && <section className="card"><p className="rule-text">{chosen.feat.desc}</p></section>}
           <p className="hint">More feats come from books you import under Settings › Library.</p>
         </>
@@ -333,6 +303,8 @@ function SpellsStep({ c, d, set }: StepProps) {
   const srd = SRD[c.edition];
   const spell = (id: string) => srd.spells.find((s) => s.id === id);
   const sw = spellSwapOptions(c, d);
+  const csw = cantripSwapOptions(c, d);
+  const asw = arcanumSwapOptions(c, d);
   const named = (name: string, lv: number) => `${name} · ${LEVEL_LABEL[lv]}`;
   return (
     <div className="step">
@@ -346,6 +318,18 @@ function SpellsStep({ c, d, set }: StepProps) {
             onChange={(v) => set({ ...d, spells: { ...d.spells, [g.key]: v } })} />
         </section>
       ))}
+      {csw && (
+        <section className="card">
+          <Swap title="Swap a cantrip (optional)" from={csw.from.map((s) => [s.id, s.name])} to={csw.to.map((id) => [id, spell(id)!.name])} value={d.cantripSwap}
+            onChange={(v) => set({ ...d, cantripSwap: v })} about={(id) => spell(id)?.desc ?? ''} hint={`Whenever you gain a ${csw.cls} level you can replace one of your cantrips.`} />
+        </section>
+      )}
+      {asw && (
+        <section className="card">
+          <Swap title="Swap a Mystic Arcanum spell (optional)" from={asw.from.map((s) => [s.id, named(s.name, s.level)])} to={asw.to.map((id) => { const s = spell(id)!; return [id, named(s.name, s.level)]; })} value={d.arcanumSwap}
+            onChange={(v) => set({ ...d, arcanumSwap: v })} about={(id) => spell(id)?.desc ?? ''} hint="Whenever you gain a Warlock level you can replace one arcanum with another Warlock spell of the same level." />
+        </section>
+      )}
       {sw && (
         <section className="card">
           <Swap title="Swap a spell (optional)" from={sw.from.map((s) => [s.id, named(s.name, s.level)])} to={sw.to.map((id) => { const s = spell(id)!; return [id, named(s.name, s.level)]; })}

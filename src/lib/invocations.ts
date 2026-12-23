@@ -9,6 +9,8 @@ export interface Invocation {
   desc: string;
   /** Prerequisite as the book writes it. */
   prereq: string;
+  /** Requirements in words, from books. */
+  needs?: string[];
   /** Pact boon or invocation it needs (2014 "Pact of the Blade" feature, 2024 "Pact of the Blade"/"Thirsting Blade" invocation). */
   pact?: string;
   /** 2014: spell it needs (Eldritch Blast). */
@@ -47,6 +49,8 @@ export interface InvocationContext {
   have: string[];
   /** Pact boon (2014), if any. */
   pact?: string | null;
+  /** Checks requirements in words; returns what is missing. */
+  lacks?: (needs: string[]) => string[];
   /** SRD ids of known spells. */
   spells: string[];
 }
@@ -56,6 +60,7 @@ export function invocationNeeds(inv: Invocation, x: InvocationContext): string |
   if (inv.level > x.warlockLevel) return `Warlock level ${inv.level}`;
   if (inv.pact && !x.have.includes(inv.pact) && x.pact !== inv.pact) return inv.pact;
   if (inv.spell && !x.spells.includes(inv.spell)) return inv.spell === 'eldritch-blast' ? 'the Eldritch Blast cantrip' : inv.spell;
+  if (inv.needs && x.lacks) return x.lacks(inv.needs).join(', ') || null;
   return null;
 }
 

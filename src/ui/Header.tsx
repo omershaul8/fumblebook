@@ -1,3 +1,4 @@
+import { acSituations } from '../lib/situations';
 import { useEffect, useRef, useState } from 'react';
 import {
   acBreakdown, applyDamage, applyHealing, classSummary, concentrationDC, saveBonus, CONDITIONS, exhaustionEffects, initiative, inspirationLabel,
@@ -101,6 +102,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           total={explain === 'ac' ? ac.total : speed.total}
           unit={explain === 'speed' ? ' ft' : ''}
           note={explain === 'ac' ? 'Equip or unequip armor and shields in the Inventory tab.' : undefined}
+          sometimes={explain === 'ac' ? acSituations(c) : undefined}
           onClose={() => setExplain(null)}
         />
       )}
@@ -255,7 +257,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   );
 }
 
-function Breakdown(props: { title: string; parts: Part[]; total: number; unit: string; note?: string; onClose: () => void }) {
+function Breakdown(props: { title: string; parts: Part[]; total: number; unit: string; note?: string; sometimes?: string[]; onClose: () => void }) {
   return (
     <div className="breakdown" role="region" aria-label={`${props.title} breakdown`}>
       <div className="row"><b className="grow">{props.title}</b><button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button></div>
@@ -267,6 +269,7 @@ function Breakdown(props: { title: string; parts: Part[]; total: number; unit: s
           <tr className="total"><td>Total</td><td>{props.total}{props.unit}</td></tr>
         </tbody>
       </table>
+      {props.sometimes?.map((t) => <p key={t} className="hint">Sometimes: {t}</p>)}
       {props.note && <p className="hint">{props.note}</p>}
     </div>
   );

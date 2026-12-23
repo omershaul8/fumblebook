@@ -29,7 +29,9 @@ export interface SpellPick { key: string; label: string; count: number; list: st
 /** `cantripsFrom`: the extra cantrips come from this class's list. `skill`: the skill the option gives. */
 export interface OptionNamed extends Named { profs?: string[]; cantrips?: number; cantripsFrom?: string; skill?: string;
   /** What the option itself lets you pick, and the scores it raises when it is a feat (books only). */
-  picks?: AskedPicks; raise?: FeatRaise }
+  picks?: AskedPicks; raise?: FeatRaise;
+  /** What it needs, each in words; `prereq.ts` checks them. */
+  needs?: string[] }
 /** `training`: skills and tools in one list; the options without a `skill` are tools. */
 export interface ClassChoice { id: string; label: string; kind: 'option' | 'expertise' | 'text' | 'skill' | 'language' | 'tool' | 'training'; count: number; options?: OptionNamed[];
   /** Level up only asks for this since v1.102, so older sheets may still have to choose. */
@@ -105,6 +107,8 @@ export interface SrdSubclass extends FromBook { id: string; name: string; desc: 
   /** Magic of its own, for a class without it (a third caster). 20 rows. */
   casting?: { ability: Ability; caster: 'full' | 'half' | 'third' | 'pact'; list: string; preparedBy?: 'level' | 'half'; rows: { slots: number[]; cantrips: number; prepared: number | null }[] } }
 export interface SrdLevelFeat extends FromBook, FeatRaise {
+  /** Needs besides level and scores, in words (books only). */
+  needs?: string[];
   fx?: FeatureFx;
   picks?: AskedPicks;
   /** Need all of these scores. */
@@ -118,7 +122,7 @@ export interface SrdLevelFeat extends FromBook, FeatRaise {
 }
 
 /** A feat as the creator offers it. */
-export interface SrdFeat extends FromBook, FeatRaise { id: string; name: string; type: string; desc: string; fx?: FeatureFx; picks?: AskedPicks }
+export interface SrdFeat extends FromBook, FeatRaise { id: string; name: string; type: string; desc: string; fx?: FeatureFx; picks?: AskedPicks; needs?: string[] }
 
 export interface SpeciesBits {
   traits: Named[]; skills: string[]; profs: string[];

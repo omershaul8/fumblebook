@@ -3,7 +3,7 @@
 import { ABILITIES, modifier, signed, SKILLS } from './rules';
 import { crValue, freeMonsters, type Monster } from './followers';
 import { freeInvocations } from './invocations';
-import { catalog, modText } from './items';
+import { catalog, modText, onHitText } from './items';
 import { freeMetamagic } from './metamagic';
 import { BASE_SRD, casterOf, type ClassChoice, type EquipGroup, type FeatRaise, type Named, type SpeciesBits, type Srd, type SrdClass, type SrdGear } from './srd';
 import { LEVEL_LABEL, spellLine } from './spells';
@@ -119,7 +119,7 @@ function magicFacts(srd: Srd, g: SrdGear): [string, string | undefined | false][
     ['Rarity', x.rarity && x.rarity !== 'mundane' && cap(x.rarity)], ['Attunement', x.requiresAttunement && (x.attunementNote ? `Needed, ${x.attunementNote}` : 'Needed')],
     [x.kind === 'armor' ? 'Armor' : x.kind === 'shield' ? 'Shield' : x.kind === 'ammunition' ? 'Ammunition' : 'Weapon', names.length > 12 ? `Any of ${names.length}` : cap(list(names))],
     ['Bonus', x.magicBonus ? `+${x.magicBonus} ${x.kind === 'armor' || x.kind === 'shield' ? 'to AC' : 'to attack and damage rolls'}` : ''],
-    ['Gives', (x.modifiers ?? []).map(modText).join(', ')], [m.pick?.label ?? '', m.pick?.options.map((o) => (o.note ? `${o.name} (${o.note.toLowerCase()})` : o.name)).join(', ')],
+    ['Gives', (x.modifiers ?? []).map(modText).join(', ')], ['On a hit', (x.onHit ?? []).map(onHitText).join('; ')], [m.pick?.label ?? '', m.pick?.options.map((o) => (o.note ? `${o.name} (${o.note.toLowerCase()})` : o.name)).join(', ')],
     ['Charges', ch ? `${ch.max}${ch.when === 'never' ? '' : `, regains ${ch.regain} at ${ch.when}`}` : m.rollCharges?.replace(/([+-])/, ' $1 ')],
   ];
 }

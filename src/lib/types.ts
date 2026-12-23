@@ -93,6 +93,8 @@ export interface ItemCharges {
  * "skill:stealth", "score:str", "attack", "damage", "spell-attack", "spell-dc", "prof" (proficiency bonus), "hp-level" (max HP for every level).
  * `set` makes a score at least the amount, like Gauntlets of Ogre Power (STR 19). For "speed" it is the least walking speed,
  * for "ac" the base AC without armor (before DEX).
+ * "adv:" and "dis:" before "attack", "saves", "save:dex", "checks", "check:str", "skill:stealth" or "initiative" give advantage or
+ * disadvantage; "dis:attacked" is disadvantage for those who attack you.
  */
 export interface ItemModifier {
   target: string; amount: number; set?: boolean;
@@ -102,6 +104,32 @@ export interface ItemModifier {
   if?: 'unarmored' | 'giant-strength';
   /** Attack and damage only: counts for these weapons, which the item also makes you proficient with. */
   weapons?: string[];
+  /** Counts only in this situation ("against spells"): never added to the numbers on the sheet, ticked on the roll card instead. */
+  when?: string;
+  /** Attack rolls: only with this item, or only with other weapons. */
+  with?: 'this' | 'other';
+}
+
+/** Extra damage when an attack hits, like a Flame Tongue's fire. */
+export interface OnHit {
+  /** "2d6", or a plain number. */
+  dice?: string;
+  /** Added to the attack roll and the damage. */
+  bonus?: number;
+  /** Damage type; none = the weapon's own. */
+  type?: string;
+  /** When it counts, in words: "against a dragon". */
+  when?: string;
+  /** Counts by itself: on every hit, or on a natural 20. Without it the player ticks it on the roll card. */
+  auto?: 'always' | 'nat20';
+  /** Natural 20 only: offered, not ticked for the player. */
+  ask?: boolean;
+  /** A switch that stays on between rolls, like a burning blade. */
+  lasting?: boolean;
+  /** Charges of the item it costs. */
+  charges?: number;
+  /** Only one of the same group at a time. */
+  group?: string;
 }
 
 export interface WeaponInfo {
@@ -144,6 +172,12 @@ export interface Item {
   charges?: ItemCharges | null;
   /** Bonuses the item gives the character while equipped (and attuned, if it needs it). */
   modifiers?: ItemModifier[];
+  /** Extra damage: with this weapon or ammunition, or (worn items) with any weapon. */
+  onHit?: OnHit[];
+  /** Its lasting extra damage is switched on. */
+  lit?: boolean;
+  /** Advantage, situations and extra damage of the rules item were added to an item from before they existed. */
+  situated?: boolean;
 }
 
 /** Class rule for AC without armor, e.g. Barbarian 10 + DEX + CON. */
@@ -183,6 +217,8 @@ export interface Feature {
   spells?: { level: number; id: string }[];
   /** Ability those spells are cast with, when the feat picks one. */
   spellAbility?: Ability;
+  /** Scores a feat from Lessons of the First Ones raised, to take back when it goes. */
+  raised?: Partial<Record<Ability, number>>;
   /** The feature (id) this one came with, such as a feat's chosen option. */
   from?: string;
 }

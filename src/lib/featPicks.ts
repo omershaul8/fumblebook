@@ -3,13 +3,14 @@
 import { newId } from './character';
 import { applyFx, featureFields, type Grant } from './effects';
 import { knownMetamagic } from './metamagic';
+import { checkNeeds, meetsNeeds } from './prereq';
 import { ABILITIES, SKILLS } from './rules';
 import { SRD, type AskedPicks, type ClassChoice, type FeatRaise, type FeatureFx, type OptionNamed, type SpellPick } from './srd';
 import { srdSpell } from './spells';
 import type { Ability, Character, Feature } from './types';
 
 /** A feat, or anything else that asks the same way. */
-export interface Asking extends FeatRaise { name: string; picks?: AskedPicks; fx?: FeatureFx;
+export interface Asking extends FeatRaise { name: string; picks?: AskedPicks; fx?: FeatureFx; needs?: string[];
   /** Something else already says what its spells are cast with. */
   knownAbility?: boolean }
 export interface FeatAnswers {
@@ -19,6 +20,10 @@ export interface FeatAnswers {
   spells: Record<string, string[]>;
   /** Casts the feat's spells. */
   ability: Ability | null;
+  /** Scores raised by options picked in it, by option name. */
+  raises?: Record<string, Ability[]>;
+  /** Requirements the app can't check that the player says are met. */
+  confirmed?: string[];
 }
 export const noAnswers = (): FeatAnswers => ({ raise: [], choices: {}, expertise: [], spells: {}, ability: null });
 
@@ -40,10 +45,30 @@ export function raised(f: FeatRaise, a: FeatAnswers | null | undefined, scores?:
   const options = raiseOptions(f, scores);
   return options.length <= (f.raiseCount ?? 1) ? options : [...new Set(a?.raise ?? [])].filter((x) => options.includes(x)).slice(0, f.raiseCount ?? 1);
 }
-export function raiseScores(scores: Record<Ability, number>, f: FeatRaise, a: FeatAnswers | null | undefined): Record<Ability, number> {
+const lift = (scores: Record<Ability, number>, f: FeatRaise, up: Ability[]): Record<Ability, number> => {
   const out = { ...scores };
-  for (const x of raised(f, a, scores)) out[x] = Math.max(out[x], Math.min(f.maxScore ?? 20, out[x] + (f.raiseBy ?? 1)));
+  for (const x of up) out[x] = Math.max(out[x], Math.min(f.maxScore ?? 20, out[x] + (f.raiseBy ?? 1)));
   return out;
+};
+/** A feat picked inside the feat that raises scores too: its raise, the scores before it, and what goes up. */
+export interface InnerRaise { name: string; raise: FeatRaise; scores?: Record<Ability, number>; picked: Ability[] }
+export function innerRaises(f: Asking, a: FeatAnswers | null | undefined, scores?: Record<Ability, number>): InnerRaise[] {
+  let now = scores && lift(scores, f, raised(f, a, scores));
+  return openOptions(f, a).filter((o) => o.raise?.increase?.length).map((o) => {
+    const x = { name: o.name, raise: o.raise!, scores: now, picked: raised(o.raise!, { ...noAnswers(), raise: a?.raises?.[o.name] ?? [] }, now) };
+    if (now) now = lift(now, x.raise, x.picked);
+    return x;
+  });
+}
+/** Scores after everything the feat raises, also through feats picked inside it. */
+export function raiseScores(scores: Record<Ability, number>, f: Asking, a: FeatAnswers | null | undefined): Record<Ability, number> {
+  let out = lift(scores, f, raised(f, a, scores));
+  for (const x of innerRaises(f, a, scores)) out = lift(out, x.raise, x.picked);
+  return out;
+}
+/** Points added per score, without a cap (the creator, before scores are set). */
+export function raisePoints(f: Asking, a: FeatAnswers | null | undefined): [Ability, number][] {
+  return [{ raise: f as FeatRaise, picked: raised(f, a) }, ...innerRaises(f, a)].flatMap(({ raise, picked }) => picked.map((x): [Ability, number] => [x, raise.raiseBy ?? 1]));
 }
 
 // ---------- options ----------
@@ -74,7 +99,7 @@ export function choiceOptions(c: Character, ch: ClassChoice): string[] {
   if (ch.kind === 'training') return (ch.options ?? []).filter((o) => (o.skill ? !c.skills[o.skill] : !c.profSources?.[`tool:${o.name}`])).map((o) => o.name);
   if (ch.kind === 'language' || ch.kind === 'tool') return (ch.options ?? []).map((o) => o.name).filter((n) => !c.profSources?.[`${ch.kind}:${n}`]);
   const known = ch.id === 'metamagic' ? knownMetamagic(c).map((o) => o.name) : [];
-  return (ch.options ?? []).map((o) => o.name).filter((n) => !known.includes(n) && !c.features.some((f) => f.name === `${ch.label}: ${n}`));
+  return (ch.options ?? []).map((o) => o.name).filter((n) => !known.includes(n) && !c.features.some((f) => f.name === `${ch.label}: ${n}`) && meetsNeeds(c, ch.options!.find((o) => o.name === n)?.needs));
 }
 
 const skillOf = (ch: ClassChoice, name: string) => ch.options?.find((o) => o.name === name)?.skill ?? '';
@@ -113,21 +138,34 @@ export const asksAbility = (f: Asking, a?: FeatAnswers | null): boolean => gives
 export const castAbility = (f: Asking, a: FeatAnswers | null | undefined, scores?: Record<Ability, number>): Ability | null =>
   (!givesSpells(f, a) ? null : castsWithRaised(f) ? raised(f, a, scores)[0] ?? a?.ability ?? null : a?.ability ?? null);
 
+/** Requirements of the options picked in it that only the player can confirm. */
+export const innerAsks = (c: Character, f: Asking, a: FeatAnswers | null | undefined): string[] => [...new Set(openOptions(f, a).flatMap((o) => checkNeeds(c, o.needs).ask))];
+/** The same for the feat itself. */
+export const ownAsks = (c: Character, f: Asking): string[] => checkNeeds(c, f.needs).ask;
+const unconfirmed = (name: string, asks: string[], a: FeatAnswers | null | undefined): string[] =>
+  asks.filter((t) => !a?.confirmed?.includes(t)).map((t) => `${name}: tick that your character meets “${t}”.`);
+
+/** Does it ask for anything at all, scores and requirements included? */
+export const asksAnything = (f: Asking | undefined | null): f is Asking => !!f && (!!f.increase?.length || !!f.needs?.length || hasPicks(f));
 /** Does it ask for anything besides scores? */
 export const hasPicks = (f: Asking | undefined | null): f is Asking => !!f && (!!f.picks?.choices.length || !!f.picks?.expertise || givesSpells(f));
 
 // ---------- validation ----------
 
 const some = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
-export function raiseIssues(f: Asking, a: FeatAnswers | null | undefined, scores?: Record<Ability, number>): string[] {
+export function raiseIssues(c: Character, f: Asking, a: FeatAnswers | null | undefined, scores?: Record<Ability, number>): string[] {
   const need = raiseCount(f, scores);
-  return raised(f, a, scores).length < need ? [need === 1 ? 'Pick the score the feat raises.' : `Pick ${need} scores the feat raises.`] : [];
+  return [...unconfirmed(f.name, ownAsks(c, f), a), ...(raised(f, a, scores).length < need ? [need === 1 ? 'Pick the score the feat raises.' : `Pick ${need} scores the feat raises.`] : [])];
 }
 
 /** What is still open besides the scores. */
-export function askIssues(c: Character, f: Asking, answers: FeatAnswers | null | undefined, taken: Taken = NONE): string[] {
+export function askIssues(c: Character, f: Asking, answers: FeatAnswers | null | undefined, taken: Taken = NONE, scores?: Record<Ability, number>): string[] {
   const a = answers ?? noAnswers();
-  const out: string[] = [];
+  const out: string[] = unconfirmed(f.name, innerAsks(c, f, a), a);
+  for (const x of innerRaises(f, a, scores)) {
+    const need = raiseCount(x.raise, x.scores);
+    if (x.picked.length < need) out.push(`${x.name}: pick ${some(need, 'score')} to raise.`);
+  }
   const open = openPicks(f, a);
   for (const ch of open.choices) {
     const got = (a.choices[ch.id] ?? []).filter((x) => x.trim());
@@ -166,6 +204,9 @@ export function cleanAnswers(c: Character, f: Asking | undefined | null, a: Feat
   const experts = askedExpertise(c, f, out, taken);
   out.expertise = a.expertise.filter((s) => experts.includes(s)).slice(0, open.expertise);
   out.ability = asksAbility(f, out) ? a.ability : null;
+  const inner = innerRaises(f, { ...out, raises: a.raises }, scores);
+  if (inner.length) out.raises = Object.fromEntries(inner.map((x) => [x.name, x.picked]));
+  if (a.confirmed?.length) out.confirmed = a.confirmed;
   return out;
 }
 
@@ -210,8 +251,8 @@ export function applyAnswers(n: Character, f: Asking, a: FeatAnswers, feature: F
 
 /** A picked option as something that asks: null when it asks for nothing. `ability`: its spells use the class's ability. */
 export function optionAsk(o: OptionNamed, ability?: Ability | null): Asking | null {
-  const ask: Asking = { name: o.name, ...o.raise, ...(o.picks ? { picks: o.picks } : {}), ...(ability ? { knownAbility: true } : {}) };
-  return o.picks || o.raise ? ask : null;
+  const ask: Asking = { name: o.name, ...o.raise, ...(o.picks ? { picks: o.picks } : {}), ...(o.needs ? { needs: o.needs } : {}), ...(ability ? { knownAbility: true } : {}) };
+  return o.picks || o.raise || o.needs?.length ? ask : null;
 }
 
 export const abilityLabel = (a: Ability): string => ABILITIES.find((x) => x.id === a)?.name ?? a;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  abilityBonuses, abilityName, askers, featNeed, speciesFeats, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
+  abilityBonuses, abilityName, askers, featNeed, speciesFeats, stepOptions, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
   fixedSkills, grantedSpells, groupOptions, itemName, newDraft, POINT_BUY_BUDGET, POINT_BUY_COST, pointBuySpent,
   castsAtFirst, proficiencyGroups, setMethod, skillName, speciesOf, speciesTraitChoices, lineageCasting, lineageAbilities, spellGroupOptions, spellGroups, srdFor, STANDARD_ARRAY,
   subraceOf, firstSubclass, firstSubclasses, type Draft,
@@ -25,7 +25,7 @@ const bonusText = (b: Partial<Record<Ability, number>>) =>
 const answer = (d: Draft, key: string, a: FeatAnswers): Draft => ({ ...d, asked: { ...d.asked, [key]: a } });
 /** The scores raised by feats from books that this step gives. */
 function FeatRaisePick({ d, set, from }: StepProps & { from: 'background' | 'species' | 'class' }) {
-  return <>{askers(d).filter((x) => x.step === from).map((x) => <RaisePick key={x.key} ask={x.ask} answers={d.asked?.[x.key]} onChange={(a) => set(answer(d, x.key, a))} />)}</>;
+  return <>{askers(d).filter((x) => x.step === from).map((x) => <RaisePick key={x.key} c={draftSheet(d)} ask={x.ask} answers={d.asked?.[x.key]} onChange={(a) => set(answer(d, x.key, a))} />)}</>;
 }
 
 export function BasicsStep({ d, set }: StepProps) {
@@ -103,7 +103,7 @@ export function ClassStep({ d, set }: StepProps) {
               <input className="text" value={d.classChoices[c.id]?.[0] ?? ''} placeholder="Type your choice" onChange={(e) => set({ ...d, classChoices: { ...d.classChoices, [c.id]: [e.target.value] } })} />
             </label>
           ) : (
-            <ChipPick key={c.id} label={c.label} count={c.count} options={(c.options ?? []).map((o) => o.name)} selected={d.classChoices[c.id] ?? []}
+            <ChipPick key={c.id} label={c.label} count={c.count} options={stepOptions(d, c)} selected={d.classChoices[c.id] ?? []}
               onChange={(v) => set({ ...d, classChoices: { ...d.classChoices, [c.id]: v } })}
               detail={(o) => c.options?.find((x) => x.name === o)?.desc || null} />
           ))}
@@ -147,7 +147,7 @@ export function SpeciesStep({ d, set }: StepProps) {
             {sub?.traits.map((t) => <Rule key={t.name} {...t} />)}
           </ul>
           {speciesTraitChoices(d).map((c) => (
-            <ChipPick key={c.id} label={c.label} count={c.count} options={(c.options ?? []).map((o) => o.name)} selected={d.traitChoices[c.id] ?? []}
+            <ChipPick key={c.id} label={c.label} count={c.count} options={stepOptions(d, c)} selected={d.traitChoices[c.id] ?? []}
               onChange={(v) => set({ ...d, traitChoices: { ...d.traitChoices, [c.id]: v } })} detail={(o) => c.options?.find((x) => x.name === o)?.desc || null} />
           ))}
           {lineageCasting(d) && (

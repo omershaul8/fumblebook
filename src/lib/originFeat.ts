@@ -3,8 +3,9 @@
 // it off again when the invocation is swapped. Pure logic, no React.
 import { newId } from './character';
 import { applyFx, featureFields } from './effects';
-import { applyAnswers, askIssues, cleanAnswers, hasPicks, type Asking, type FeatAnswers, type Taken } from './featPicks';
+import { applyAnswers, askIssues, asksAnything, cleanAnswers, raiseIssues, raiseScores, type Asking, type FeatAnswers, type Taken } from './featPicks';
 import { PREFIX } from './invocations';
+import { meetsNeeds } from './prereq';
 import { ABILITIES, proficiencyBonus, totalLevel } from './rules';
 import { localId, SRD } from './srd';
 import { srdSpell } from './spells';
@@ -35,11 +36,11 @@ const feats = (c: Character) => SRD[c.edition].feats;
 export const pickedFeat = (c: Character, p: FeatPick | null | undefined) => feats(c).find((f) => f.id === p?.featId);
 export const isMagicInitiate = (id: string | null | undefined): boolean => !!id && localId(id) === 'magic-initiate';
 const isSkilled = (id: string): boolean => localId(id) === 'skilled';
-/** What the feat asks for here. Lessons gives no score increase: the 2024 Origin feats have none. */
+/** What the feat asks for here. */
 export const lessonAsk = (c: Character, p: FeatPick | null | undefined): Asking | null => {
   const f = pickedFeat(c, p);
-  const ask = f && !isMagicInitiate(f.id) ? { ...f, increase: undefined } : null;
-  return hasPicks(ask) ? ask : null;
+  const ask = f && !isMagicInitiate(f.id) ? f : null;
+  return asksAnything(ask) ? ask : null;
 };
 const owns = (c: Character, name: string) => c.features.some((f) => f.name === name || f.name.startsWith(`${name} (`));
 
@@ -55,6 +56,7 @@ export function featSpells(c: Character, p: FeatPick, level: 0 | 1, taken: Taken
 /** Origin feats that can still be picked. Each Lessons gives a different feat; Skilled and Magic Initiate may repeat one from elsewhere. */
 export function originFeatOptions(c: Character): string[] {
   return feats(c).filter((f) => {
+    if (!meetsNeeds(c, f.needs)) return false;
     if (c.features.some((x) => x.source === LESSONS && (x.name === f.name || x.name.startsWith(`${f.name} (`)))) return false;
     if (isMagicInitiate(f.id)) return featLists(c).length > 0;
     if (isSkilled(f.id)) return true;
@@ -65,7 +67,7 @@ export function originFeatOptions(c: Character): string[] {
 /** Drop picks that no longer fit. */
 export function cleanFeatPick(c: Character, p: FeatPick, taken: Taken = NONE): FeatPick {
   if (!p.featId || !originFeatOptions(c).includes(p.featId)) return newFeatPick();
-  if (!isMagicInitiate(p.featId)) { const ask = lessonAsk(c, p); return { ...newFeatPick(p.featId), ...(ask ? { answers: cleanAnswers(c, ask, p.answers, taken) } : {}) }; }
+  if (!isMagicInitiate(p.featId)) { const ask = lessonAsk(c, p); return { ...newFeatPick(p.featId), ...(ask ? { answers: cleanAnswers(c, ask, p.answers, taken, c.abilities) } : {}) }; }
   const q = { ...p, list: p.list && featLists(c).includes(p.list) ? p.list : null };
   return { ...q, cantrips: q.cantrips.filter((s) => featSpells(c, q, 0, taken).includes(s)).slice(0, 2), spell: q.spell.filter((s) => featSpells(c, q, 1, taken).includes(s)).slice(0, 1) };
 }
@@ -73,7 +75,7 @@ export function cleanFeatPick(c: Character, p: FeatPick, taken: Taken = NONE): F
 export function featPickIssues(c: Character, p: FeatPick | null | undefined, taken: Taken = NONE): string[] {
   const f = pickedFeat(c, p);
   if (!p || !f) return originFeatOptions(c).length ? [`${LESSONS}: pick an Origin feat.`] : [];
-  if (!isMagicInitiate(f.id)) { const ask = lessonAsk(c, p); return ask ? askIssues(c, ask, p.answers, taken) : []; }
+  if (!isMagicInitiate(f.id)) { const ask = lessonAsk(c, p); return ask ? [...raiseIssues(c, ask, p.answers, c.abilities), ...askIssues(c, ask, p.answers, taken, c.abilities)] : []; }
   if (!p.list) return ['Magic Initiate: pick a spell list.'];
   const out: string[] = [];
   if (!p.ability) out.push('Magic Initiate: pick the spellcasting ability.');
@@ -108,7 +110,14 @@ export function addOriginFeat(c: Character, invocationId: string, p: FeatPick): 
   const feature: Feature = { id: newId(), name: mi ? miName(p.list!) : feat.name, source: LESSONS, description: feat.desc + extra, usesMax: 0, usesUsed: 0, recharge: 'long', ...featureFields(feat.fx) };
   n.features = [...n.features.map((f) => (f.id === invocationId ? { ...f, name: `${PREFIX}${LESSONS} (${feat.name})` } : f)), feature];
   const ask = lessonAsk(c, p);
-  if (ask && p.answers) applyAnswers(n, ask, p.answers, feature, grant, tag);
+  if (ask) {
+    // The feature remembers what it raised, so swapping the invocation away takes it back.
+    const before = n.abilities;
+    n.abilities = raiseScores(before, ask, p.answers);
+    const up = ABILITIES.flatMap(({ id }) => (n.abilities[id] !== before[id] ? [[id, n.abilities[id] - before[id]]] : []));
+    if (up.length) feature.raised = Object.fromEntries(up);
+    if (p.answers) applyAnswers(n, ask, p.answers, feature, grant, tag);
+  }
   return syncAlert(n);
 }
 
@@ -137,6 +146,7 @@ export function removeOriginFeat(c: Character, invocation: Feature): Character {
     if (key.startsWith('expertise:') && n.skills[key.slice(10)]) n.skills[key.slice(10)] = 1;
     if (key.startsWith('skill:')) { delete n.skills[key.slice(6)]; delete sources[`expertise:${key.slice(6)}`]; }
   }
+  for (const [a, by] of Object.entries(feat.raised ?? {})) n.abilities[a as Ability] -= by;
   if (feat.name === 'Alert') n.initiativeBonus = 0;
   const hp = [feat, ...options].reduce((x, f) => x + (f.hpPerLevel ?? 0), 0) * totalLevel(n);
   if (hp) { const max = Math.max(1, n.hp.max - hp); n.hp = { ...n.hp, max, current: Math.min(n.hp.current, max) }; }

@@ -104,7 +104,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
           <div className="stat"><span>Save DC</span><b>{dc ?? '–'}</b></div>
           {atk === null
             ? <div className="stat"><span>Attack</span><b>–</b></div>
-            : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', label: 'Spell attack', bonus: atk, seeking, advantage: innate ? INNATE_ADVANTAGE : undefined })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
+            : <RollButton className="stat" label="Roll spell attack" onTap={() => roll({ kind: 'attack', spell: true, label: 'Spell attack', bonus: atk, seeking, advantage: innate ? INNATE_ADVANTAGE : undefined })}><span>Attack</span><b>{signed(atk)}</b></RollButton>}
         </div>
         {otherAbilities.map((a) => {
           const atk2 = spellAttack(c, a) ?? 0;
@@ -114,7 +114,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
               <div className="row wrap">
                 <div className="field"><span>Ability</span><b className="locked-val">{abName(a)}</b></div>
                 <div className="stat"><span>Save DC</span><b>{spellSaveDC(c, a)}</b></div>
-                <RollButton className="stat" label={`Roll spell attack with ${abName(a)}`} onTap={() => roll({ kind: 'attack', label: `Spell attack (${abName(a)})`, bonus: atk2 })}><span>Attack</span><b>{signed(atk2)}</b></RollButton>
+                <RollButton className="stat" label={`Roll spell attack with ${abName(a)}`} onTap={() => roll({ kind: 'attack', spell: true, label: `Spell attack (${abName(a)})`, bonus: atk2 })}><span>Attack</span><b>{signed(atk2)}</b></RollButton>
               </div>
             </div>
           );

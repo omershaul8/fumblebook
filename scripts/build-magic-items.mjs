@@ -130,6 +130,87 @@ const BONUSES_ED = {
     'ring-of-elemental-command-air': has('resist:lightning'), 'ring-of-elemental-command-earth': has('resist:acid'), 'ring-of-elemental-command-fire': has('immune:fire'),
   },
 };
+/** Advantage and disadvantage. With `when` the player ticks it on the roll card; without, it always counts. */
+const adv = (what, when, more) => ({ target: `adv:${what}`, amount: 0, ...(when ? { when } : {}), ...more });
+const dis = (what, when, more) => ({ target: `dis:${what}`, amount: 0, ...(when ? { when } : {}), ...more });
+const SPELLS = 'against spells', MAGIC = 'against spells and other magical effects', SIGHT = 'when you rely on sight';
+const elemental = (who14) => ({ 2014: [adv('attack', `against ${who14} elementals`), dis('attacked', `by ${who14} elementals`)], 2024: [adv('attack', 'against Elementals'), dis('attacked', 'by Elementals')] });
+/** Bonuses that depend on the situation, and advantage: one list for both editions, or one for each. */
+const SITUATIONS = {
+  'arrow-catching-shield': [add('ac', 2, { when: 'against ranged attacks' })],
+  'belt-of-dwarvenkind': { 2014: [adv('skill:persuasion', 'with dwarves'), adv('saves', 'against poison')], 2024: [adv('skill:persuasion', 'with dwarves and duergar'), adv('saves', 'against being Poisoned')] },
+  'berserker-axe': { 2014: [dis('attack', 'while a foe is within 60 feet', { with: 'other' })], 2024: [dis('attack', '', { with: 'other' })] },
+  'boots-of-elvenkind': { 2014: [adv('skill:stealth', 'when you rely on moving silently')], 2024: [adv('skill:stealth')] },
+  'boots-of-speed': [dis('attacked', 'by opportunity attacks, while the boots are switched on')],
+  'candle-of-invocation': { 2014: ['attack', 'saves', 'checks'].map((x) => adv(x, 'in the candle’s light, if your alignment matches')), 2024: ['attack', 'saves', 'checks'].map((x) => adv(x, 'in the candle’s light')) },
+  'cloak-of-displacement': [dis('attacked', 'until you take damage')],
+  'cloak-of-elvenkind': { 2014: [adv('skill:stealth', 'to hide, with the hood up')], 2024: [adv('skill:stealth')] },
+  'cloak-of-the-bat': [adv('skill:stealth')],
+  'demon-armor': [dis('attack', 'against demons'), dis('saves', 'against demons’ spells and special abilities')],
+  'dragon-scale-mail': { 2014: [adv('saves', 'against Frightful Presence and breath weapons of dragons')], 2024: [adv('saves', 'against breath weapons of Dragons')] },
+  'eyes-of-minute-seeing': [adv('skill:investigation', 'for something within 1 foot')],
+  'eyes-of-the-eagle': [adv('skill:perception', SIGHT)], 'robe-of-eyes': [adv('skill:perception', SIGHT)],
+  'gloves-of-swimming-and-climbing': [add('skill:athletics', 5, { when: 'to climb or swim' })],
+  'holy-avenger': [adv('saves', MAGIC)], 'mantle-of-spell-resistance': [adv('saves', SPELLS)], 'robe-of-the-archmagi': [adv('saves', MAGIC)], 'scarab-of-protection': [adv('saves', SPELLS)],
+  'spellguard-shield': [adv('saves', MAGIC), dis('attacked', 'by spell attacks')], 'staff-of-the-magi': [adv('saves', SPELLS)],
+  'ring-of-spell-turning': { 2014: [adv('saves', 'against a spell that targets only you')], 2024: [adv('saves', SPELLS)] },
+  'necklace-of-adaptation': { 2014: [adv('saves', 'against harmful gases and vapors')], 2024: [adv('saves', 'against being Poisoned')] },
+  oathbow: [adv('attack', 'against your sworn enemy', { with: 'this' }), dis('attack', 'while your sworn enemy lives', { with: 'other' })],
+  ...Object.fromEntries(['air', 'earth', 'fire', 'water'].map((x) => [`ring-of-elemental-command-${x}`, elemental(x)])),
+  'robe-of-scintillating-colors': [dis('attacked', 'by creatures that see the robe while it is active')],
+  'rod-of-alertness': [adv('skill:perception'), adv('initiative'), add('ac', 1, { when: 'in the light of the planted rod' }), add('saves', 1, { when: 'in the light of the planted rod' })],
+  'rod-of-lordly-might': { 2014: [add('check:str', 10, { when: 'to break through a door or barrier (button 5)' })], 2024: [add('skill:athletics', 10, { when: 'to break through a door or barrier (button 5)' })] },
+  'rope-of-climbing': [adv('skill:athletics', 'to climb the knotted rope')],
+};
+const SITUATIONS_ED = {
+  2014: { 'wand-of-binding': ['saves', 'checks'].map((x) => adv(x, x === 'saves' ? 'against being paralyzed or restrained (1 charge)' : 'to escape a grapple (1 charge)')) },
+  2024: {
+    'ioun-stone-of-awareness': [adv('initiative'), adv('skill:perception')], 'sentinel-shield': [adv('initiative'), adv('skill:perception')], 'periapt-of-health': [adv('saves', 'against being Poisoned')],
+    'quarterstaff-of-the-acrobat': [adv('skill:acrobatics'), add('ac', 5, { when: 'against one attack (Reaction)' })],
+    'talisman-of-the-sphere': [adv('skill:arcana', 'to control a Sphere of Annihilation')], 'weapon-of-warning': [adv('initiative')],
+  },
+};
+/**
+ * Extra damage on a hit. No `type` = the weapon's own. `auto`: always, or on a natural 20; the rest is ticked on the roll card.
+ * `lasting`: a switch that stays on, like a burning blade. `group`: only one of them at a time.
+ */
+const hit = (dice, type, when, more) => ({ ...(dice ? { dice } : {}), ...(type ? { type } : {}), ...(when ? { when } : {}), ...more });
+const nat20 = { auto: 'nat20' };
+const ON_HIT = {
+  'dagger-of-venom': [hit('2d10', 'poison', 'if the blade is poisoned and the target fails a DC 15 CON save')],
+  'dragon-slayer': [hit('3d6', '', 'against a dragon')],
+  'dwarven-thrower': { 2014: [hit('1d8', '', 'thrown', { group: 'throw' }), hit('2d8', '', 'thrown at a giant', { group: 'throw' })], 2024: [hit('1d8', 'force', 'thrown', { group: 'throw' }), hit('2d8', 'force', 'thrown at a Giant', { group: 'throw' })] },
+  'flame-tongue': [hit('2d6', 'fire', 'while the blade is ablaze', { lasting: true })],
+  'frost-brand': [hit('1d6', 'cold', '', { auto: 'always' })],
+  'giant-slayer': [hit('2d6', '', 'against a giant')],
+  'helm-of-brilliance': [hit('1d6', 'fire', 'with the weapon set ablaze')],
+  'holy-avenger': [hit('2d10', 'radiant', 'against a fiend or an undead')],
+  'mace-of-disruption': [hit('2d6', 'radiant', 'against a fiend or an undead')],
+  'mace-of-smiting': {
+    2014: [hit('', '', 'against a construct', { bonus: 2 }), hit('2d6', 'bludgeoning', '', { ...nat20, group: 'smite' }), hit('4d6', 'bludgeoning', 'against a construct', { ...nat20, group: 'smite', ask: true })],
+    2024: [hit('', '', 'against a Construct', { bonus: 2 }), hit('7', 'bludgeoning', '', { ...nat20, group: 'smite' }), hit('14', 'bludgeoning', 'against a Construct', { ...nat20, group: 'smite', ask: true })],
+  },
+  oathbow: [hit('3d6', 'piercing', 'against your sworn enemy')],
+  'rod-of-lordly-might': [hit('2d6', 'fire', 'as a flaming blade (button 1)', { lasting: true }), hit('4d6', 'necrotic', 'Drain Life, if the target fails a DC 17 CON save (once a day)')],
+  'staff-of-striking': [1, 2, 3].map((n) => hit(`${n}d6`, 'force', '', { charges: n, group: 'charges' })),
+  'staff-of-thunder-and-lightning': [hit('2d6', 'lightning', 'Lightning (once a day)')],
+  'staff-of-withering': [hit('2d10', 'necrotic', '', { charges: 1 })],
+  'sun-blade': [hit('1d8', 'radiant', 'against an undead')],
+  'sword-of-life-stealing': { 2014: [hit('3d6', 'necrotic', 'not against constructs or undead', nat20)], 2024: [hit('15', 'necrotic', 'not against Constructs or Undead', nat20)] },
+  'sword-of-sharpness': { 2014: [hit('4d6', 'slashing', '', nat20)], 2024: [hit('14', 'slashing', '', nat20)] },
+  'vicious-weapon': { 2014: [hit('2d6', '', '', nat20)], 2024: [hit('2d6', '', '', { auto: 'always' })] },
+  'vorpal-sword': { 2014: [hit('6d8', 'slashing', 'if it can’t lose its head', { ...nat20, ask: true })], 2024: [hit('30', 'slashing', 'if it can’t lose its head', { ...nat20, ask: true })] },
+};
+const SLAY = 'against the right kind of creature that fails a DC 17 CON save (half if it succeeds)';
+const ON_HIT_ED = {
+  2014: { 'arrow-of-slaying': [hit('6d10', 'piercing', SLAY)], 'javelin-of-lightning': [hit('4d6', 'lightning', 'thrown as a bolt of lightning (once a day)')], 'staff-of-power': [hit('1d6', 'force', '', { charges: 1 })] },
+  2024: {
+    'ammunition-of-slaying': [hit('6d10', 'force', SLAY)], 'sword-of-wounding': [hit('2d6', 'necrotic', '', { auto: 'always' })],
+    'thunderous-greatclub': [hit('1d8', 'thunder', '', { auto: 'always', group: 'thunder' }), hit('3d8', 'thunder', 'against a loose object', { group: 'thunder' })],
+  },
+};
+const byEdition = (list, more, ed, id) => [...(list[id] ? (Array.isArray(list[id]) ? list[id] : list[id][ed]) : []), ...(more[ed][id] ?? [])];
+
 /** Books that raise a score for good once read. */
 const STUDY = { 'manual-of-bodily-health': 'con', 'manual-of-gainful-exercise': 'str', 'manual-of-quickness-of-action': 'dex', 'tome-of-clear-thought': 'int', 'tome-of-leadership-and-influence': 'cha', 'tome-of-understanding': 'wis' };
 /** The weapon or armor differs from the ordinary one. */
@@ -187,14 +268,15 @@ function entry(ed, id, name, line, desc, over = {}) {
   const fight = !ammo && /^(?!.*For 1 hour).*?\+(\d) bonus to attack (?:rolls )?and damage rolls/im.exec(desc.split('\n').slice(0, 4).join(' '));
   const armorBonus = (kind === 'armor' || kind === 'shield') && id !== 'arrow-catching-shield' && /\+(\d) bonus to (?:AC|Armor Class)/.exec(desc);
   const magicBonus = over.magicBonus ?? (bases.length && fight ? Number(fight[1]) : armorBonus ? Number(armorBonus[1]) : 0);
-  const modifiers = [...(BONUSES[id] ?? []), ...(BONUSES_ED[ed][id] ?? [])];
+  const modifiers = [...(BONUSES[id] ?? []), ...(BONUSES_ED[ed][id] ?? []), ...byEdition(SITUATIONS, SITUATIONS_ED, ed, id)];
+  const onHit = byEdition(ON_HIT, ON_HIT_ED, ed, id);
   const { charges, rollCharges } = chargesOf(id, desc);
   const pounds = kind === 'wondrous item' || kind === 'rod' ? /\b(?:weighs|weighing) (?:approximately )?([\d,]+) pounds?/.exec(desc) : null;
   used.add(id);
   return {
     id, name, weight: ammo ? AMMO_WEIGHT : pounds ? Number(pounds[1].replace(',', '')) : 0, category: kind === 'wondrous item' ? 'Wondrous Item' : cap(kind), cost: '', desc, contents: [],
     extra: { kind: KINDS[kind], rarity, ...(att ? { requiresAttunement: true, ...(att[1] ? { attunementNote: att[1].replace(/\b(Bard|Cleric|Druid|Sorcerer|Warlock|Wizard|Paladin|Dwarf|Creature|Spellcaster|Attuned)\b/g, (x) => x.toLowerCase()) } : {}) } : {}),
-      ...(magicBonus ? { magicBonus } : {}), ...(charges ? { charges } : {}), ...(modifiers.length ? { modifiers } : {}) },
+      ...(magicBonus ? { magicBonus } : {}), ...(charges ? { charges } : {}), ...(modifiers.length ? { modifiers } : {}), ...(onHit.length ? { onHit } : {}) },
     magic: { ...(bases.length ? { bases } : {}), ...(over.plainName ? { plainName: true } : {}), ...(PICKS[id] ? { pick: PICKS[id] } : {}), ...(rollCharges ? { rollCharges } : {}), ...(STUDY[id] ? { study: STUDY[id] } : {}),
       ...(WEAPON[id] ? { weapon: WEAPON[id] } : {}), ...(ARMOR[id] ? { armor: ARMOR[id] } : {}) },
   };
@@ -353,7 +435,7 @@ for (const [id, f] of files) {
 
 // ---------- checks and output ----------
 
-for (const id of [...Object.keys(BONUSES), ...Object.keys(STUDY), ...Object.keys(WEAPON), ...Object.keys(ARMOR), ...Object.keys(PICKS), ...NO_COUNTER]) if (!used.has(id)) throw new Error(`No item “${id}”`);
+for (const id of [...Object.keys(BONUSES), ...Object.keys(STUDY), ...Object.keys(WEAPON), ...Object.keys(ARMOR), ...Object.keys(PICKS), ...Object.keys(SITUATIONS), ...Object.keys(ON_HIT), ...[SITUATIONS_ED, ON_HIT_ED].flatMap((x) => Object.values(x).flatMap(Object.keys)), ...NO_COUNTER]) if (!used.has(id)) throw new Error(`No item “${id}”`);
 for (const [ed, list] of [['2014', out14], ['2024', out24]]) {
   const ids = list.map((x) => x.id);
   const twice = ids.filter((x, i) => ids.indexOf(x) !== i);

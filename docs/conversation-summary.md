@@ -390,10 +390,15 @@ artifact build, Pages workflow, version = commit count).
 - v1.120: still flickered for Omer ("every time: the top half of the drawer or the entire screen"). Measured: when the sheet's slide and the dimming
   ended (~250 ms), the browser drew the sheet and the page a second time, and v1.119's `overflow: hidden` on the rounded sheet added more drawing. On touch
   screens bottom sheets now appear at once, with no slide or fade (one drawing); mouse screens keep the slide. Don't animate `.pad`/`.scrim` on touch.
+- v1.121: the small gaps (Omer: "Fix the small gaps first"). **Magic items:** `Item.onHit` (extra dice: always / natural 20 / ticked / `lasting` switch kept in `Item.lit`, charges, group), modifiers with
+  `when` (a situation: never in the sheet's numbers) and `with`, targets `adv:…`/`dis:…`/`check:<ability>`. `src/lib/situations.ts` works out what applies to a roll: notes count by themselves (Boots of
+  Elvenkind, noisy armor), options are chips on the roll card ("Tick what applies"), magic ammunition uses one piece, natural 20 extras aren't doubled by a crit. The AC breakdown lists "Sometimes" bonuses. Item form:
+  "only when…" per bonus and "Extra damage on a hit"; books: `when` on bonuses and `onHit`. Older bags get the data once (`situate`). **Level up (2024):** optional swaps of a cantrip (`cantripSwapOptions`, also
+  Blessed/Druidic Warrior) and a Mystic Arcanum spell (`arcanumSwapOptions`); wizards swap a cantrip on the long rest sheet (`restCantripSwap`). **Books:** a feat picked inside another raises its score
+  (`innerRaises`, answers in `FeatAnswers.raises`), also Origin feats from Lessons (`Feature.raised`, taken back on a swap). Requirements in words are read by `src/lib/prereq.ts` (`checkNeeds` → `no` blocks,
+  `ask` = the player ticks it): levels, classes, species, scores, training, spells, features and feats by name; used by Level up, the creator (once scores are set) and invocations. Markdown stars removed from SRD texts.
 
 ## Backlog / ideas raised
 
-- Magic items: extra damage on a hit (Flame Tongue 2d6 fire), advantage and once-in-a-while bonuses are only in the item's text.
-- Book import: a feat picked inside another feat doesn’t raise its score (the check screen says so); requirements written as text are only shown.
-- Level up gaps: cantrips (2024) and Mystic Arcanum spells can't be swapped in the wizard.
+- Magic items: effects that last a while (Potion of Climbing) and once-a-day powers without charges are only in the item's text.
 - Followers: no summon spells beyond the SRD's.

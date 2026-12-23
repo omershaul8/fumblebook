@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { addItem, kindHas, modTargets } from '../lib/items';
-import { isDefenseTarget } from '../lib/defenses';
+import { addItem, hasNoAmount, kindHas, modTargets } from '../lib/items';
 import { attackDamage, attackToHit, MASTERIES_2024, signed } from '../lib/rules';
-import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type RechargeTime, type WeaponInfo } from '../lib/types';
+import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, WEAPON_PROPERTIES, type ArmorInfo, type CoinUnit, type Item, type ItemKind, type ItemModifier, type OnHit, type RechargeTime, type WeaponInfo } from '../lib/types';
 import type { Character } from '../lib/types';
+import { parseDice } from '../lib/dice';
 import { NumInput } from './fields';
 
 const KIND_LABEL: Record<ItemKind, string> = {
@@ -11,8 +11,13 @@ const KIND_LABEL: Record<ItemKind, string> = {
   ring: 'Ring', rod: 'Rod', staff: 'Staff', wand: 'Wand', wondrous: 'Wondrous', other: 'Other',
 };
 const COINS: CoinUnit[] = ['cp', 'sp', 'ep', 'gp', 'pp'];
+const isDice = (s: string) => { const e = parseDice(s); return e.terms.length > 0 || e.flat > 0; };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const BONUS_RANGE = Array.from({ length: 19 }, (_, i) => 9 - i); // +9 … -9
+const HIT_KINDS: ItemKind[] = ['weapon', 'ammunition', 'ring', 'wondrous', 'other'];
+const HIT_MODES = { always: 'Every hit', nat20: 'Natural 20', ask: 'If ticked', switch: 'Switch' } as const;
+type HitMode = keyof typeof HIT_MODES;
+const hitMode = (o: OnHit): HitMode => o.auto ?? (o.lasting ? 'switch' : 'ask');
 const SCORE_RANGE = Array.from({ length: 30 }, (_, i) => 30 - i);
 
 export function Toggle(props: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
@@ -64,6 +69,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
   const setW = (patch: Partial<WeaponInfo>) => setIt((x) => ({ ...x, weapon: { ...x.weapon!, ...patch } }));
   const setA = (patch: Partial<ArmorInfo>) => setIt((x) => ({ ...x, armor: { ...x.armor!, ...patch } }));
   const setMod = (i: number, patch: Partial<ItemModifier>) => setIt((x) => ({ ...x, modifiers: x.modifiers!.map((m, k) => (k === i ? { ...m, ...patch } : m)) }));
+  const setHit = (i: number, patch: Partial<OnHit>) => setIt((x) => ({ ...x, onHit: x.onHit!.map((o, k) => (k === i ? { ...o, ...patch } : o)) }));
   const has = kindHas(it.kind);
   const w = it.weapon;
   const a = it.armor;
@@ -207,7 +213,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
             <p className="hint">Count while the item is equipped{it.requiresAttunement ? ' and you are attuned' : ''}.</p>
             {(it.modifiers ?? []).map((m, i) => (
               <div key={i} className="mod-row">
-                <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(isDefenseTarget(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
+                <select aria-label="What it changes" value={m.target} onChange={(e) => setMod(i, { target: e.target.value, max: undefined, if: undefined, weapons: undefined, set: e.target.value.startsWith('score:') ? m.set : undefined, ...(hasNoAmount(e.target.value) ? { amount: 0 } : m.amount === 0 ? { amount: 1 } : {}) })}>
                   {modTargets().map((g) => (
                     <optgroup key={g.group} label={g.group}>{g.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</optgroup>
                   ))}
@@ -217,14 +223,49 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
                     <option value="add">Add</option><option value="set">Set to</option>
                   </select>
                 )}
-                {!isDefenseTarget(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
+                {!hasNoAmount(m.target) && <select aria-label="Amount" value={m.amount} onChange={(e) => setMod(i, { amount: Number(e.target.value) })}>
                   {(m.set ? SCORE_RANGE : BONUS_RANGE.filter((n) => n !== 0)).map((n) => <option key={n} value={n}>{m.set ? n : signed(n)}</option>)}
                 </select>}
                 <button type="button" className="mini" aria-label="Remove bonus" onClick={() => set({ modifiers: it.modifiers!.filter((_, k) => k !== i) })}>×</button>
+                {!m.set && <input className="text mod-when" aria-label="Only when" placeholder="only when… (empty = always)" value={m.when ?? ''} onChange={(e) => setMod(i, { when: e.target.value || undefined })} />}
               </div>
             ))}
             <button type="button" className="add" onClick={() => set({ modifiers: [...(it.modifiers ?? []), { target: 'ac', amount: 1 }] })}>+ Bonus</button>
           </div>
+
+          {(HIT_KINDS.includes(it.kind ?? 'gear') || it.onHit?.length) ? (
+            <div className="form-sec">
+              <h4>Extra damage on a hit</h4>
+              <p className="hint">{it.kind === 'weapon' ? 'Rolled with this weapon’s damage.' : it.kind === 'ammunition' ? 'Offered when you attack with a weapon that shoots it. One piece is used.' : 'Counts for any weapon while the item is equipped.'}</p>
+              {(it.onHit ?? []).map((o, i) => (
+                <div key={i} className="hit-row">
+                  <div className="grid3">
+                    <Field label="Dice"><input className="text" value={o.dice ?? ''} placeholder="2d6" onChange={(e) => setHit(i, { dice: e.target.value.trim() || undefined })} /></Field>
+                    <Field label="Type">
+                      <select value={o.type ?? ''} onChange={(e) => setHit(i, { type: e.target.value || undefined })}>
+                        <option value="">As the weapon</option>
+                        {DAMAGE_TYPES.map((d) => <option key={d} value={d}>{d}</option>)}
+                      </select>
+                    </Field>
+                    <Field label="Counts">
+                      <select value={hitMode(o)} onChange={(e) => { const v = e.target.value as HitMode; setHit(i, { auto: v === 'always' || v === 'nat20' ? v : undefined, lasting: v === 'switch' || undefined, ask: undefined }); }}>
+                        {Object.entries(HIT_MODES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                      </select>
+                    </Field>
+                  </div>
+                  <div className="row">
+                    <input className="text grow" aria-label="When it counts" placeholder="against a dragon (optional)" value={o.when ?? ''} onChange={(e) => setHit(i, { when: e.target.value || undefined })} />
+                    <button type="button" className="mini" aria-label="Remove extra damage" onClick={() => setIt((x) => { const left = x.onHit!.filter((_, k) => k !== i); return { ...x, onHit: left.length ? left : undefined }; })}>×</button>
+                  </div>
+                  {it.charges && (
+                    <Field label="Charges it costs"><NumInput value={o.charges ?? 0} min={0} max={it.charges.max} label="Charges it costs" onChange={(v) => setHit(i, { charges: v || undefined })} /></Field>
+                  )}
+                  {o.dice && !isDice(o.dice) && <p className="hint warn">Write dice like 2d6 or 1d8 + 1.</p>}
+                </div>
+              ))}
+              <button type="button" className="add" onClick={() => set({ onHit: [...(it.onHit ?? []), { dice: '1d6', type: 'fire', auto: 'always' }] })}>+ Extra damage</button>
+            </div>
+          ) : null}
 
           <div className="form-sec">
             <h4>Every item</h4>

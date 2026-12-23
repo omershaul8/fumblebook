@@ -34,14 +34,14 @@ function One({ c, m, replace }: { c: Character; m: MissedChoice; replace: Replac
   const ask = missedAsk(m, picked);
   const info = (o: string) => m.choice.options?.find((x) => x.name === o)?.desc ?? '';
   const extra = missedCantrips(c, m, picked);
-  const ready = picked.length === m.count && !(ask && (raiseIssues(ask, answers, c.abilities).length || askIssues(c, ask, answers).length)) && (!extra || spells.length === Math.min(extra.count, extra.options.length));
+  const ready = picked.length === m.count && !(ask && (raiseIssues(c, ask, answers, c.abilities).length || askIssues(c, ask, answers, undefined, c.abilities).length)) && (!extra || spells.length === Math.min(extra.count, extra.options.length));
   return (
     <div className="missed">
       <ChipPick label={`${m.choice.label} (${m.cls.name})`} count={m.count} options={choiceOptions(c, m.choice)} selected={picked}
         onChange={(v) => { setPicked(v); setSpells([]); setAnswers(noAnswers()); }} detail={m.choice.kind === 'option' ? (o) => <p className="rule-text">{info(o)}</p> : undefined} />
       {extra && <ChipPick label="Cantrips" count={extra.count} options={extra.options} selected={spells} onChange={setSpells}
         name={(id) => SRD[c.edition].spells.find((s) => s.id === id)?.name ?? id} />}
-      {ask && <><RaisePick ask={ask} answers={answers} scores={c.abilities} onChange={setAnswers} /><FeatAsk c={c} ask={ask} answers={answers} onChange={setAnswers} /></>}
+      {ask && <><RaisePick c={c} ask={ask} answers={answers} scores={c.abilities} onChange={setAnswers} /><FeatAsk c={c} ask={ask} answers={answers} scores={c.abilities} onChange={setAnswers} /></>}
       {ready && <button type="button" className="primary" onClick={() => replace(pickMissed(c, m, picked, spells, answers))}>Add to sheet</button>}
     </div>
   );

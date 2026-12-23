@@ -310,13 +310,15 @@ describe('book gaps (v1.107)', () => {
     const p = { ...newFeatPick('T:harbor-scholar'), answers: noAnswers() };
     const ask = lessonAsk(c, p)!;
     expect(featPickIssues(c, p).length).toBeGreaterThan(4);
-    p.answers = { ...noAnswers(), ability: 'cha', choices: Object.fromEntries(ask.picks!.choices.map((ch) => [ch.id, [askedOptions(c, ask, noAnswers(), ch)[0]]])), expertise: ['history'], spells: Object.fromEntries(ask.picks!.spells.map((s) => [s.key, askedSpellOptions(c, ask, noAnswers(), s).slice(0, 1)])) };
+    p.answers = { ...noAnswers(), ability: 'cha', raise: ['int', 'wis'], choices: Object.fromEntries(ask.picks!.choices.map((ch) => [ch.id, [askedOptions(c, ask, noAnswers(), ch)[0]]])), expertise: ['history'], spells: Object.fromEntries(ask.picks!.spells.map((s) => [s.key, askedSpellOptions(c, ask, noAnswers(), s).slice(0, 1)])) };
     expect(featPickIssues(c, p)).toEqual([]);
     const n = pickMissedLessons(c, inv.id, p);
     expect(n.skills.history).toBe(2);
     expect(n.spells).toHaveLength(c.spells.length + 2);
     expect(n.hp.max).toBe(c.hp.max + 1);
+    expect([n.abilities.int, n.abilities.wis]).toEqual([c.abilities.int + 1, c.abilities.wis + 1]);
     const back = removeOriginFeat(n, n.features.find((f) => f.id === inv.id)!);
+    expect(back.abilities).toEqual(c.abilities);
     expect(back.skills).toEqual(c.skills);
     expect(back.spells.map((s) => s.name)).toEqual(c.spells.map((s) => s.name));
     expect(back.features).toHaveLength(c.features.length);
@@ -431,8 +433,29 @@ describe('picks inside an option (v1.108)', () => {
     expect(applyLevelUp(two, e).abilities.cha).toBe(two.abilities.cha + 1);
   });
   it('a feat that offers feats doesn’t go on forever', () => {
-    const notes = crossNotes(load({ feats: [TOUGH, { id: 'loop', name: 'Loop', source: 'T', category: 'general', text: 'x', choose: { count: 1, feats: 'general' } }] }), ['T']);
-    expect(notes('T', 'feats', 'salted').join(' ')).toContain('added by hand');
+    load({ feats: [TOUGH, { id: 'loop', name: 'Loop', source: 'T', category: 'general', text: 'x', choose: { count: 1, feats: 'general' } }] });
+    const loop = SRD['2024'].levelFeats.find((f) => f.id === 'T:loop')!;
+    expect(JSON.stringify(loop).length).toBeLessThan(20000);
+  });
+  it('a feat picked inside another feat raises its score, also through Level up (v1.121)', () => {
+    const f = book({ feats: [TOUGH, { id: 'path', name: 'Path', source: 'T', category: 'general', text: 'x', abilityIncrease: { choose: 1, from: ['str'] }, choose: { count: 1, label: 'Gift', from: undefined, feats: 'general' } }] });
+    const b = use(f);
+    expect(crossNotes(b, ['T'])('T', 'feats', 'salted')).toEqual([]);
+    const c = { ...create({ classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Defense'] } }) };
+    const at3 = climb(c, 3);
+    let d: LevelDraft = { ...newLevelDraft(at3), asi: { mode: 'feat', abilities: [], featId: 'T:path', answers: noAnswers() } };
+    const feat = SRD['2024'].levelFeats.find((x) => x.id === 'T:path')!;
+    const id = feat.picks!.choices[0].id;
+    const say = (a: Partial<FeatAnswers>) => { d = cleanLevelDraft(at3, { ...d, asi: { ...d.asi, answers: { ...noAnswers(), choices: { [id]: ['Salted'] }, ...a } } }); d.masteries = masteryOptions(at3, d).slice(0, masteryGain(at3, d)).map((w) => w.id); };
+    say({});
+    expect(levelStepIssues(at3, d, 'asi')).toEqual(['Salted: pick 1 score to raise.']);
+    say({ raises: { Salted: ['con'] } });
+    expect(levelStepIssues(at3, d, 'review')).toEqual([]);
+    const n = applyLevelUp(at3, d);
+    expect([n.abilities.str, n.abilities.con]).toEqual([at3.abilities.str + 1, at3.abilities.con + 1]);
+    // Another gift: the score goes down again with the pick.
+    d = cleanLevelDraft(at3, { ...d, asi: { ...d.asi, answers: { ...d.asi.answers!, choices: { [id]: [] } } } });
+    expect(d.asi.answers!.raises).toBeUndefined();
   });
   it('2014: a race’s feat needs its scores, without counting what the feat raises', () => {
     load({ species: [{ ...FOLK, languages: ['Common'], traits: [], gives: { feat: 'origin' } }], feats: [
@@ -444,5 +467,44 @@ describe('picks inside an option (v1.108)', () => {
     expect(stepIssues(base(13, 13), 'abilities')).toEqual(['Brawler needs CON 14. Raise the score or pick another feat.']);
     expect(stepIssues(base(13, 14), 'abilities')).toEqual([]);
     expect(stepIssues(base(12, 14, 'grappler'), 'abilities')).toEqual(['Grappler needs STR 13. Raise the score or pick another feat.']);
+  });
+});
+
+describe('requirements in words (v1.121)', () => {
+  const FEATS = [['armor', { text: 'Proficiency with medium armor' }], ['elf', { species: 'Elf' }], ['caster', { spellcasting: true }], ['port', { text: 'Tidewrack Campaign' }], ['both', { text: 'Elf, Tidewrack Campaign' }]]
+    .map(([id, requires]) => ({ id: `n-${id}`, name: `N ${id}`, source: 'T', category: 'general', text: 'x', requires }));
+  it('Level up blocks what isn’t met and asks for what it can’t know', () => {
+    use(book({ feats: FEATS }));
+    const c = climb(create({ classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Defense'] } }), 3);
+    let d: LevelDraft = { ...newLevelDraft(c), asi: { mode: 'feat', abilities: [], featId: 'T:n-port', answers: noAnswers() } };
+    const of = (id: string) => { const x = featOptions(c, d).find((f) => f.feat.id === `T:n-${id}`)!; return [x.ok, x.need]; };
+    expect([of('armor'), of('elf'), of('caster'), of('port'), of('both')]).toEqual([[true, ''], [false, 'Elf'], [false, 'the ability to cast a spell'], [true, ''], [false, 'Elf']]);
+    expect(levelStepIssues(c, d, 'asi')).toEqual(['N port: tick that your character meets “Tidewrack Campaign”.']);
+    d = cleanLevelDraft(c, { ...d, asi: { ...d.asi, answers: { ...noAnswers(), confirmed: ['Tidewrack Campaign'] } } });
+    expect(levelStepIssues(c, d, 'asi')).toEqual([]);
+  });
+  it('a book’s invocation needs what its text says', () => {
+    use(book({ options: [{ id: 'reef-eye', name: 'Reef Eye', source: 'T', kind: 'invocation', text: 'x', requires: { class: 'warlock', level: 2, text: 'Elf' } }, { id: 'salt-eye', name: 'Salt Eye', source: 'T', kind: 'invocation', text: 'x', requires: { text: 'Proficiency in Athletics' } }] }));
+    const c = create({ classId: 'warlock', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { invocation: ['Pact of the Blade'] } });
+    const list = levelInvocationOptions(c, newLevelDraft(c)).map((x) => x.name);
+    expect([list.includes('Reef Eye'), list.includes('Salt Eye')]).toEqual([false, true]);
+  });
+  it('the creator checks options once the scores are set', () => {
+    const choose = { count: 1, from: [{ name: 'Strong', text: 'x' }, { name: 'Quick', text: 'x' }] };
+    use(book({ species: [{ id: 'folk', name: 'Folk', source: 'T', size: ['Medium'], speed: 30, traits: [{ name: 'Calling', text: 'x', choose }] }], feats: [{ id: 'far', name: 'Far Style', source: 'T', category: 'fighting-style', text: 'x', requires: { scores: { int: 13 } } }] }));
+    const d: Draft = { ...newDraft('2024'), name: 'x', classId: 'fighter', speciesId: 'T:folk', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', method: 'standard', classChoices: { 'fighting-style': ['Far Style'] }, base: { str: 15, dex: 14, con: 13, int: 8, wis: 12, cha: 10 } };
+    expect(stepIssues(d, 'abilities')).toEqual(['Far Style needs INT 13.']);
+    expect(stepIssues({ ...d, base: { ...d.base, int: 13, con: 8 } }, 'abilities')).toEqual([]);
+  });
+});
+
+describe('items from books (v1.121)', () => {
+  it('extra damage, situations and advantage go on the item', () => {
+    use(book({ items: [{ id: 'brine', name: 'Brine Blade', source: 'T', kind: 'weapon', rarity: 'rare', weapon: { category: 'martial', type: 'melee', damage: '1d8', damageType: 'slashing' }, onHit: [{ dice: '1d6', type: 'cold' }, { dice: '2d6', counts: 'natural 20', when: 'against a sailor' }],
+      bonuses: [{ to: 'adv:skill:stealth' }, { to: 'ac', amount: 2, when: 'at sea' }] }] }));
+    const it = addSrdItem(create({ classId: 'fighter', speciesId: 'orc', backgroundId: 'soldier', bgPlus2: 'str', bgPlus1: 'con', classChoices: { 'fighting-style': ['Defense'] } }), SRD['2024'], 'T:brine').items.find((x) => x.srdId === 'T:brine')!;
+    expect(it.onHit).toEqual([{ dice: '1d6', type: 'cold', auto: 'always' }, { dice: '2d6', when: 'against a sailor', auto: 'nat20' }]);
+    expect(it.modifiers).toEqual([{ target: 'adv:skill:stealth', amount: 0 }, { target: 'ac', amount: 2, when: 'at sea' }]);
+    expect(checkEntry('items', { id: 'x', name: 'X', source: 'T', kind: 'weapon', onHit: [{ type: 'cold' }] }).errors).toEqual([expect.stringContaining('dice is missing')]);
   });
 });

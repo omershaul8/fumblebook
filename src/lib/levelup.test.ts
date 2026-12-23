@@ -4,7 +4,7 @@ import {
   applyLevelUp, classOptions, expertiseOptions, cleanLevelDraft, computeSlots, repairLevels, featOptions, hpGain, levelChanges, levelSpellGroups, levelStepIssues,
   levelSteps, newLevelDraft, subclassChoices, undoLevelUp, levelInvocationOptions, masteryGain, masteryOptions, type LevelDraft,
   landOptions, levelChoices, missedChoices, missedExpertise, pickMissed, pickMissedExpertise, setLand, spellGroupOptions, subclassSpells, choiceOptions, expertiseCount, epicBoonDue, asiDue, invocationCount, newSpeciesSpells,
-  invocationSwapOptions, lessonsPicked, lessonsSheet, pickMissedLessons, spellSwapOptions,
+  invocationSwapOptions, arcanumSwapOptions, cantripSwapOptions, restCantripSwap, swapCantrip, lessonsPicked, lessonsSheet, pickMissedLessons, spellSwapOptions,
 } from './levelup';
 import { longRest, shortRest } from './rules';
 import { castSlots, castSpell } from './metamagic';
@@ -471,6 +471,33 @@ describe('swaps on level up and Lessons of the First Ones', () => {
     }
     const w = hero('2024', 'warlock', 4, { spells: [spell('hex', 'Hex', 1, 'Warlock')] });
     expect(spellSwapOptions(w, draft(w))?.from).toHaveLength(1);
+  });
+  it('2024: swaps a cantrip and a Mystic Arcanum spell, each for its own kind (v1.121)', () => {
+    const w = hero('2024', 'warlock', 13, { spells: [spell('eldritch-blast', 'Eldritch Blast', 0, 'Warlock'), spell('dancing-lights', 'Dancing Lights', 0, 'Elf'), spell('eyebite', 'Eyebite', 6, 'Mystic Arcanum'), spell('hex', 'Hex', 1, 'Warlock')] });
+    const cs = cantripSwapOptions(w, draft(w))!;
+    expect(cs.from.map((s) => s.name)).toEqual(['Eldritch Blast']);
+    expect(cs.to).toContain('chill-touch');
+    expect(arcanumSwapOptions(w, draft(w))!.from.map((s) => s.name)).toEqual(['Eyebite']);
+    const half = draft(w, { arcanumSwap: { from: 's-eyebite', to: '' } });
+    const to = arcanumSwapOptions(w, half)!.to;
+    expect(to.length).toBeGreaterThan(1);
+    expect(to.every((id) => SRD['2024'].spells.find((s) => s.id === id)!.level === 6)).toBe(true);
+    expect(levelStepIssues(w, half, 'spells')).toContain('Mystic Arcanum swap: pick what replaces Eyebite.');
+    const n = applyLevelUp(w, draft(w, { arcanumSwap: { from: 's-eyebite', to: to[0] }, cantripSwap: { from: 's-eldritch-blast', to: 'chill-touch' } }));
+    expect(n.spells.find((s) => s.srdId === to[0])).toMatchObject({ source: 'Mystic Arcanum', level: 6, ability: 'cha' });
+    expect(n.spells.map((s) => s.name)).toEqual(expect.arrayContaining(['Chill Touch', 'Dancing Lights', 'Hex']));
+    expect(n.spells.some((s) => ['Eyebite', 'Eldritch Blast'].includes(s.name))).toBe(false);
+    // Not in 2014, where the rules have no such swap.
+    const old = hero('2014', 'warlock', 13, { spells: [spell('eldritch-blast', 'Eldritch Blast', 0, 'Warlock'), spell('eyebite', 'Eyebite', 6, 'Mystic Arcanum')] });
+    expect([cantripSwapOptions(old, draft(old)), arcanumSwapOptions(old, draft(old))]).toEqual([null, null]);
+  });
+  it('2024: a paladin swaps Blessed Warrior cantrips, a wizard swaps after a long rest instead', () => {
+    const p = hero('2024', 'paladin', 5, { spells: [spell('guidance', 'Guidance', 0, 'Paladin')], features: [feature('Fighting Style: Blessed Warrior', 'Paladin')] });
+    expect(cantripSwapOptions(p, draft(p))!.to).toContain('sacred-flame');
+    const z = { ...hero('2024', 'wizard', 5, { spells: [spell('light', 'Light', 0, 'Wizard')] }), locked: true };
+    expect(cantripSwapOptions(z, draft(z))).toBeNull();
+    expect(restCantripSwap(z)!.to).toContain('fire-bolt');
+    expect(swapCantrip(z, { from: 's-light', to: 'fire-bolt' }).spells.map((s) => [s.name, s.source])).toEqual([['Fire Bolt', 'Wizard']]);
   });
   it('swaps an invocation in place, checking prerequisites both ways', () => {
     const c = hero('2014', 'warlock', 5, { features: [inv("Devil's Sight"), inv('Armor of Shadows')] });

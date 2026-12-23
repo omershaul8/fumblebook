@@ -67,9 +67,10 @@ export interface RollEffects { mode: RollMode; penalty: number; notes: { text: s
  * What the character's conditions and exhaustion do to a d20 test. Advantage and disadvantage cancel out.
  * Effects that depend on the situation (seeing the source of fear, being within 5 ft) are noted but still applied,
  * since the player can switch the mode on the result card. `advantage`: another reason for advantage, such as Innate Sorcery.
+ * `more`: advantage and disadvantage from items.
  */
-export function rollEffects(c: Pick<Character, 'conditions' | 'exhaustion'> & { edition: Edition }, kind: D20Kind, ability?: Ability, advantage?: string): RollEffects {
-  const notes: RollEffects['notes'] = advantage ? [{ text: advantage, effect: 'adv' }] : [];
+export function rollEffects(c: Pick<Character, 'conditions' | 'exhaustion'> & { edition: Edition }, kind: D20Kind, ability?: Ability, advantage?: string, more: RollEffects['notes'] = []): RollEffects {
+  const notes: RollEffects['notes'] = [...(advantage ? [{ text: advantage, effect: 'adv' as const }] : []), ...more];
   const has = (k: string) => c.conditions.includes(k);
   const check = kind === 'check' || kind === 'initiative';
   if (has('Poisoned') && (kind === 'attack' || check)) notes.push({ text: `Poisoned: disadvantage on ${kind === 'attack' ? 'attack rolls' : 'ability checks'}`, effect: 'dis' });
@@ -103,9 +104,13 @@ export function rollEffects(c: Pick<Character, 'conditions' | 'exhaustion'> & { 
       if (c.exhaustion >= 3 && (kind === 'attack' || kind === 'save')) notes.push({ text: `Exhaustion ${c.exhaustion}: disadvantage on ${kind === 'save' ? 'saving throws' : 'attack rolls'}`, effect: 'dis' });
     }
   }
-  const adv = notes.some((n) => n.effect === 'adv');
-  const dis = notes.some((n) => n.effect === 'dis');
-  return { mode: adv === dis ? 'normal' : adv ? 'adv' : 'dis', penalty, notes };
+  return { mode: modeOf(notes), penalty, notes };
+}
+
+/** Any advantage and any disadvantage cancel out. */
+export function modeOf(notes: { effect?: string }[]): RollMode {
+  const adv = notes.some((n) => n.effect === 'adv'), dis = notes.some((n) => n.effect === 'dis');
+  return adv === dis ? 'normal' : adv ? 'adv' : 'dis';
 }
 
 // ---------- roll log ----------

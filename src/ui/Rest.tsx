@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { addToLog, rollDice } from '../lib/dice';
+import { restCantripSwap, swapCantrip } from '../lib/levelup';
 import { restoreAmount } from '../lib/metamagic';
 import { canRest, shortRestAll, diceChargeItems, hitDiceLeft, longRestLines, regainItem, shortRestLines, spendHitDie, type RestKind } from '../lib/rest';
 import { abilityMod, longRest, maxHp, signed } from '../lib/rules';
+import { SRD } from '../lib/srd';
 import type { Character } from '../lib/types';
+import { Swap } from './levelup/Swap';
 import { scrimClose } from './outside';
 
 /** Bottom sheet for short and long rests: spend hit dice with real rolls, preview a long rest, then finish. */
@@ -15,6 +18,10 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
   const [charges, setCharges] = useState<Record<string, number>>({});
   /** 2024 Sorcerous Restoration: use it on this short rest. */
   const [restore, setRestore] = useState(false);
+  /** 2024 wizard: one cantrip replaced by this long rest. */
+  const [cantrip, setCantrip] = useState<{ from: string; to: string } | null>(null);
+  const cantrips = kind === 'long' ? restCantripSwap(c) : null;
+  const spell = (id: string) => SRD[c.edition].spells.find((s) => s.id === id);
   const restoreN = restoreAmount(c);
   const con = abilityMod(c, 'con');
   const can = canRest(c, kind);
@@ -49,6 +56,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
     } else {
       let next = longRest(c);
       for (const [id, n] of Object.entries(charges)) next = regainItem(next, id, n);
+      if (cantrips && cantrip?.to) next = swapCantrip(next, cantrip);
       replace(next);
     }
     onClose();
@@ -109,6 +117,11 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
             {long.length ? <ul className="rest-lines">{long.map((l, i) => <li key={i}><b>{l.label}</b><span>{l.detail}</span></li>)}</ul>
               : <p className="hint">Nothing to recover: you're already fully rested.</p>}
           </>
+        )}
+
+        {cantrips && can.ok && (
+          <Swap title="Swap a wizard cantrip (optional)" from={cantrips.from.map((s) => [s.id, s.name])} to={cantrips.to.map((id) => [id, spell(id)!.name])} value={cantrip}
+            onChange={setCantrip} about={(id) => spell(id)?.desc ?? ''} hint="After a long rest a wizard can replace one cantrip." />
         )}
 
         {dice.length > 0 && (

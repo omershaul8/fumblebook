@@ -7,7 +7,8 @@ import type { Ability, Attack, Character, Feature, Item } from '../../lib/types'
 import { Check, NumInput, Section, TextInput } from '../fields';
 import type { TabProps } from '../types';
 import { sometimes } from '../../lib/effects';
-import { modText } from '../../lib/items';
+import { modText, onHitText } from '../../lib/items';
+import { steadyExtra } from '../../lib/situations';
 import { Popover } from '../Popover';
 import { addHandDefense, DEFENSE_KINDS, defenseList, defenseNotes, removeHandDefense, type DefenseEntry, type DefenseKind } from '../../lib/defenses';
 
@@ -102,6 +103,11 @@ function WeaponAttack({ c, a, item, i, edit }: { c: Character; a: Attack; item: 
         <AttackRolls c={c} a={a} />
       </div>
       {w.versatile && <p className="small muted atk-line">Two-handed: {w.versatile}{flat} {a.damageType}</p>}
+      {(item.onHit?.length ?? 0) > 0 && (item.requiresAttunement && !item.attuned
+        ? <p className="small muted atk-line">Its extra damage counts once you are attuned to it.</p>
+        : item.onHit!.map((o, k) => (o.lasting
+          ? <Check key={k} label={onHitText(o)} checked={!!item.lit} onChange={(v) => edit((d) => { const x = d.items.find((y) => y.id === item.id); if (x) x.lit = v; })} />
+          : !o.auto || o.auto === 'nat20' ? <p key={k} className="small muted atk-line">{onHitText(o)}</p> : null)))}
       <div className="row wrap atk-chips">
         {finesse ? (
           <span className="seg small-seg" role="radiogroup" aria-label="Attack with">
@@ -138,10 +144,11 @@ function AttackRolls({ c, a }: { c: Character; a: Attack }) {
   const { roll } = useDice();
   const toHit = attackToHit(c, a.id);
   const dmg = attackDamage(c, a.id);
+  const extra = steadyExtra(c, a.id);
   return (
     <>
-      <RollButton className="tohit" label={`Roll ${a.name} attack`} onTap={() => roll({ kind: 'attack', label: a.name, bonus: toHit, ability: a.ability, damage: dmg, damageType: a.damageType })}>{signed(toHit)}</RollButton>
-      <RollButton className="dmg" label={`Roll ${a.name} damage`} onTap={() => roll({ kind: 'damage', label: `${a.name} damage`, damage: dmg, damageType: a.damageType })}>{dmg} {a.damageType}</RollButton>
+      <RollButton className="tohit" label={`Roll ${a.name} attack`} onTap={() => roll({ kind: 'attack', label: a.name, bonus: toHit, ability: a.ability, damage: dmg, damageType: a.damageType, attackId: a.id })}>{signed(toHit)}</RollButton>
+      <RollButton className="dmg" label={`Roll ${a.name} damage`} onTap={() => roll({ kind: 'damage', label: `${a.name} damage`, damage: dmg, damageType: a.damageType, attackId: a.id })}>{dmg} {a.damageType}{extra && <small> + {extra}</small>}</RollButton>
     </>
   );
 }

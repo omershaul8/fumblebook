@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
-import { canEquip, masteryKnown, modText, studied, useCharges } from '../lib/items';
+import { canEquip, masteryKnown, modText, onHitText, studied, useCharges } from '../lib/items';
 import { rollDice } from '../lib/dice';
 import { ABILITIES } from '../lib/rules';
 import { bookLine } from './library/BookTag';
@@ -83,6 +83,11 @@ export function ItemCard(props: {
         {item.modifiers?.length ? (
           <div className="mods"><span className="small muted">While equipped{item.requiresAttunement ? ' and attuned' : ''}:</span>
             <span className="row wrap filter-chips">{item.modifiers.map((m, i) => <span key={i} className="chip">{modText(m)}</span>)}</span></div>
+        ) : null}
+        {item.onHit?.length ? (
+          <div className="mods"><span className="small muted">On a hit{item.kind === 'weapon' || item.kind === 'ammunition' ? '' : ' with any weapon'}:</span>
+            <span className="row wrap filter-chips">{item.onHit.map((o, i) => <span key={i} className="chip">{onHitText(o)}</span>)}</span>
+            {item.onHit.some((o) => o.lasting) && <Check label="Switched on" checked={!!item.lit} onChange={(v) => onChange((it) => { it.lit = v; })} />}</div>
         ) : null}
         {item.charges && (
           <div className="row wrap charges">

@@ -74,12 +74,12 @@ export function defenseList(c: Character): DefenseEntry[] {
 
   for (const f of feats) for (const m of f.modifiers ?? []) {
     const hit = /^(resist|immune|vuln):(.+)$/.exec(m.target);
-    if (hit) add(hit[1] as DefenseKind, hit[2], from(f), f.when);
+    if (hit) add(hit[1] as DefenseKind, hit[2], from(f), f.when ?? m.when);
   }
 
   for (const it of activeItems(c)) for (const m of it.modifiers ?? []) {
     const hit = /^(resist|immune|vuln):(.+)$/.exec(m.target);
-    if (hit) add(hit[1] as DefenseKind, hit[2], it.requiresAttunement ? `${it.name} (attuned)` : it.name);
+    if (hit) add(hit[1] as DefenseKind, hit[2], it.requiresAttunement ? `${it.name} (attuned)` : it.name, m.when);
   }
 
   if ((c.conditions ?? []).some((x) => norm(x) === 'petrified')) {

@@ -1,8 +1,8 @@
 // Reads and checks a book file (the "palimpsest-data" JSON described in docs/book-format.md). Every entry is checked
 // on its own, so one mistake never blocks the rest. Imported text is only ever shown as text. Pure logic, no React.
-import { modTargets } from './items';
+import { hasNoAmount, modTargets } from './items';
 import { ABILITIES, SKILLS } from './rules';
-import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, type Edition } from './types';
+import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, type Edition, type OnHit } from './types';
 
 export const KINDS = ['classes', 'subclasses', 'species', 'backgrounds', 'feats', 'spells', 'items', 'creatures', 'options'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -105,10 +105,16 @@ const pick = (from: Check) => obj({ choose: num(1, 20), from: list(from, 1), lab
 const someOf = (one: Check) => either('a list, or { "choose": 1, "from": [ … ] }', list(one), pick(one));
 const ARMOR = ['light', 'medium', 'heavy', 'shields'];
 const TARGETS = new Set(modTargets().flatMap((g) => g.options.map((o) => o.id)));
+/** Words for when extra damage counts, and what the app keeps for them. */
+export const HIT_COUNTS: Record<string, Partial<OnHit>> = { always: { auto: 'always' }, 'natural 20': { auto: 'nat20' }, ask: {}, switch: { lasting: true } };
 const bonus: Check = (v, at, out) => {
-  obj({ to: test('something a bonus can change, such as "ac", "save:dex" or "skill:stealth"', (x) => typeof x === 'string' && TARGETS.has(x)), amount: [num(-30, 30)], set: [num(1, 30)] })(v, at, out);
-  if (isObj(v) && v.amount === undefined && v.set === undefined && !/^(resist|immune|vuln):/.test(String(v.to))) out.errors.push(`${at}: amount is missing (a number).`);
+  obj({ to: test('something a bonus can change, such as "ac", "save:dex" or "skill:stealth"', (x) => typeof x === 'string' && TARGETS.has(x)), amount: [num(-30, 30)], set: [num(1, 30)], when: [text] })(v, at, out);
+  if (isObj(v) && v.amount === undefined && v.set === undefined && !hasNoAmount(String(v.to))) out.errors.push(`${at}: amount is missing (a number).`);
   if (isObj(v) && v.set !== undefined && !String(v.to).startsWith('score:')) out.errors.push(`${at}: “set” only works for ability scores, such as "score:str".`);
+};
+const onHit: Check = (v, at, out) => {
+  obj({ dice: [dice], bonus: [num(-9, 9)], type: [damage], when: [text], counts: [oneOf(Object.keys(HIT_COUNTS))], charges: [num(1, 100)] })(v, at, out);
+  if (isObj(v) && v.dice === undefined && v.bonus === undefined) out.errors.push(`${at}: dice is missing (such as "2d6").`);
 };
 const resist = either('a list of damage types', list(damage), obj({ types: list(damage, 1), when: [text] }));
 const spellAt = obj({ level: [num(1, 20)], spell: ref, land: [text] });
@@ -184,7 +190,7 @@ const CHECKS: Record<Kind, Check> = {
     weapon: [obj({ category: oneOf(['simple', 'martial']), type: oneOf(['melee', 'ranged']), damage: dice, damageType: damage, versatile: [dice], properties: [list(text)], range: [test('a range such as "80/320"', (v) => typeof v === 'string' && /^\d+(\/\d+)?$/.test(v.trim()))], mastery: [text] })],
     armor: [obj({ category: oneOf(['light', 'medium', 'heavy', 'shield']), ac: num(0, 30), addDex: [flag], maxDex: [num(0, 10)], minStrength: [num(0, 30)], stealthDisadvantage: [flag] })],
     rarity: [oneOf(RARITIES)], attunement: [either('true, or text such as "by a Wizard"', flag, text)], magicBonus: [num(-9, 9)],
-    charges: [obj({ max: num(1, 100), regain: [oneOf(RECHARGE_AMOUNTS)], when: [oneOf(RECHARGE_TIMES)] })], bonuses: [list(bonus)], contents: [list(amount)],
+    charges: [obj({ max: num(1, 100), regain: [oneOf(RECHARGE_AMOUNTS)], when: [oneOf(RECHARGE_TIMES)] })], bonuses: [list(bonus)], onHit: [list(onHit)], contents: [list(amount)],
   }),
   creatures: obj({
     ...COMMON, size: text, type: text, alignment: [text], ac: num(0, 40), armorNote: [anyText], hp: num(1, 5000), hitDice: [text], speed: text,

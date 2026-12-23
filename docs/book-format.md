@@ -396,7 +396,7 @@ For a feat with a set version, write `{ "feat": "magic-initiate", "list": "cleri
 ```
 
 - `category` is `origin`, `general`, `fighting-style` or `epic-boon`. 2014 feats use `general`.
-- `requires` can have `level`, `scores` (all of them), `anyScore` (one of them), `species`, `spellcasting: true` or `text` for anything else.
+- `requires` can have `level`, `scores` (all of them), `anyScore` (one of them), `species`, `spellcasting: true` or `text` for anything else. The app reads texts like `"Proficiency with medium armor"`, `"7th-level Ranger"`, `"Elf or Half-Elf"`, `"Pact of the Blade feature"` or `"Harbor Scholar feat"` and checks them. What it can't know (`"Eberron Campaign"`) it asks the player to confirm with a tick.
 - `abilityIncrease` can raise several scores (`"choose": 2`) or one by more (`"amount": 2`). When `choose` covers the whole list, nothing is asked.
 - What a feat lets you pick goes in `gives` (section 4), and options of its own in `choose`. The creator and Level up ask for all of it. When a feat gives spells, the app also asks what they're cast with, unless the feat raises one of INT, WIS or CHA: then it's that one.
 
@@ -511,7 +511,8 @@ A magic item:
 | `attunement` | `true`, or text such as `"by a Wizard"`. |
 | `magicBonus` | For +1, +2 and +3 weapons, armor and shields. |
 | `charges` | `{ "max": 7, "regain": "1d6+1", "when": "dawn" }` |
-| `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc`, `prof` (proficiency bonus), `hp-level` (max HP per level) or `resist:fire`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. |
+| `bonuses` | What it changes on the character. `to` can be `ac`, `initiative`, `speed`, `saves`, `save:dex`, `checks`, `skill:stealth`, `score:str`, `attack`, `damage`, `spell-attack`, `spell-dc`, `prof` (proficiency bonus), `hp-level` (max HP per level) or `resist:fire`. For a fixed score, use `{ "to": "score:str", "set": 19 }`. `adv:` and `dis:` give advantage and disadvantage and need no amount: `{ "to": "adv:skill:stealth" }`, `adv:saves`, `adv:save:dex`, `adv:check:str`, `adv:initiative`, `adv:attack`. Add `"when": "against spells"` to a bonus that only counts sometimes: it stays out of the numbers and is offered on the roll card. |
+| `onHit` | Extra damage on a hit: `[{ "dice": "2d6", "type": "fire", "counts": "switch", "when": "while it burns" }]`. `counts` is `always` (the default), `natural 20`, `ask` (the player ticks it on the roll card) or `switch` (stays on until switched off). Without `type` it is the weapon's own. `bonus` adds to the attack roll and the damage, `charges` is what it costs. On ammunition it goes with any weapon that shoots it, on worn items with every weapon. |
 | `contents` | For packs: a list of `{ "item": "torch", "qty": 10 }`. |
 
 ## 11. Creatures
@@ -578,15 +579,13 @@ These work by themselves once a book is switched on:
 - **Classes** to level 20 in the creator and in Level up: hit points, training, equipment, features, limited uses, choices, spell slots and spells, weapon masteries, multiclassing.
 - **Subclasses** in Level up, or in the creator when they come at level 1. They can belong to a built-in class or to one from another book.
 - **Species** with lineages, trait choices, resistances and spells at later levels, and **backgrounds** with their feat and equipment.
-- **Feats** where the rules offer them, with what they give and what they let you pick, and the scores they raise.
+- **Feats** where the rules offer them, with what they give and what they let you pick, what they need, and the scores they raise, also when a feat is picked inside another one.
 - **Bonuses that only count sometimes** (`"when"`): a switch on the Combat and Features pages adds them to the numbers while they apply. Resistances with `when` always show, with the condition next to them.
-- **Spells** on the lists of their classes, **items** with their bonuses and charges, **creatures** as followers.
+- **Spells** on the lists of their classes, **items** with their bonuses, extra damage and charges, **creatures** as followers.
 - **Invocations** and **Metamagic** join the built-in ones. Other options are offered by the feature that names their `kind`.
 
 These are shown but not worked out, so set them by hand:
 
-- The ability score increase of a feat picked inside another feat.
-- Requirements in `text`, `species` or `spellcasting`: the app shows them and trusts you.
 - What a feature's text says but `gives` doesn't.
 
 The check screen points out most of these for each entry.

@@ -2,7 +2,7 @@ import { featLists, featSpells, isMagicInitiate, lessonAsk, LESSONS, MI_ABILITIE
 import { ABILITIES } from '../../lib/rules';
 import { SRD } from '../../lib/srd';
 import type { Ability, Character } from '../../lib/types';
-import { FeatAsk } from '../create/FeatAsk';
+import { FeatAsk, RaisePick } from '../create/FeatAsk';
 import { ChipPick } from '../create/parts';
 
 /** The Origin feat from Lessons of the First Ones, with whatever that feat asks for. */
@@ -18,7 +18,8 @@ export function OriginFeatPick({ c, pick, taken, onChange }: { c: Character; pic
     <>
       <ChipPick label={`${LESSONS}: Origin feat`} count={1} options={originFeatOptions(c)} name={(id) => feat(id)?.name ?? id} book={(id) => feat(id)?.book}
         selected={pick.featId ? [pick.featId] : []} onChange={(v) => onChange(newFeatPick(v[0] ?? null))} detail={(id) => <p className="rule-text">{feat(id)?.desc}</p>} />
-      {ask && <FeatAsk c={c} ask={ask} answers={pick.answers} taken={taken} onChange={(answers) => onChange({ ...pick, answers })} />}
+      {ask && <RaisePick c={c} ask={ask} answers={pick.answers} scores={c.abilities} onChange={(answers) => onChange({ ...pick, answers })} />}
+      {ask && <FeatAsk c={c} ask={ask} scores={c.abilities} answers={pick.answers} taken={taken} onChange={(answers) => onChange({ ...pick, answers })} />}
       {isMagicInitiate(pick.featId) && (
         <>
           <ChipPick label="Magic Initiate: spell list" count={1} options={featLists(c)} selected={pick.list ? [pick.list] : []} onChange={(v) => onChange({ ...pick, list: v[0] ?? null, cantrips: [], spell: [] })} />
