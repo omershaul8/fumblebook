@@ -103,26 +103,37 @@ const log = (edit: Edit, e: Parameters<typeof addToLog>[1]) => edit((d) => { d.r
 
 // ---------- pictures ----------
 
-const SHAPES: Record<number, string> = {
-  4: '50,6 95,90 5,90',
-  6: '12,12 88,12 88,88 12,88',
-  8: '50,4 94,50 50,96 6,50',
-  10: '50,4 92,40 74,92 26,92 8,40',
-  12: '50,4 94,36 78,92 22,92 6,36',
-  20: '50,4 93,28 93,72 50,96 7,72 7,28',
+/** Flat drawings of each die (100 × 100): its outline, the face that carries the number, the other edges, and where the number sits. */
+interface DieDrawing { outline: string; face: string; edges: string; at: [number, number] }
+const DRAWINGS: Record<number, DieDrawing> = {
+  4: { outline: '44,5 97,68 76,93 3,83', face: '44,5 76,93 3,83', edges: '', at: [42, 65] },
+  6: { outline: '6,27 27,6 94,6 94,73 73,94 6,94', face: '6,27 73,27 73,94 6,94', edges: 'M73,27 L94,6', at: [39.5, 60.5] },
+  8: { outline: '50,3 96,45 83,67 50,97 17,67 4,45', face: '50,3 83,67 17,67', edges: '', at: [50, 47] },
+  10: { outline: '50,3 96,42 96,58 50,97 4,58 4,42', face: '50,3 80,58 50,75 20,58', edges: 'M80,58 L96,58 M20,58 L4,58 M50,75 L50,97', at: [50, 47] },
+  12: {
+    outline: '50,3 77.6,12 94.7,35.5 94.7,64.5 77.6,88 50,97 22.4,88 5.3,64.5 5.3,35.5 22.4,12', face: '50,20 78.5,40.7 67.6,74.3 32.4,74.3 21.5,40.7',
+    edges: 'M50,20 L50,3 M78.5,40.7 L94.7,35.5 M67.6,74.3 L77.6,88 M32.4,74.3 L22.4,88 M21.5,40.7 L5.3,35.5', at: [50, 50],
+  },
+  20: {
+    outline: '50,4 93,28 93,72 50,96 7,72 7,28', face: '50,22 78,66 22,66',
+    edges: 'M50,4 L50,22 M93,28 L78,66 M7,28 L22,66 M50,96 L78,66 M50,96 L22,66 M93,72 L78,66 M7,72 L22,66 M93,28 L50,22 M7,28 L50,22', at: [50, 50],
+  },
 };
+/** A d100 is a ten-sided die; anything unusual is drawn as a d20. */
+const drawingOf = (sides: number): DieDrawing => DRAWINGS[sides === 100 ? 10 : sides] ?? DRAWINGS[20];
 
-/** A die face with its number: a d20 hexagon, d6 square… */
+/** A die drawn with its facets and its number on the front face. */
 export function Die(props: { sides: number; value: number | string; tone?: 'teal' | 'gold' | 'dim' | 'rose'; size?: number; spin?: boolean }) {
   const { sides, value, tone = 'teal', size = 76 } = props;
-  const pts = SHAPES[sides] ?? SHAPES[20];
+  const { outline, face, edges, at } = drawingOf(sides);
   return (
     <span className={`die tone-${tone} ${props.spin ? 'spin' : ''}`} style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" aria-hidden>
-        <polygon points={pts} className="die-face" />
-        {sides === 20 && <><polygon points="50,22 78,66 22,66" className="die-line" /><path d="M50,4 L50,22 M93,28 L78,66 M7,28 L22,66 M50,96 L78,66 M50,96 L22,66 M93,72 L78,66 M7,72 L22,66 M93,28 L50,22 M7,28 L50,22" className="die-line thin" /></>}
+        <polygon points={outline} className="die-face" />
+        <polygon points={face} className="die-line" />
+        {edges && <path d={edges} className="die-line thin" />}
       </svg>
-      <b style={{ fontSize: Math.round(size * (String(value).length > 2 ? 0.26 : 0.34)) }}>{value}</b>
+      <b style={{ left: `${at[0] - 50}%`, top: `${at[1] - 50}%`, fontSize: Math.round(size * (String(value).length > 2 ? 0.26 : 0.34)) }}>{value}</b>
     </span>
   );
 }
@@ -161,17 +172,21 @@ function Tumble({ dice, onDone }: { dice: { sides: number; value: number }[]; on
 }
 
 const LIGHT: Vec = [-0.35, -0.55, 0.76];
-const TILT = tilt(-12, 14);
+/** How a landed die leans: a d4 turns further, or only its front face would show. */
+const leanOf = (sides: number) => (sides === 4 ? tilt(-8, 34) : tilt(-12, 14));
+/** The ten-sided shape is narrow for its height, so it is drawn a little larger to match the others. */
+const sizeOf = (sides: number) => (sides === 10 || sides === 100 ? 1.18 : 1);
 const ROLL_MS = 2100;
 
 /** A solid die built from CSS faces; it spins through random turns and lands with `value` facing you. */
-export function Die3D({ sides, value, radius, delay = 0 }: { sides: number; value: number; radius: number; delay?: number }) {
+export function Die3D({ sides, value, radius: box, delay = 0 }: { sides: number; value: number; radius: number; delay?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const [landed, setLanded] = useState(false);
   const faces = dieFaces(sides);
   const n = faces.length;
+  const radius = box * sizeOf(sides);
   const target = sides === 100 ? Math.min(n - 1, Math.floor((value - 1) / 10)) : (Math.max(1, value) - 1) % n;
-  const rest = useMemo(() => compose(TILT, faces[target].rest), [faces, target]);
+  const rest = useMemo(() => compose(leanOf(sides), faces[target].rest), [faces, target, sides]);
   const gold = sides === 20 && value === 20;
   const label = (i: number) => (i === target ? String(value) : sides === 100 ? `${i * 10}`.padStart(2, '0') : String(i + 1));
   useEffect(() => {
@@ -184,7 +199,7 @@ export function Die3D({ sides, value, radius, delay = 0 }: { sides: number; valu
     return () => anim.cancel();
   }, [rest, delay]);
   return (
-    <div className="die3d" style={{ width: radius * 2, height: radius * 2 }}>
+    <div className="die3d" style={{ width: box * 2, height: box * 2 }}>
       <div ref={ref} className="die3d-body" style={{ transform: rotationCss(rest) }}>
         {faces.map((f, i) => {
           const lit = Math.max(0, dot(rotate(rest, f.normal), norm3(LIGHT)));

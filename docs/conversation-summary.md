@@ -352,6 +352,9 @@ artifact build, Pages workflow, version = commit count).
   (`featNeed`, without what the feat itself raises) and feats for higher levels aren't offered (`speciesFeats`). 2014 steeds: tap the language they
   understand (`setSteedLanguage`, kept as words in the stat block). Seeking Spell can be Arcane Apotheosis's free option (`seekCost`/`paySeeking`).
   The 2024 Soldier picks a gaming set (missing in the source data, fixed in srd-fixes).
+- v1.109: every die matches the d20 (Omer: "the d20 looks better than the other dice"). Simple look: each die is drawn with its facets
+  (`DRAWINGS` in Dice.tsx: outline, number face, edges, number position); d100 is drawn as a ten-sided die (was a plain d20 outline).
+  3D look: the d4 leans further so a second side shows, d10/d100 are 18% larger.
 
 ## Backlog / ideas raised
 
