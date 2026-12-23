@@ -35,7 +35,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const missing = c.locked ? missingBooks(c) : [];
 
   return (
-    <header className="hero">
+    <header className={c.portrait ? 'hero framed' : 'hero'}>
       <div className="hero-top">
         <div className="hero-id">
           <button type="button" className="back" onClick={onBack}>‹ Characters</button>
@@ -67,7 +67,10 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             )}
           </button>
           {react?.kind === 'heal' && <i key={react.n} className="ring-heal" aria-hidden />}
-          {!!c.portrait?.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden />}
+          {!!c.portrait?.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden>
+            {/* Turning Pages: the gold dots run round the arched frame instead of a turning circle */}
+            <svg viewBox="0 0 154 224" fill="none"><path d="M2 222 V77 A75 75 0 0 1 152 77 V222 Z" /></svg>
+          </span>}
           {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
           {c.portrait && (
             <span className="hp-badge" aria-hidden>

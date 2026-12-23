@@ -1001,3 +1001,6 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 @media (hover: hover) and (pointer: fine) { html:not(:has(.tomes-page)) { scrollbar-gutter: stable; } :root[data-look='pages'] .sheet { scrollbar-gutter: stable; } }
 .crit-max { color: var(--gold); font-weight: 700; font-size: 20px; }
 .crit-max small { font-size: 12px; font-weight: 400; }
+
+/* The arched frame is a Turning Pages thing (see the end of pages.css) */
+.crop-arch, .arch-note, .mv-conc svg { display: none; }

@@ -18,6 +18,9 @@ export function InkFilters() {
   );
 }
 
+/** Letters in the longest piece of a name that can't be split over two lines (at least 4). */
+const longestWord = (name: string) => Math.max(4, ...(name.match(/[^\s-]+-?/g) ?? []).map((w) => w.length));
+
 /** The character's name. In Turning Pages it is written with an illuminated first letter; tap to edit. */
 export function NameField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [editing, setEditing] = useState(false);
@@ -30,7 +33,7 @@ export function NameField({ value, onChange }: { value: string; onChange: (v: st
   }
   const name = value.trim();
   return (
-    <button type="button" className="name-view" style={name.length > 9 ? { fontSize: `${Math.max(20, Math.round(34 * 9 / name.length))}px` } : undefined} onClick={() => setEditing(true)} aria-label={`Name: ${name}. Tap to edit.`}>
+    <button type="button" className="name-view" style={{ ['--word' as string]: longestWord(name), ...(name.length > 9 ? { fontSize: `${Math.max(20, Math.round(34 * 9 / name.length))}px` } : {}) }} onClick={() => setEditing(true)} aria-label={`Name: ${name}. Tap to edit.`}>
       <span className="initial" aria-hidden>{name[0]}</span>{name.slice(1)}
     </button>
   );

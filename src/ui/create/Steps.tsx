@@ -34,7 +34,7 @@ export function BasicsStep({ d, set }: StepProps) {
   };
   const [file, setFile] = useState<File | null>(null);
   if (file) {
-    return <div className="step"><b>Portrait</b><Cropper file={file} onCancel={() => setFile(null)} onDone={(url) => { set({ ...d, portrait: url }); setFile(null); }} /></div>;
+    return <div className="step"><b>Portrait</b><Cropper arch file={file} onCancel={() => setFile(null)} onDone={(url) => { set({ ...d, portrait: url }); setFile(null); }} /></div>;
   }
   return (
     <div className="step">

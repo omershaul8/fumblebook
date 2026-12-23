@@ -58,8 +58,8 @@ export function cropRect(w: number, h: number, zoom: number, x: number, y: numbe
   return { sx, sy, size };
 }
 
-/** Side of the saved square image in pixels (about 15–30 KB as JPEG). */
-export const PORTRAIT_PX = 320;
+/** Side of the saved square image in pixels (about 30–60 KB as JPEG); sharp enough for the framed picture on a phone. */
+export const PORTRAIT_PX = 512;
 
 /** Conditions that move the portrait itself (with effects on); these replace the small corner icon. */
 export const MOVING_CONDITIONS = ['Invisible', 'Frightened', 'Poisoned', 'Charmed', 'Stunned'] as const;

@@ -39,8 +39,8 @@ export function PortraitImg({ c, className, icon = true, live = false, react }: 
   );
 }
 
-/** Square-crop a picked image file: drag to move, slider to zoom. Returns a small JPEG data URL. */
-export function Cropper({ file, onDone, onCancel }: { file: File; onDone: (dataUrl: string) => void; onCancel: () => void }) {
+/** Square-crop a picked image file: drag to move, slider to zoom. `arch` also marks what the framed picture on the first page shows. Returns a small JPEG data URL. */
+export function Cropper({ file, onDone, onCancel, arch = false }: { file: File; onDone: (dataUrl: string) => void; onCancel: () => void; arch?: boolean }) {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [failed, setFailed] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -87,8 +87,9 @@ export function Cropper({ file, onDone, onCancel }: { file: File; onDone: (dataU
         onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         <img src={img.src} alt="" draggable={false} style={{ width: w * scale, height: h * scale, left: -r.sx * scale, top: -r.sy * scale }} />
         <span className="crop-hole" />
+        {arch && <span className="crop-arch" />}
       </div>
-      <p className="muted small center-text">Drag to move · slider to zoom</p>
+      <p className="muted small center-text">Drag to move · slider to zoom{arch && <span className="arch-note"><br />Keep the face inside the dashed frame</span>}</p>
       <input type="range" className="crop-zoom" min={1} max={4} step={0.01} value={zoom} aria-label="Zoom" onChange={(e) => setZoom(Number(e.target.value))} />
       <div className="row">
         <button type="button" className="grow" onClick={onCancel}>Cancel</button>
@@ -137,7 +138,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
       <div className="pad portrait-sheet" role="dialog" aria-modal="true" aria-label="Portrait">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">{cropping ? (cropping.target === 'main' ? 'Portrait' : `${STAGE_INFO[cropping.target].name} picture`) : 'Portrait'}</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
-        {cropping ? <Cropper file={cropping.file} onDone={done} onCancel={() => setCropping(null)} /> : (
+        {cropping ? <Cropper arch file={cropping.file} onDone={done} onCancel={() => setCropping(null)} /> : (
           <>
             <div className="row portrait-main">
               {p ? <PortraitImg c={c} className="big" /> : <span className="portrait-empty">📷</span>}

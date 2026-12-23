@@ -683,3 +683,43 @@
 :root[data-look='pages'] .lib-said { font-style: italic; }
 :root[data-look='pages'] .lib-json { background: rgb(255 250 235 / .45); border: 1px solid var(--line-strong); }
 :root[data-look='pages'] .item-add { background: var(--parchment-slip); border-top: 1px solid rgb(var(--line-rgb) / .3); }
+
+/* v1.126: the portrait is a tall arched picture in an ink frame, with the name and stats beside it (Omer chose D from
+   the project files portrait/bigger/, without the red HP line: the badge shows the hit points). */
+:root[data-look='pages'] .hero.framed { --pw: 134px; --ph: 204px; --arch: calc(var(--pw) / 2) calc(var(--pw) / 2) 4px 4px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: 0 14px; }
+:root[data-look='pages'] .hero.framed > * { grid-column: 1 / -1; margin-top: 12px; }
+:root[data-look='pages'] .hero.framed :is(.hero-top, .hero-id) { display: contents; }
+:root[data-look='pages'] .hero.framed .name-wrap, :root[data-look='pages'] .hero.framed input.name { grid-area: 1 / 1; }
+/* The name shrinks so that its longest word fits beside the big initial and never breaks */
+:root[data-look='pages'] .hero.framed .name-view { font-size: clamp(15px, calc((100vw - 152px - var(--pw)) * 2 / var(--word)), 31px) !important; }
+:root[data-look='pages'] .hero.framed .sub { grid-area: 2 / 1; }
+:root[data-look='pages'] .hero.framed > .pills { grid-area: 3 / 1; align-self: start; display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 10px 5px; }
+:root[data-look='pages'] .hero.framed .lv-btns { grid-area: 4 / 1 / auto / -1; margin-top: 22px; }
+:root[data-look='pages'] .hero.framed .pill { gap: 4px; min-width: max-content; }
+:root[data-look='pages'] .hero.framed .pill small { font-size: 16px; }
+:root[data-look='pages'] .hero.framed .pill b { min-width: 34px; padding: 0 3px; font-size: 20px; }
+:root[data-look='pages'] .hero.framed .pill input { flex: none; width: 24px; font-size: 19px; text-align: center; }
+:root[data-look='pages'] .hero.framed .ring-wrap { grid-area: 1 / 2 / 4 / 3; width: calc(var(--pw) + 12px); height: calc(var(--ph) + 12px); margin-top: 6px; }
+:root[data-look='pages'] .framed .ring.photo, :root[data-look='pages'] .framed .ring.photo:hover:not(:disabled) { display: block; width: 100%; height: 100%; padding: 6px; border-radius: 0; background: none; -webkit-mask: none; mask: none; box-shadow: none; }
+:root[data-look='pages'] .framed .ring.photo::before { display: block; inset: 0; border: 1.6px solid var(--ink); border-radius: calc(var(--pw) / 2 + 6px) calc(var(--pw) / 2 + 6px) 7px 7px; opacity: .85; filter: url(#ink-rough); }
+:root[data-look='pages'] .framed .ring.photo > .portrait-img { width: var(--pw); height: var(--ph); border-radius: var(--arch); }
+:root[data-look='pages'] .framed .portrait-img .fx-react { border-radius: 0; }
+:root[data-look='pages'] .framed .ring.photo.st-critical { animation: heart var(--beat, 1s) ease-in-out infinite; }
+:root[data-look='pages'] .framed .hp-badge { font-size: 20px; bottom: -10px; }
+:root[data-look='pages'] .framed .cam-dot { right: -8px; bottom: 16px; }
+:root[data-look='pages'] .framed .ring-heal { height: 100%; aspect-ratio: auto; border-radius: calc(var(--pw) / 2 + 6px) calc(var(--pw) / 2 + 6px) 7px 7px; }
+:root[data-look='pages'] .hero.framed .ring-wrap:has(> .ring.photo.temp)::after { left: 6px; top: 6px; width: var(--pw); height: var(--ph); border-radius: var(--arch); }
+:root[data-look='pages'] .framed .mv-stars { left: 0; top: -6px; width: 100%; }
+:root[data-look='pages'] .framed .mv-conc { left: -4px; top: -4px; width: calc(100% + 8px); height: calc(100% + 8px); aspect-ratio: auto; border: 0; border-radius: 0; animation: none; }
+:root[data-look='pages'] .framed .mv-conc svg { display: block; width: 100%; height: 100%; overflow: visible; }
+:root[data-look='pages'] .framed .mv-conc path { stroke: rgb(196 146 30); stroke-width: 3.4; stroke-linecap: round; stroke-dasharray: .1 9.9; animation: conc-run 1.6s linear infinite; }
+@keyframes conc-run { to { stroke-dashoffset: -10; } }
+/* The poison haze turns, so it is a square big enough to cover the tall picture at every angle */
+:root[data-look='pages'] .framed .portrait-img .mv-haze { inset: auto; left: calc(50% - var(--ph) * .65); top: calc(50% - var(--ph) * .65); width: calc(var(--ph) * 1.3); height: calc(var(--ph) * 1.3); }
+@media (max-width: 375px) {
+  :root[data-look='pages'] .hero.framed { --pw: 122px; --ph: 190px; gap: 0 12px; }
+  :root[data-look='pages'] .hero.framed .pill { gap: 2px; }
+}
+/* Cropping: the dashed arch marks the part that the frame shows */
+:root[data-look='pages'] .crop-arch { display: block; position: absolute; top: 0; bottom: 0; left: 50%; aspect-ratio: 134 / 204; transform: translateX(-50%); border: 2px dashed #ffe9a8; border-radius: 999px 999px 4px 4px; pointer-events: none; }
+:root[data-look='pages'] .arch-note { display: inline; }

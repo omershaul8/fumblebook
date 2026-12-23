@@ -406,6 +406,11 @@ artifact build, Pages workflow, version = commit count).
   damage dice and followers. Extras of a natural 20 don't grow.
 - v1.125: numbers on the d20 no longer touch the lines (Omer), in both dice styles and both looks. Flat d20: larger front triangle, smaller number set a little
   lower (`DieDrawing.font`); solid d20: smaller number, lower (`fontOf`/`dropOf`). Also "10" on the d10 and the d100's numbers. Checked by measuring every value.
+- v1.126: framed portrait on page i in Turning Pages (Omer chose D from project files `portrait/bigger/`, "lose the red HP frame, it's redundant"): with a portrait,
+  `.hero.framed` is a grid (CSS only, end of `pages.css`): name, class line and stats on the left, a 134 × 204 px arched picture in an ink frame on the right (`--pw`/`--ph`;
+  122 × 190 on phones up to 375 px), Level up and Rest below. HP is on the badge only. Hit, heal, temp HP, concentration (gold dots running round the arch) and condition effects fit the
+  arch. Names shrink so a long word doesn't break (`--word` from `NameField`). The cropper marks the arch; portraits are saved at 512 px (were 320). Without a portrait the wax seal
+  stays; Midnight keeps its ring. Next idea, demo made, Omer to pick: a living portrait that breathes, turns and blinks (`ui-redesign/fantasy/portrait-anim/living/`).
 
 ## Backlog / ideas raised
 
