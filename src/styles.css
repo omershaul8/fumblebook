@@ -155,11 +155,13 @@ button.pill.on { border-color: var(--accent); }
 .tabbar button.on { color: var(--accent-line); }
 .tabbar button.on svg { background: var(--accent-soft); border-radius: 10px; padding: 3px; width: 30px; height: 30px; margin: -4px 0 -4px; }
 
-/* HP number pad */
-.scrim { position: fixed; inset: 0; z-index: 30; background: rgb(var(--scrim-rgb) / .62); display: flex; align-items: flex-end; justify-content: center; }
-.pad { width: min(480px, 100%); background: var(--card-2); border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 12px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .6); outline: none; animation: rise .18s ease-out; }
-@keyframes rise { from { transform: translateY(30px); opacity: .4; } }
-@media (prefers-reduced-motion: reduce) { .pad { animation: none; } }
+/* HP number pad and the other bottom sheets: the page dims smoothly while the sheet slides in solid. Only opacity and
+ * transform move, so a phone can show it without redrawing the page. */
+.scrim { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+.scrim::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--dim, rgb(var(--scrim-rgb) / .62)); animation: fade-in .2s ease-out; }
+.pad { width: min(480px, 100%); background: var(--card-2); border: 1px solid var(--line-strong); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 12px 18px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .6); outline: none; animation: rise .22s cubic-bezier(.2, .8, .3, 1); }
+@keyframes rise { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .pad, .scrim::before { animation: none; } }
 .grab { width: 40px; height: 5px; border-radius: 3px; background: #2a3655; margin: 0 auto 10px; }
 .pad-now { text-align: center; color: var(--muted); font-size: 14px; margin: 0; }
 .pad-amt { text-align: center; font: 700 56px/1.1 var(--round); }
@@ -788,7 +790,7 @@ html, body { touch-action: pan-x pan-y; }
 }
 
 /* Compact HP pad (v1.77): two rows of six keys and a light scrim, so the portrait seal stays in view. */
-.scrim.hp-scrim { background: rgb(var(--scrim-rgb) / .28); }
+.scrim.hp-scrim { --dim: rgb(var(--scrim-rgb) / .28); }
 .hp-pad { padding-top: 8px; }
 .hp-pad .pad-amt { font-size: 38px; line-height: 1.1; padding: 2px 0; }
 .hp-pad .keys { grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }

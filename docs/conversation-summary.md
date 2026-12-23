@@ -359,6 +359,9 @@ artifact build, Pages workflow, version = commit count).
   sheets. Only fields the user asked to type in focus themselves: tapping the name on the page, and "Other…" in the spell form.
 - v1.111: fix (Omer's screenshot): the page name ("Bag ▾") no longer shows through open forms, menus and cards; it sits above the page
   only while its Contents slip is open.
+- v1.112: flicker the first time a sheet opens (Omer, on Android; not reproduced here, so the cause is a best guess). `.scrim` dims through
+  `::before` with a fade (`--dim` sets its colour), and `.pad` sheets slide in solid (was: instant dark page plus a see-through sheet). Turning Pages
+  sheets, forms and slips use `--parchment-slip` (no stain gradients), about 60% less drawing work when Add item opens.
 
 ## Backlog / ideas raised
 
