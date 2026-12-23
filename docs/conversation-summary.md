@@ -398,7 +398,9 @@ artifact build, Pages workflow, version = commit count).
   (`innerRaises`, answers in `FeatAnswers.raises`), also Origin feats from Lessons (`Feature.raised`, taken back on a swap). Requirements in words are read by `src/lib/prereq.ts` (`checkNeeds` → `no` blocks,
   `ask` = the player ticks it): levels, classes, species, scores, training, spells, features and feats by name; used by Level up, the creator (once scores are set) and invocations. Markdown stars removed from SRD texts.
 - v1.122: tapping an item in Add item opens its page (Omer) instead of adding it: `ItemPage` in `AddItem.tsx`, with the same facts as the item card
-  (`ItemFacts` in `ItemCard.tsx`), a pack's contents, "Which weapon?" picks, quantity and "Add to bag" (then back to the list). Add spell still adds on tap.
+  (`ItemFacts` in `ItemCard.tsx`), a pack's contents, "Which weapon?" picks, quantity and "Add to bag" (then back to the list).
+- v1.123: the same for spells (Omer): `SpellPage` in `spells/AddSpell.tsx` with `SpellFacts` (shared with `SpellCard`) and "Add spell"; known spells can be
+  opened to read too ("Already known"). A spell without a casting ability no longer says "save DC null".
 
 ## Backlog / ideas raised
 

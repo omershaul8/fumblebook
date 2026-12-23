@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { classIds, findSpells, hasSpell, LEVEL_LABEL, spellLine } from '../../lib/spells';
-import { SRD } from '../../lib/srd';
+import { classIds, findSpells, hasSpell, LEVEL_LABEL, spellLine, srdSpell } from '../../lib/spells';
+import { SRD, type SrdSpell } from '../../lib/srd';
 import type { Character } from '../../lib/types';
 import { BookTag, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
+import { SpellFacts } from './SpellCard';
 
-/** Bottom sheet: search the rules spells and add one, or start a custom spell. */
+/** Bottom sheet: search the rules spells, tap one to read its page and add it from there, or start a custom spell. */
 export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => void; onCustom: () => void; onClose: () => void }) {
   const { c, onClose } = props;
   const srd = SRD[c.edition];
@@ -16,15 +17,17 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
   const [mineOnly, setMineOnly] = useState(mine.some((k) => srd.spells.some((s) => s.classes.includes(k))));
   const [book, setBook] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
+  /** The spell whose page is open. */
+  const [viewing, setViewing] = useState<SrdSpell | null>(null);
   const shown = useMemo(() => findSpells(srd, c, { q, level, mineOnly, book }), [srd, c, q, level, mineOnly, book]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (viewing) setViewing(null); else onClose(); } };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [onClose, viewing]);
 
-  return (
+  return (<>
     <div className="scrim" {...scrimClose(onClose)}>
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add spell">
         <div className="grab" />
@@ -48,7 +51,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
             const known = hasSpell(c, s.id);
             return (
               <li key={s.id}>
-                <button type="button" className="cat-row" disabled={known} onClick={() => { props.onPick(s.id); setAdded(s.name); }}>
+                <button type="button" className={known ? 'cat-row known' : 'cat-row'} aria-haspopup="dialog" onClick={() => setViewing(s)}>
                   <span className="grow"><span className="cat-name">{s.name}</span><small>{spellLine(s, c.edition)} · {s.castingTime} · {s.range}</small></span>
                   <BookTag book={s.book} />
                   {s.concentration && <span className="tag" title="Concentration">C</span>}
@@ -59,8 +62,32 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
             );
           })}
         </ul>
-        <p className="hint">{added ? `Added ${added}. Tap another to add more.` : `Tap one to add it with its full text (${c.edition} list).`}</p>
+        <p className="hint">{added ? `Added ${added}.` : `Tap one to read it and add it (${c.edition} list).`}</p>
         <button type="button" className="add wide" onClick={props.onCustom}>+ Custom spell (not in the rules)</button>
+      </div>
+    </div>
+    {viewing && (
+      <SpellPage c={c} spell={viewing} onClose={() => setViewing(null)} onAdd={() => { props.onPick(viewing.id); setAdded(viewing.name); setViewing(null); }} />
+    )}
+  </>);
+}
+
+/** A rules spell's page before it's on the sheet: its full text and Add. */
+function SpellPage(props: { c: Character; spell: SrdSpell; onAdd: () => void; onClose: () => void }) {
+  const { c, spell } = props;
+  const known = hasSpell(c, spell.id);
+  return (
+    <div className="overlay over-sheet" {...scrimClose(props.onClose)}>
+      <div className="item-card" role="dialog" aria-modal="true" aria-label={spell.name}>
+        <header className="row">
+          <h3 className="grow item-title">{spell.name}</h3>
+          <button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button>
+        </header>
+        <SpellFacts c={c} spell={{ ...srdSpell(spell), id: 'preview' }} />
+        <div className="row item-add">
+          <span className="grow" />
+          <button type="button" className="primary" disabled={known} onClick={props.onAdd}>{known ? 'Already known' : 'Add spell'}</button>
+        </div>
       </div>
     </div>
   );

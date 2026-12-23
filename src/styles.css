@@ -400,7 +400,7 @@ button.accent { color: var(--accent); }
 .add-sheet .chip, .item-form .chip { padding: 5px 11px; }
 .mods { display: flex; flex-direction: column; gap: 4px; }
 .tag.teal { color: var(--accent-line); border-color: rgb(var(--accent-rgb) / .5); }
-.cat-row:disabled { opacity: .55; }
+.cat-row.known > * { opacity: .55; }
 .spell { gap: 8px; }
 .item-form .other-input { margin-top: 6px; }
 

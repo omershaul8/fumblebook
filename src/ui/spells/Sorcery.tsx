@@ -174,7 +174,7 @@ export function CastBlock({ c, spell: s, replace, onCast, compact }: { c: Charac
     onCast();
   };
   const facts = [
-    save ? `${compact ? save.slice(0, 3).toUpperCase() : save} save DC ${castDC(c, s)}${innate ? ' (Innate Sorcery)' : ''}` : '',
+    save ? `${compact ? save.slice(0, 3).toUpperCase() : save} ${castDC(c, s) === null ? 'save (pick an ability under Cast with for the DC)' : `save DC ${castDC(c, s)}${innate ? ' (Innate Sorcery)' : ''}`}` : '',
     attack ? `${signed(spellAttack(c, s.ability) ?? 0)} to hit${innate ? ' with advantage' : ''}` : '',
     dmg ? `${dmg}${dmgType ? ` ${dmgType}` : ''}${beams > 1 ? ' each' : ''}` : '',
     beams > 1 ? `${beams} beams: Roll again for each` : '',
