@@ -408,7 +408,7 @@ artifact build, Pages workflow, version = commit count).
   lower (`DieDrawing.font`); solid d20: smaller number, lower (`fontOf`/`dropOf`). Also "10" on the d10 and the d100's numbers. Checked by measuring every value.
 - v1.126: framed portrait on page i in Turning Pages (Omer chose D from project files `portrait/bigger/`, "lose the red HP frame, it's redundant"): with a portrait,
   `.hero.framed` is a grid (CSS only, end of `pages.css`): name, class line and stats on the left, a 134 × 204 px arched picture in an ink frame on the right (`--pw`/`--ph`;
-  122 × 190 on phones up to 375 px), Level up and Rest below. HP is on the badge only. Hit, heal, temp HP, concentration (gold dots running round the arch) and condition effects fit the
+  122 × 190 on phones up to 375 px), Level up and Rest below. HP is on the badge only. Hit, heal, temp HP, concentration (gold dots running round the arch; since v1.127 inside the gap between picture and ink frame, off the line, Omer's screenshot) and condition effects fit the
   arch. Names shrink so a long word doesn't break (`--word` from `NameField`). The cropper marks the arch; portraits are saved at 512 px (were 320). Without a portrait the wax seal
   stays; Midnight keeps its ring. Next idea, demo made, Omer to pick: a living portrait that breathes, turns and blinks (`ui-redesign/fantasy/portrait-anim/living/`).
 
