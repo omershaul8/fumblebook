@@ -124,6 +124,7 @@ button.pill.on { border-color: var(--accent); }
 .status { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; background: transparent; border: 1px solid var(--line-strong); color: var(--muted); }
 .chip.on { background: var(--accent-soft); color: var(--accent-line); border-color: rgb(var(--accent-rgb) / .6); }
+.chip.rest { opacity: .4; }
 .chip.gold.on { background: rgb(var(--gold-rgb) / .1); color: var(--gold); border-color: rgb(var(--gold-rgb) / .55); }
 .chip.cond { background: rgb(var(--cha-rgb) / .12); color: var(--cha); border-color: rgb(var(--cha-rgb) / .5); }
 .chip.add { border-style: dashed; color: var(--accent); border-color: rgb(var(--accent-rgb) / .45); }
@@ -440,6 +441,10 @@ button.small-btn { padding: 4px 10px; font-size: 13px; border-radius: 10px; }
 .lv-card { display: flex; flex-direction: column; align-items: stretch; gap: 4px; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; width: 100%; }
 .lv-card b { font: 600 17px var(--round); }
 .lv-card small { color: var(--muted); font-size: 12px; font-weight: 400; }
+/* The name keeps its width; tags that don't fit beside it go on the next line. */
+.lv-card > .row { flex-wrap: wrap; row-gap: 4px; }
+.lv-card > .row > .grow { flex: 1 1 auto; }
+.lv-card > .row > .tag { white-space: normal; max-width: 100%; }
 .lv-card.on { border-color: var(--accent); background: linear-gradient(90deg, rgb(var(--accent-rgb) / .12), rgb(var(--accent-rgb) / .02)), var(--card); }
 .lv-card.off { opacity: .45; }
 .lv-card .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }

@@ -47,6 +47,8 @@ export function ChipPick(props: {
     else if (count === 1) onChange([o]);
     else if (valid.length < count) onChange([...valid, o]);
   };
+  // Once everything is picked the rest fades. With one pick a faded option can still be tapped, to change your mind.
+  const full = valid.length >= count;
   const headed = (h: (o: string) => string) => [...new Set(options.map(h))].map((name) => ({ book: name, name, items: options.filter((o) => h(o) === name) }));
   return (
     <div className="pick">
@@ -62,7 +64,7 @@ export function ChipPick(props: {
           const on = valid.includes(o);
           return (
             <span key={o} className="chip-wrap">
-              <button type="button" className={on ? 'chip on' : 'chip'} disabled={!on && valid.length >= count && count !== 1} onClick={() => toggle(o)} aria-pressed={on}>
+              <button type="button" className={on ? 'chip on' : full ? 'chip rest' : 'chip'} disabled={!on && full && count !== 1} onClick={() => toggle(o)} aria-pressed={on}>
                 {props.name ? props.name(o) : o}
               </button>
               {props.detail && <button type="button" className="info" aria-label={`About ${props.name ? props.name(o) : o}`} onClick={() => setOpen(open === o ? null : o)}>i</button>}

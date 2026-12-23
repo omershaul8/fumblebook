@@ -364,6 +364,9 @@ artifact build, Pages workflow, version = commit count).
   sheets, forms and slips use `--parchment-slip` (no stain gradients), about 60% less drawing work when Add item opens.
 - v1.113: the creator's step row keeps the current step centred (Omer), also when reopening a draft; shared with Level up
   (`create/useStepInView.ts`).
+- v1.114: Level up fixes (Omer's screenshot): a feat's name no longer runs under its book and "needs" tags (tags wrap to the next line on
+  `.lv-card`); `ChipPick` fades the other options once all picks are made also when there is only one pick (`.chip.rest`; tapping a faded one
+  then switches the pick).
 
 ## Backlog / ideas raised
 
