@@ -384,6 +384,9 @@ artifact build, Pages workflow, version = commit count).
   New bonus targets `prof` and `hp-level`; modifiers can have `max`, `if` (unarmored, giant-strength) and `weapons`; `set` also works for speed and AC without armor.
   `maxHp(c)`: CON from items and features raises max HP on created characters (use it, not `c.hp.max`, for showing or healing). Add item: Magic has its own kind
   chips, "+1 longsword" finds Weapon +1, rows are drawn 60 at a time. The free rules show magic items with their facts.
+- v1.119: the Add item flicker came back (Omer, Android; not reproduced here, best guess). v1.117's scroll lock changed the page's own overflow, which
+  makes the phone redraw the page as a pop-up opens. On touch screens the pop-up layers now refuse swipes (`touch-action: none`) and the page isn't
+  touched; the overflow lock stays for mouse screens. Don't change styles of `html` or `.sheet` when a pop-up opens on touch screens.
 
 ## Backlog / ideas raised
 
