@@ -29,7 +29,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add spell">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">Add spell</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
-        <input className="search" type="search" placeholder="Search spells" aria-label="Search spells" value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
+        <input className="search" type="search" placeholder="Search spells" aria-label="Search spells" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="row wrap filter-chips">
           <button type="button" className={level === null ? 'chip on' : 'chip'} onClick={() => setLevel(null)}>All</button>
           {LEVEL_LABEL.map((l, i) => (

@@ -122,7 +122,7 @@ function NoteEditor({ note, journal, edit, onClose }: { note: Note; journal: Not
           </>
         ) : <button type="button" className="icon-btn" aria-label="Delete note" title="Delete" onClick={() => setConfirm(true)}>🗑</button>}
       </div>
-      <input className="note-title" value={note.title} placeholder="Title" aria-label="Title" autoFocus={!note.title} onChange={(e) => change((n) => { n.title = e.target.value; })} />
+      <input className="note-title" value={note.title} placeholder="Title" aria-label="Title" onChange={(e) => change((n) => { n.title = e.target.value; })} />
       <div className="row wrap filter-chips" role="radiogroup" aria-label="Category">
         {NOTE_CATS.map((cat) => (
           <button key={cat} type="button" role="radio" aria-checked={note.cat === cat} className={note.cat === cat ? `chip on cat-chip cat-${cat}` : 'chip'} onClick={() => pickCat(cat)}>{CAT_NAMES[cat].one}</button>

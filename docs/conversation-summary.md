@@ -355,6 +355,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.109: every die matches the d20 (Omer: "the d20 looks better than the other dice"). Simple look: each die is drawn with its facets
   (`DRAWINGS` in Dice.tsx: outline, number face, edges, number position); d100 is drawn as a ten-sided die (was a plain d20 outline).
   3D look: the d4 leans further so a second side shows, d10/d100 are 18% larger.
+- v1.110: opening a menu never raises the keyboard (Omer): no `autoFocus` on Add item, Add spell or a new note. Keep it that way in new
+  sheets. Only fields the user asked to type in focus themselves: tapping the name on the page, and "Other…" in the spell form.
 
 ## Backlog / ideas raised
 

@@ -34,7 +34,7 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string) => v
       <div className="pad add-sheet" role="dialog" aria-modal="true" aria-label="Add item">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">Add item</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
-        <input className="search" type="search" placeholder="Search items" aria-label="Search items" value={q} autoFocus onChange={(e) => setQ(e.target.value)} />
+        <input className="search" type="search" placeholder="Search items" aria-label="Search items" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="row wrap filter-chips">
           {filters.map((f) => (
             <button key={f.key} type="button" className={filter === f.key ? 'chip on' : 'chip'} onClick={() => setFilter(f.key)}>{f.label}</button>

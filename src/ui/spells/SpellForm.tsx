@@ -14,16 +14,18 @@ const OTHER = '__other__';
 function Choice(props: { value: string; options: string[]; label: string; placeholder: string; onChange: (v: string) => void }) {
   const known = props.value === '' || props.options.includes(props.value);
   const [typing, setTyping] = useState(!known);
+  /** Only picking "Other…" jumps to its box; opening the form must not raise the keyboard. */
+  const [picked, setPicked] = useState(false);
   return (
     <>
       <select aria-label={props.label} value={typing ? OTHER : props.value} onChange={(e) => {
-        if (e.target.value === OTHER) { setTyping(true); props.onChange(''); } else { setTyping(false); props.onChange(e.target.value); }
+        if (e.target.value === OTHER) { setTyping(true); setPicked(true); props.onChange(''); } else { setTyping(false); props.onChange(e.target.value); }
       }}>
         <option value="">—</option>
         {props.options.map((o) => <option key={o} value={o}>{o}</option>)}
         <option value={OTHER}>Other…</option>
       </select>
-      {typing && <input className="text other-input" autoFocus aria-label={`${props.label} (your own)`} placeholder={props.placeholder} value={props.value} onChange={(e) => props.onChange(e.target.value)} />}
+      {typing && <input className="text other-input" autoFocus={picked} aria-label={`${props.label} (your own)`} placeholder={props.placeholder} value={props.value} onChange={(e) => props.onChange(e.target.value)} />}
     </>
   );
 }
