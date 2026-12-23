@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import {
   applyLevelUp, averageHp, chosenClass, choiceOptions, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
   hpGain, invocationCount, invocationSwapOptions, lessonsPicked, lessonsSheet, lessonsTaken, spellSwapOptions, metaSwapOptions, levelInvocationOptions, masteryGain, masteryOptions, LEVEL_STEP_NAME, levelAskers, levelChanges, levelChoices, optionTaken, levelSpellGroups, levelStepIssues, levelSteps, multiclassProfs,
@@ -12,6 +12,7 @@ import type { Ability, Character } from '../../lib/types';
 import { noAnswers } from '../../lib/featPicks';
 import { FeatAsk, RaisePick } from '../create/FeatAsk';
 import { ChipPick, Rule } from '../create/parts';
+import { useStepInView } from '../create/useStepInView';
 import { bookLine, BookTag } from '../library/BookTag';
 import { findInvocation, invocationText } from '../../lib/invocations';
 import type { FeatAnswers } from '../../lib/featPicks';
@@ -34,9 +35,7 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
   const cls = chosenClass(c, d);
   const level = newClassLevel(c, d);
   const props = { c, d, set };
-  const stepper = useRef<HTMLOListElement>(null);
-  // Keep the current step in view on narrow screens (the step row scrolls sideways).
-  useEffect(() => { stepper.current?.querySelector<HTMLElement>('button.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center' }); }, [current]);
+  const stepper = useStepInView(current);
 
   return (
     <div className="page wizard levelup">

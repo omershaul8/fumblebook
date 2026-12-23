@@ -4,6 +4,7 @@ import { ABILITIES, acBreakdown, attackDamage, attackToHit, initiative, modifier
 import { SRD_CREDIT } from '../../lib/srd';
 import type { Character } from '../../lib/types';
 import { AbilitiesStep, BackgroundStep, BasicsStep, ClassStep, EquipmentStep, ProficienciesStep, SpeciesStep, SpellsStep, type StepProps } from './Steps';
+import { useStepInView } from './useStepInView';
 
 const VIEWS: Record<Exclude<StepId, 'review'>, (p: StepProps) => JSX.Element> = {
   basics: BasicsStep, class: ClassStep, species: SpeciesStep, background: BackgroundStep, abilities: AbilitiesStep,
@@ -28,6 +29,7 @@ export function Wizard(props: {
   const reachable = (i: number) => list.slice(0, i).every((s) => stepIssues(d, s).length === 0);
   const set = (next: Draft) => onChange(cleanDraft(next), step);
   const go = (s: StepId) => { onChange(d, s); window.scrollTo?.(0, 0); };
+  const stepper = useStepInView(step);
   const View = step === 'review' ? null : VIEWS[step];
 
   return (
@@ -45,7 +47,7 @@ export function Wizard(props: {
             <button type="button" className="ghost" onClick={() => setConfirmDiscard(false)}>Keep</button>
           </div>
         )}
-        <ol className="stepper">
+        <ol className="stepper" ref={stepper}>
           {list.map((s, i) => {
             const done = stepIssues(d, s).length === 0;
             return (
