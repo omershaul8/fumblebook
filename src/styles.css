@@ -965,3 +965,11 @@ label.lib-file { background: var(--accent); color: var(--accent-ink); border-rad
 .innate button { white-space: nowrap; }
 .meta-note .grow { gap: 2px; }
 .ally-part { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+
+/* While a pop-up is open, only the pop-up scrolls: the page under it stays where it is (v1.117, Omer).
+   Every pop-up has one of these layers; a new one should too. */
+html:has(.scrim, .overlay, .roll-backdrop, .tumble, .popover, .slip-dim, .splash) { overflow: hidden; overscroll-behavior: none; }
+:root[data-look='pages']:has(.scrim, .overlay, .roll-backdrop, .tumble, .popover, .slip-dim) .sheet { overflow-y: hidden; }
+.item-card, .form-body, .pad, .roll-card, .info-pop, .catalog, .add-scroll { overscroll-behavior: contain; }
+/* With a mouse the scrollbar takes room; keep that room so the page doesn't jump sideways when a pop-up opens. */
+@media (hover: hover) and (pointer: fine) { html:not(:has(.tomes-page)) { scrollbar-gutter: stable; } :root[data-look='pages'] .sheet { scrollbar-gutter: stable; } }

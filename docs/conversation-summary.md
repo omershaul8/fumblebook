@@ -374,6 +374,8 @@ artifact build, Pages workflow, version = commit count).
   2024/2014 switch, name search, a foldable list per kind, tap an entry for its facts, text and (classes) level table. Entries come from
   `src/lib/freeRules.ts` (`freeSections`, free rules only: `BASE_SRD`, `freeMonsters`, `freeInvocations`, `freeMetamagic`). Words cut by the
   printed rules' line ends ("ex- pended") are joined in the data (`joinWords` in srd-fixes).
+- v1.117: the page under a pop-up can't scroll (Omer). CSS only, end of `styles.css`: `html:has(.scrim, .overlay, …)` hides the page's overflow while
+  one of the pop-up layers is open, so a new pop-up must sit in one of them (or be added to that list).
 
 ## Backlog / ideas raised
 
