@@ -452,6 +452,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.141: the portrait is right from the first frame when a character opens (Omer). A video's still frame could be saved black (it showed until the video cut in): `videoStill` (clips.ts) plays the
   video for a moment and takes its first frame that isn't black (`Clip.at` = where that is; the clip starts there), and `mendStills` repairs older ones once, on the characters page. The clip fades in over the
   still only when a frame of it is really drawn. `warmPortraits` loads the pictures before a sheet opens, and the splash fetches all fonts of the look (`loadLookFonts`; the name and HP numbers came late).
+- v1.142: "? What works best" in the portrait sheet (Omer chose B, the drawn example, from mockups in project files `portrait/help/`): `ui/PictureHelp.tsx` shows a square picture with the part the sheet shows
+  (arch, or Midnight's circle) and the place for the face, the best picture and video files, and same pose in every stage. Uses `PORTRAIT_PX` and `CLIP_MAX`, so change the text there if those change.
 
 ## Backlog / ideas raised
 

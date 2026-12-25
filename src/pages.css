@@ -744,3 +744,12 @@
 :root[data-look='pages'] .conc-now .muted { font-size: 15px; }
 :root[data-look='pages'] .conc-now b { font: 400 25px/1.1 var(--round); color: #fff6df; }
 :root[data-look='pages'] .conc-now button, :root[data-look='pages'] .conc-now button:is(:hover, :focus, :active) { background: transparent; color: #fff6df; border: 1.5px solid rgb(248 236 205 / .75); border-radius: 12px 9px 11px 10px; }
+
+/* v1.142: portrait picture help, written on parchment */
+:root[data-look='pages'] button.help-btn { font: italic 400 17px var(--text); color: var(--accent); }
+:root[data-look='pages'] :is(.ph-fig ul, .ph-files small, .ph-stages, .ph-note) { font-size: 16px; }
+:root[data-look='pages'] .ph-fig li b { font-size: 17px; }
+:root[data-look='pages'] .ph-fig .ph-key-shape b { color: #7a5210; }
+:root[data-look='pages'] .ph-fig .ph-key-face b { color: #1f6b3f; }
+:root[data-look='pages'] .ph-files b { font: 400 20px/1.3 var(--text); }
+:root[data-look='pages'] .ph-head { font: 400 19px var(--round); color: var(--accent); }

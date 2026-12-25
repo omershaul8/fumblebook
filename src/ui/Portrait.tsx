@@ -7,6 +7,7 @@ import { HEALTH_STAGES, type Character, type Clip, type HealthStage, type Portra
 import type { Edit } from './types';
 import { scrimClose } from './outside';
 import { ConditionMarks } from './ConditionMarks';
+import { PictureHelp } from './PictureHelp';
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -287,13 +288,17 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
   const [slot, setSlot] = useState<HealthStage | null>(null);
   const [confirm, setConfirm] = useState(false);
   const [lost, setLost] = useState(false);
+  const [help, setHelp] = useState(false);
   const p = c.portrait;
 
   useEffect(() => {
+    if (help) return; // Escape closes the help first
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);
     return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
+  }, [onClose, help]);
+
+  const helpButton = <button type="button" className="help-btn" aria-haspopup="dialog" onClick={() => setHelp(true)}><span aria-hidden>?</span>What works best</button>;
 
   const done = (url: string, clip?: Clip, kept = true) => {
     const target = cropping!.target;
@@ -321,9 +326,10 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
             </div>
             {lost && <p className="warn">This browser couldn't store the animation, so it only plays until the page closes. The still frame is saved.</p>}
             {!p && <p className="hint">This is the drawn portrait for {c.species.trim() ? 'your race' : 'a character without a race'}. To use your own, pick a picture, a GIF or a short video (up to 10 MB) from your device, then drag and zoom it into place.</p>}
+            {!p && <div className="row">{helpButton}</div>}
             {p && (
               <>
-                <p className="label-caps">Health stages</p>
+                <div className="row stages-head"><p className="label-caps grow">Health stages</p>{helpButton}</div>
                 <div className="stage-slots">
                   {HEALTH_STAGES.map((s) => {
                     const own = p.stages?.[s];
@@ -354,6 +360,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
           </>
         )}
       </div>
+      {help && <PictureHelp c={c} onClose={() => setHelp(false)} />}
     </div>
   );
 }
