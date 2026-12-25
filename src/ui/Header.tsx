@@ -116,7 +116,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
       {c.levelUndo && lvMenu === 'confirm' && (
         <div className="lv-undo">
           <b>Undo {c.levelUndo.label}?</b>
-          <p>Puts back everything from before: class level, HP, features, spells, slots, scores. Your bag, coins and notes stay as they are.</p>
+          <p>Puts back everything from before: class level, HP, features, spells, slots, scores. Your bag, coins, notes, portrait and followers stay as they are.</p>
           <div className="row">
             <button type="button" className="grow" onClick={() => setLvMenu(null)}>Keep</button>
             <button type="button" className="danger grow" onClick={() => { setLvMenu(null); replace(undoLevelUp(c)); }}>Undo</button>

@@ -12,7 +12,7 @@ import { noAnswers } from './featPicks';
 import { cleanFeatPick, featPickIssues, missedLessons, newFeatPick, originFeatOptions } from './originFeat';
 import { findSpells } from './spells';
 import { SRD } from './srd';
-import type { Character, Edition } from './types';
+import type { Character, Edition, Follower } from './types';
 
 function hero(edition: Edition, cls: string, level: number, over: Partial<Character> = {}): Character {
   const c = newCharacter(edition, 'Test');
@@ -205,6 +205,23 @@ describe('multiclass and undo', () => {
     expect(back.spells).toEqual([]);
     expect(back.coins.gp).toBe(50);
     expect(back.levelUndo).toBeNull();
+  });
+  it('keeps the followers as they are now, and the concentration that holds them', () => {
+    const sp = (name: string) => ({ id: name, name, level: 1, concentration: true, ritual: false, prepared: true, notes: '' });
+    const ally = (id: string, current: number) => ({ id, name: id, hp: { max: 10, current, temp: 0 } }) as unknown as Follower;
+    const c = hero('2024', 'wizard', 3, { spells: [sp('Bless')], followers: [ally('owl', 10), ally('dismissed', 10)] });
+    const n = applyLevelUp(c, draft(c));
+    n.followers = [ally('owl', 4), ally('steed', 10)];
+    n.spellcasting.concentration = 'Bless';
+    const back = undoLevelUp(n);
+    expect(back.followers!.map((f) => [f.id, f.hp.current])).toEqual([['owl', 4], ['steed', 10]]);
+    expect(back.spellcasting.concentration).toBe('Bless');
+    // A spell learned with the undone level can't be held any more; one that ended stays ended.
+    expect(undoLevelUp({ ...n, spells: [...n.spells, sp('Web')], spellcasting: { ...n.spellcasting, concentration: 'Web' } }).spellcasting.concentration).toBe('');
+    c.spellcasting.concentration = 'Bless';
+    const m = applyLevelUp(c, draft(c));
+    m.spellcasting.concentration = '';
+    expect(undoLevelUp(m).spellcasting.concentration).toBe('');
   });
 });
 

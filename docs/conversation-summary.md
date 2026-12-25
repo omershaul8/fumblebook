@@ -436,6 +436,8 @@ artifact build, Pages workflow, version = commit count).
   shares}, and `main`/`stages` stay JPEGs (the clip's first frame), so everything else still works with stills. `PortraitImg play` (sheet header, portrait sheet preview)
   plays it; the table, thumbnails, reduced motion, Dead and Petrified show the still. Unused clips are deleted at start-up after a day (`pruneClips`). The backup file
   carries the clips; the text copy doesn't. Undoing a level up no longer brings back an older portrait. Followers keep still pictures.
+- v1.135: undoing a level up keeps the followers as they are now (Omer), and the concentration that holds a summon (unless that spell was learned
+  with the undone level). Still put back to before the level: spells and defenses added by hand since, spent slots, feature uses and hit dice.
 
 ## Backlog / ideas raised
 

@@ -1082,8 +1082,14 @@ export function missedCantrips(c: Character, m: MissedChoice, picked: string[]):
 export function undoLevelUp(c: Character): Character {
   if (!c.levelUndo) return c;
   const b = structuredClone(c.levelUndo.before);
+  // Followers stay, so a spell that holds a summon stays held too, unless it was learned with the undone level.
+  const held = c.spellcasting.concentration;
+  const known = (n: Character) => n.spells.some((s) => s.name.toLowerCase() === held.toLowerCase());
+  const concentration = held && known(c) && !known(b) ? '' : held;
   return repairLevels({
     ...b,
+    spellcasting: { ...b.spellcasting, concentration },
+    followers: c.followers,
     name: c.name,
     items: c.items,
     attacks: c.attacks,
