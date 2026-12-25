@@ -59,7 +59,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
   return (
     <>
       {(conc || switchTo) && (
-        <div className="conc-banner" role="status">
+        <div className="conc-banner conc-now" role="status">
           <span className="conc-dot" aria-hidden>◉</span>
           {switchTo ? (
             <>

@@ -736,3 +736,14 @@
   :root[data-look='pages'] .hero.framed .pills { gap: 8px 3px; }
 }
 :root[data-look='pages'] .coins .coin-tile > span { letter-spacing: .02em; }
+
+/* v1.133: number boxes and banners are inked like the ability scores (Omer chose B from ui-audit/ink/) */
+:root[data-look='pages'] :is(.stat, .coin-in, .ally-ab, .conc-banner) { position: relative; border-color: transparent; background: transparent; box-shadow: none; }
+:root[data-look='pages'] :is(.stat, .coin-in, .ally-ab, .conc-banner)::before { content: ''; position: absolute; inset: 0; border: 1.6px solid var(--ink); border-radius: 8px; filter: url(#ink-rough); pointer-events: none; opacity: .85; }
+/* The concentration banner is a block of purple ink with the spell's name in large cream letters */
+:root[data-look='pages'] .conc-now { isolation: isolate; padding: 12px 14px; color: #f8eccd; }
+:root[data-look='pages'] .conc-now::before { z-index: -1; background: linear-gradient(100deg, #4c2060, #6a357c); border-color: #35123f; opacity: 1; }
+:root[data-look='pages'] .conc-now :is(.muted, .conc-dot) { color: #f0d9a0; }
+:root[data-look='pages'] .conc-now .muted { font-size: 15px; }
+:root[data-look='pages'] .conc-now b { font: 400 25px/1.1 var(--round); color: #fff6df; }
+:root[data-look='pages'] .conc-now button, :root[data-look='pages'] .conc-now button:is(:hover, :focus, :active) { background: transparent; color: #fff6df; border: 1.5px solid rgb(248 236 205 / .75); border-radius: 12px 9px 11px 10px; }

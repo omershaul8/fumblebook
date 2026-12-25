@@ -1034,3 +1034,10 @@ button.back, button.chapter { --tap: -13px -8px; }
 button.mini, .quest-tick { --tap: -10px; }
 .stepper button { padding: 9px 8px; }
 :is(.lv-btn, .rest-btn, .lv-more) { min-height: 36px; }
+/* v1.133: the spell being concentrated on is the most visible thing on the Spells page */
+.conc-now { padding: 14px; border: 2px solid var(--cha); background: linear-gradient(90deg, rgb(var(--cha-rgb) / .38), rgb(var(--cha-rgb) / .16)); }
+.conc-now b { font-size: 21px; overflow-wrap: anywhere; }
+.conc-now .conc-dot { font-size: 26px; animation: conc-glow 2.6s ease-in-out infinite; }
+@keyframes conc-glow { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .conc-now .conc-dot { animation: none; } }
+.conc-now .muted { color: #e6dcf7; }

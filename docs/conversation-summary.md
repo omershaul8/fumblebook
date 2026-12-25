@@ -427,8 +427,10 @@ artifact build, Pages workflow, version = commit count).
   phones up to 350 px. Small controls have a wider invisible tap area (`--tap` on `::before`, end of `styles.css`; name elements with `button.` there, since
   `.back` is also a page-turn class). Darker `--muted` and `--gold` in Turning Pages; labels are at least 12 px (Midnight's tab bar 11). Emoji icons became drawn ones
   (`icons.tsx`: levelUp, flame, pin, trash, die, camera; the Dead skull stays). Midnight's Features page no longer slides sideways on blank sheets; tomes keep a usable
-  size on a sideways phone. `.sr-only` for screen reader words. The concentration banner, coin boxes and Save DC/Attack boxes wait for Omer's pick from
-  project files `ui-audit/ink/`.
+  size on a sideways phone. `.sr-only` for screen reader words.
+- v1.133: Turning Pages: coin boxes, Save DC/Attack, other `.stat` number boxes and banners are inked like the ability scores (Omer chose B from project files
+  `ui-audit/ink/`). The concentration banner (`.conc-now`) is prominent (Omer): a purple ink block with the spell's name in large cream letters; Midnight's is
+  brighter and larger too.
 
 ## Backlog / ideas raised
 
