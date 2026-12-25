@@ -442,6 +442,8 @@ artifact build, Pages workflow, version = commit count).
   the old one once loaded. Red edge, filters, cuts, ring length and colour are blendable values (`@property` at the end of `styles.css`), so give every stage's
   `filter` the same functions in the same order. The heartbeat swells and dies down (`--throb`, `useHeartbeat` sets the speed without restarting it). All 0.9 s.
   Midnight's sheet no longer slides 6 px sideways (camera tap area).
+- v1.137: the first tap on the portrait sometimes only pressed it (Omer, Android; not reproduced here, best guess). Since v1.136 the hidden skull (text) lay over the
+  portrait and took the taps. Nothing inside `.portrait-img` takes taps now, the hidden skull is `visibility: hidden`, and a long press on the portrait opens the HP pad too.
 
 ## Backlog / ideas raised
 

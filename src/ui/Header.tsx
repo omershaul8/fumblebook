@@ -62,6 +62,8 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             className={['ring', low ? 'low' : '', `photo st-${stage}`, beating ? 'beat' : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
             style={{ ['--p' as string]: `${frac * 100}%` }}
             onClick={onHp}
+            // Phones turn a slow tap into a long press, which gives no click: that opens the pad too
+            onContextMenu={(e) => { if ((e.nativeEvent as PointerEvent).pointerType !== 'mouse') { e.preventDefault(); onHp(); } }}
             aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
             <PortraitImg c={c} className="in-ring" live play react={react} />
