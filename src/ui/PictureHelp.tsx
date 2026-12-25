@@ -32,8 +32,8 @@ export function PictureHelp({ c, onClose }: { c: Character; onClose: () => void 
         </ul>
       </div>
       <div className="ph-files">
-        <div><small>Picture</small><b>{px}</b><small>or larger, JPG or PNG</small></div>
-        <div><small>Video</small><b>3–6 seconds</b><small>{px} or a bit larger, MP4 (H.264), 1–3 MB, at most {CLIP_MAX / 1024 / 1024} MB; plays silent, on repeat</small></div>
+        <div><small>Picture</small><b>{px}</b><small>or larger · JPG, PNG</small></div>
+        <div><small>Video</small><b>3–6 seconds</b><small>square MP4 · 1–3 MB, at most {CLIP_MAX / 1024 / 1024} MB</small></div>
       </div>
       <h4 className="ph-head">Same pose in every stage</h4>
       <div className="ph-stages" aria-hidden>
@@ -41,7 +41,7 @@ export function PictureHelp({ c, onClose }: { c: Character; onClose: () => void 
           <span key={name}><i className="pic" data-fx={fx || undefined}><img src={src} alt="" /></i>{name}</span>
         ))}
       </div>
-      <p className="ph-note">Keep the background the same too, so one stage blends into the next. Your own stage picture gets no automatic cuts or red edge, so include the wounds in it.</p>
+      <p className="ph-note">Same background too, so they blend. Draw the wounds in: your own pictures get no automatic cuts.</p>
     </InfoPop>
   );
 }

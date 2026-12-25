@@ -454,6 +454,7 @@ artifact build, Pages workflow, version = commit count).
   still only when a frame of it is really drawn. `warmPortraits` loads the pictures before a sheet opens, and the splash fetches all fonts of the look (`loadLookFonts`; the name and HP numbers came late).
 - v1.142: "? What works best" in the portrait sheet (Omer chose B, the drawn example, from mockups in project files `portrait/help/`): `ui/PictureHelp.tsx` shows a square picture with the part the sheet shows
   (arch, or Midnight's circle) and the place for the face, the best picture and video files, and same pose in every stage. Uses `PORTRAIT_PX` and `CLIP_MAX`, so change the text there if those change.
+- v1.143: the picture help fits a phone screen without scrolling (Omer, Galaxy S26, 360 px wide): about 500 px high. Check pop-ups at 360 × 560, since browser bars take part of the screen.
 
 ## Backlog / ideas raised
 
