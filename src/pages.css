@@ -702,7 +702,7 @@
 :root[data-look='pages'] .framed .ring.photo::before { display: block; inset: 0; border: 1.6px solid var(--ink); border-radius: calc(var(--pw) / 2 + 6px) calc(var(--pw) / 2 + 6px) 7px 7px; opacity: .85; filter: url(#ink-rough); }
 :root[data-look='pages'] .framed .ring.photo > .portrait-img { width: var(--pw); height: var(--ph); border-radius: var(--arch); }
 :root[data-look='pages'] .framed .portrait-img .fx-react { border-radius: 0; }
-:root[data-look='pages'] .framed .ring.photo.st-critical { animation: heart var(--beat, 1s) ease-in-out infinite; }
+:root[data-look='pages'] .framed .ring.photo.beat::after { display: none; }
 :root[data-look='pages'] .framed .hp-badge { font-size: 20px; bottom: -10px; }
 :root[data-look='pages'] .framed .cam-dot { right: -8px; bottom: 16px; }
 :root[data-look='pages'] .framed .ring-heal { height: 100%; aspect-ratio: auto; border-radius: calc(var(--pw) / 2 + 6px) calc(var(--pw) / 2 + 6px) 7px 7px; }

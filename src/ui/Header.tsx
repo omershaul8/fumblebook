@@ -32,6 +32,8 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const low = frac <= 0.25;
   const react = useHpReaction(c.hp.current);
   const stage = healthStage(c, maxHp(c));
+  const ring = useRef<HTMLButtonElement>(null);
+  const beating = useHeartbeat(ring, stage === 'critical', heartbeat(c.hp.current, maxHp(c)));
   const pic = shownPortrait(c);
   const stunned = pic.effects && c.conditions.includes('Stunned');
 
@@ -53,11 +55,12 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             {c.locked && c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
           </div>
         </div>
-        <div className={['ring-wrap', react ? `re-${react.kind} re-${react.n % 2 ? 'a' : 'b'}` : ''].filter(Boolean).join(' ')}>
+        <div className={['ring-wrap', stage === 'critical' ? 'crit' : '', react ? `re-${react.kind} re-${react.n % 2 ? 'a' : 'b'}` : ''].filter(Boolean).join(' ')}>
           <button
+            ref={ring}
             type="button"
-            className={['ring', low ? 'low' : '', `photo st-${stage}`, c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
-            style={{ ['--p' as string]: `${frac * 100}%`, ['--beat' as string]: `${heartbeat(c.hp.current, maxHp(c))}s` }}
+            className={['ring', low ? 'low' : '', `photo st-${stage}`, beating ? 'beat' : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
+            style={{ ['--p' as string]: `${frac * 100}%` }}
             onClick={onHp}
             aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
@@ -274,6 +277,27 @@ function Breakdown(props: { title: string; parts: Part[]; total: number; unit: s
       {props.note && <p className="hint">{props.note}</p>}
     </div>
   );
+}
+
+/**
+ * The Critical heartbeat. It swells and dies down (`--throb` in styles.css), so it goes on for a moment after the stage has
+ * passed, and a change of HP changes its speed without restarting the beat.
+ */
+function useHeartbeat(ring: React.RefObject<HTMLElement>, critical: boolean, seconds: number): boolean {
+  const [beating, setBeating] = useState(critical);
+  if (critical && !beating) setBeating(true);
+  useEffect(() => {
+    if (critical) return;
+    const t = setTimeout(() => setBeating(false), 1000);
+    return () => clearTimeout(t);
+  }, [critical]);
+  useEffect(() => {
+    if (!critical) return;
+    for (const a of ring.current?.getAnimations?.({ subtree: true }) ?? []) {
+      if (['heart', 'ring-pulse'].includes((a as CSSAnimation).animationName)) a.updatePlaybackRate(1 / seconds);
+    }
+  }, [ring, critical, beating, seconds]);
+  return beating;
 }
 
 /** Remembers the last HP and reports a damage/healing reaction (with a counter so it replays) when it changes. */

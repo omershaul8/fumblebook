@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { cropRect, healthStage, iconCondition, portraitMotion, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
 import { CLIP_MAX, clipCrop, clipUrl, cropStyle, isAnimatedImage, newClipId, portraitClip, saveClip, setPicture } from '../lib/clips';
 import { shownPortrait } from '../lib/defaultPortraits';
@@ -40,6 +40,47 @@ function Loop({ src, style, onPlay }: { src: string; style: React.CSSProperties;
   return <video ref={video} src={src} muted loop playsInline autoPlay disablePictureInPicture style={style} onPlaying={onPlay} />;
 }
 
+interface Pic { id: number; key: string; src: string; clip: Clip | null; effect: string | null; ready: boolean; first: boolean }
+const PIC_FADE = 900;
+
+/**
+ * The picture itself. When a health stage brings another picture or clip, the new one fades in over the old one as soon as
+ * it is loaded; the old one keeps moving underneath until it is covered. The same picture only changes its effect.
+ */
+function Pictures({ src, clip, effect }: { src: string; clip: Clip | null; effect: string | null }) {
+  const key = `${clip?.id ?? ''}|${src}`;
+  const [pics, setPics] = useState<Pic[]>(() => [{ id: 0, key, src, clip, effect, ready: true, first: true }]);
+  const top = pics[pics.length - 1];
+  if (top.key !== key) setPics([...pics, { id: top.id + 1, key, src, clip, effect, ready: false, first: false }]);
+  else if (top.effect !== effect) setPics([...pics.slice(0, -1), { ...top, effect }]);
+
+  const show = useCallback((id: number) => setPics((ps) => ps.map((x) => (x.id === id && !x.ready ? { ...x, ready: true } : x))), []);
+  // Once the newest picture covers the frame, the ones under it go
+  const covered = top.ready && pics.length > 1 ? top.id : null;
+  useEffect(() => {
+    if (covered === null) return;
+    const t = setTimeout(() => setPics((ps) => ps.filter((x) => x.id >= covered)), PIC_FADE + 50);
+    return () => clearTimeout(t);
+  }, [covered]);
+
+  return (
+    <span className="pics">
+      {pics.map((x) => <OnePic key={x.id} pic={x} onReady={show} />)}
+    </span>
+  );
+}
+
+function OnePic({ pic, onReady }: { pic: Pic; onReady: (id: number) => void }) {
+  const [playing, setPlaying] = useState(false);
+  const ready = () => onReady(pic.id);
+  return (
+    <span className={['pic', pic.first ? '' : pic.ready ? 'in' : 'wait'].filter(Boolean).join(' ')} data-fx={pic.effect ?? undefined}>
+      <img src={pic.src} alt="" draggable={false} className={pic.clip && playing ? 'under' : undefined} onLoad={ready} onError={ready} />
+      {pic.clip && <ClipView clip={pic.clip} onPlay={setPlaying} />}
+    </span>
+  );
+}
+
 /**
  * The character's photo, or the drawn portrait for their race, with its health effect.
  * `play` lets an animated portrait move (elsewhere, and with reduced motion, its still frame shows).
@@ -53,21 +94,21 @@ export function PortraitImg({ c, className, icon = true, live = false, play = fa
   const view = portraitView(portrait, stage);
   const fx = portrait.effects;
   const clip = play && !calm() && !(fx && c.conditions.includes('Petrified')) ? portraitClip(portrait, stage) : null;
-  const [playing, setPlaying] = useState(false);
   const motion = live && fx ? portraitMotion(c.conditions, !!c.spellcasting?.concentration) : [];
   const cond = fx ? (live ? iconCondition(c.conditions) : topCondition(c.conditions)) : null;
   return (
     <span className={['portrait-img', className ?? '', ...motion].filter(Boolean).join(' ')} data-fx={view.effect ?? undefined} data-tint={icon ? cond?.tint : undefined}>
-      <img src={view.src} alt="" draggable={false} className={clip && playing ? 'under' : undefined} />
-      {clip && <ClipView clip={clip} onPlay={setPlaying} />}
+      <Pictures src={view.src} clip={clip} effect={view.effect} />
       <i className="fx-vig" />
-      {(view.effect === 'bloodied' || view.effect === 'critical' || view.effect === 'down') && (
-        <svg key={view.effect} className="fx-cuts" viewBox="0 0 100 100" aria-hidden>
-          <path className="cut" d="M26 28 L40 44 M30 26 L43 41" />
-          {view.effect !== 'bloodied' && <><path className="cut" d="M64 60 L76 73" /><path className="crack" d="M52 0 L47 22 L55 34 L48 52 M55 34 L67 40" /></>}
+      {/* Always there where the picture is live, so marks can fade out as well as in */}
+      {(play || view.effect) && <>
+        <svg className="fx-cuts" viewBox="0 0 100 100" aria-hidden>
+          {['M26 28 L40 44', 'M30 26 L43 41'].map((d) => <path key={d} className="cut" pathLength={1} d={d} />)}
+          <path className="cut deep" pathLength={1} d="M64 60 L76 73" />
+          {['M52 0 L47 22 L55 34 L48 52', 'M55 34 L67 40'].map((d) => <path key={d} className="crack deep" pathLength={1} d={d} />)}
         </svg>
-      )}
-      {view.effect === 'dead' && <span className="fx-skull" aria-hidden>💀</span>}
+        <span className="fx-skull" aria-hidden>💀</span>
+      </>}
       {motion.includes('mv-poisoned') && <i className="mv-haze" aria-hidden />}
       {motion.includes('mv-charmed') && <span className="mv-hearts" aria-hidden><i>♥</i><i>♥</i><i>♥</i></span>}
       {react && <span key={react.n} className={`fx-react ${react.kind}`} aria-hidden>

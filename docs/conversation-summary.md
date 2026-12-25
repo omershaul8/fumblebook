@@ -438,6 +438,10 @@ artifact build, Pages workflow, version = commit count).
   carries the clips; the text copy doesn't. Undoing a level up no longer brings back an older portrait. Followers keep still pictures.
 - v1.135: undoing a level up keeps the followers as they are now (Omer), and the concentration that holds a summon (unless that spell was learned
   with the undone level). Still put back to before the level: spells and defenses added by hand since, spent slots, feature uses and hit dice.
+- v1.136: health stages blend into each other (Omer: "more fluid"). `Pictures` in Portrait.tsx stacks the pictures: a stage's own picture or clip fades in over
+  the old one once loaded. Red edge, filters, cuts, ring length and colour are blendable values (`@property` at the end of `styles.css`), so give every stage's
+  `filter` the same functions in the same order. The heartbeat swells and dies down (`--throb`, `useHeartbeat` sets the speed without restarting it). All 0.9 s.
+  Midnight's sheet no longer slides 6 px sideways (camera tap area).
 
 ## Backlog / ideas raised
 
