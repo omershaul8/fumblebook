@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode, type TouchEvent } fr
 import { TextInput } from './fields';
 import { currentLook } from './appLook';
 import { Floating } from './outside';
+import { useBack } from './back';
 
 /**
  * Pieces used by the Turning Pages look: hand-drawn ink filters, the illuminated name,
@@ -19,7 +20,8 @@ export function InkFilters() {
 }
 
 const NAME_MAX = 31;
-const NAME_MIN = 16;
+const NAME_MAX_PLAIN = 27;
+const NAME_MIN = 14.5;
 
 /**
  * Sizes the name so that every word fits on one line, beside the big initial if it can: letters differ a lot in
@@ -33,11 +35,11 @@ function useNameSize(name: string) {
     const fit = () => {
       const pen = document.createElement('canvas').getContext('2d');
       const initial = el.querySelector<HTMLElement>('.initial');
-      if (!pen || !initial || !el.clientWidth) return;
+      if (!pen || !el.clientWidth) return;
       pen.font = `100px ${getComputedStyle(el).fontFamily}`;
-      const widest = Math.max(1, ...name.slice(1).split(/\s+/).map((w) => pen.measureText(w).width));
-      const room = el.clientWidth - initial.offsetWidth - 7;
-      el.style.fontSize = `${Math.max(NAME_MIN, Math.min(NAME_MAX, Math.floor((room * 1000) / widest) / 10))}px`;
+      const widest = Math.max(1, ...(initial ? name.slice(1) : name).split(/\s+/).map((w) => pen.measureText(w).width));
+      const room = el.clientWidth - (initial ? initial.offsetWidth + 7 : 0);
+      el.style.fontSize = `${Math.max(NAME_MIN, Math.min(initial ? NAME_MAX : NAME_MAX_PLAIN, Math.floor((room * 1000) / widest) / 10))}px`;
     };
     fit();
     const seen = new ResizeObserver(fit);
@@ -49,12 +51,13 @@ function useNameSize(name: string) {
   return ref;
 }
 
-/** The character's name. In Turning Pages it is written with an illuminated first letter; tap to edit. */
+/** The character's name, on as many lines as it needs; tap to edit. In Turning Pages it has an illuminated first letter. */
 export function NameField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [editing, setEditing] = useState(false);
   const name = value.trim();
   const nameRef = useNameSize(editing ? '' : name);
-  if (currentLook() !== 'pages' || editing || !value.trim()) {
+  const pages = currentLook() === 'pages';
+  if (editing || !name) {
     return (
       <span onBlur={() => setEditing(false)} className="name-wrap">
         <TextInput className="name" value={value} onChange={onChange} label="Name" autoFocus={editing} />
@@ -63,7 +66,7 @@ export function NameField({ value, onChange }: { value: string; onChange: (v: st
   }
   return (
     <button ref={nameRef} type="button" className="name-view" onClick={() => setEditing(true)} aria-label={`Name: ${name}. Tap to edit.`}>
-      <span className="initial" aria-hidden>{name[0]}</span>{name.slice(1)}
+      {pages ? <><span className="initial" aria-hidden>{name[0]}</span>{name.slice(1)}</> : name}
     </button>
   );
 }
@@ -77,6 +80,7 @@ export function RunningHead({ chapter, onBack, tabs, tab, onPick }: {
   tabs?: { id: string; name: string }[]; tab?: string; onPick?: (id: string, dir: 1 | -1) => void;
 }) {
   const [open, setOpen] = useState(false);
+  useBack(() => setOpen(false), open);
   const i = tabs ? tabs.findIndex((t) => t.id === tab) : -1;
   return (
     <div className="running-head">

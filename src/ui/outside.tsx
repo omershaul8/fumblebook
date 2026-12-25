@@ -1,4 +1,5 @@
 import { useEffect, useRef, type HTMLAttributes, type RefObject, type SyntheticEvent } from 'react';
+import { useBack } from './back';
 
 /**
  * Close a floating menu or bubble when the user taps outside it. The tap only closes it: the click that follows is
@@ -41,9 +42,21 @@ export const scrimClose = (onClose: () => void) => ({
   onClick: (e: SyntheticEvent) => { if (e.target === e.currentTarget) { e.preventDefault(); e.stopPropagation(); onClose(); } },
 });
 
+/** Escape closes a pop-up that has no outside-tap hook of its own. */
+export function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [onClose]);
+}
+
 /** A floating menu that closes on an outside tap (see useOutsideClose). `keep` is a selector for its opener. */
-export function Floating({ onClose, keep, ...rest }: HTMLAttributes<HTMLDivElement> & { onClose: () => void; keep?: string }) {
+export function Floating({ onClose, keep, reveal, ...rest }: HTMLAttributes<HTMLDivElement> & { onClose: () => void; keep?: string; reveal?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, true, onClose, keep ?? []);
+  useBack(onClose);
+  // `reveal`: scroll just enough to show all of it.
+  useEffect(() => { if (reveal) ref.current?.scrollIntoView?.({ block: 'nearest' }); }, [reveal]);
   return <div ref={ref} {...rest} />;
 }

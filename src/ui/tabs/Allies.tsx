@@ -14,6 +14,7 @@ import { Cropper, PickImage } from '../Portrait';
 import type { Edit, TabProps } from '../types';
 import { BookTag, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
+import { useBack } from '../back';
 
 type FEdit = (fn: (f: Follower) => void) => void;
 
@@ -266,6 +267,7 @@ function FollowerHp({ f, editF, onClose }: { f: Follower; editF: FEdit; onClose:
   const n = Number(amount);
   const ready = amount !== '' && n > 0;
   const apply = (fn: (x: Follower) => Follower) => { editF((x) => { Object.assign(x, fn(x)); }); setAmount(''); };
+  useBack(onClose);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (/^[0-9]$/.test(e.key)) setAmount((a) => pressKey(a, e.key as PadKey));
@@ -278,8 +280,8 @@ function FollowerHp({ f, editF, onClose }: { f: Follower; editF: FEdit; onClose:
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="scrim" onClick={onClose}>
-      <div className="pad" role="dialog" aria-label={`${f.name} hit points`} onClick={(e) => e.stopPropagation()}>
+    <div className="scrim hp-scrim" onClick={onClose}>
+      <div className="pad hp-pad" role="dialog" aria-label={`${f.name} hit points`} onClick={(e) => e.stopPropagation()}>
         <div className="grab" />
         <p className="pad-now">{f.name}: {f.hp.current} / {f.hp.max} HP · Temp {f.hp.temp}</p>
         <div className={amount ? 'pad-amt' : 'pad-amt empty'} aria-live="polite">{amount || '0'}</div>
@@ -321,6 +323,7 @@ function AddFollowerSheet({ c, edit, onClose, onAdded }: { c: Character; edit: E
     onAdded(f.id);
   };
 
+  useBack(onClose);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);
@@ -409,7 +412,7 @@ function FromCreature({ c, onAdd }: { c: Character; onAdd: (f: Follower) => void
   return (
     <>
       <input className="search" type="search" placeholder="Search creatures" aria-label="Search creatures" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="row">
+      <div className="row creature-filters">
         <select className="grow" aria-label="Creature type" value={type} onChange={(e) => setType(e.target.value)}>
           <option value="">Any type</option>
           {types.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
@@ -472,20 +475,20 @@ function CustomForm({ initial, onSave, onCancel }: { initial?: Follower; onSave:
   return (
     <div className="ally-form">
       <div className="row wrap">
-        <TextInput label="Name" value={name} onChange={setName} placeholder="Shadow, the wolf" />
+        <label className="field grow"><span>Name</span><TextInput label="Name" value={name} onChange={setName} placeholder="Shadow, the wolf" /></label>
         <label className="field"><span>Role</span>
           <select value={kind} onChange={(e) => setKind(e.target.value as FollowerKind)}>
             {FOLLOWER_KINDS.filter((k) => k !== 'hireling').map((k) => <option key={k} value={k}>{KIND_NAMES[k]}</option>)}
           </select>
         </label>
       </div>
-      <div className="row wrap">
+      <div className="row wrap ally-size">
         <label className="field"><span>Size</span><select value={b.size} onChange={(e) => set({ size: e.target.value })}>{SIZES.map((s) => <option key={s}>{s}</option>)}</select></label>
         <label className="field"><span>Type</span><select value={b.type} onChange={(e) => set({ type: e.target.value })}>{TYPES.map((s) => <option key={s}>{s}</option>)}</select></label>
         <label className="field"><span>AC</span><NumInput value={b.ac} min={1} max={30} label="AC" onChange={(v) => set({ ac: v })} /></label>
         <label className="field"><span>HP</span><NumInput value={b.hp} min={1} max={999} label="HP" onChange={(v) => set({ hp: v })} /></label>
       </div>
-      <TextInput label="Speed" value={b.speed} onChange={(v) => set({ speed: v })} placeholder="30 ft., fly 60 ft." />
+      <label className="field"><span>Speed</span><TextInput label="Speed" value={b.speed} onChange={(v) => set({ speed: v })} placeholder="30 ft., fly 60 ft." /></label>
       <div className="ally-abilities">
         {ABILITIES.map((a, i) => (
           <label key={a.id} className="ally-ab"><span>{a.id.toUpperCase()}</span>
@@ -496,10 +499,10 @@ function CustomForm({ initial, onSave, onCancel }: { initial?: Follower; onSave:
       <p className="muted small">Attacks</p>
       {attacks.map((a, i) => (
         <div key={i} className="row wrap ally-part">
-          <TextInput label={`Attack ${i + 1}`} value={a.n} onChange={(v) => setAttack(i, { n: v })} placeholder="Bite" />
+          <label className="field grow"><span>Attack</span><TextInput label={`Attack ${i + 1}`} value={a.n} onChange={(v) => setAttack(i, { n: v })} placeholder="Bite" /></label>
           <label className="field"><span>To hit</span><NumInput value={a.atk} min={-5} max={20} label={`To hit ${i + 1}`} onChange={(v) => setAttack(i, { atk: v })} /></label>
-          <TextInput label="Damage" value={a.dmg} onChange={(v) => setAttack(i, { dmg: v })} placeholder="1d6+2" />
-          <TextInput label="Type" value={a.type} onChange={(v) => setAttack(i, { type: v })} />
+          <label className="field"><span>Damage</span><TextInput label="Damage" value={a.dmg} onChange={(v) => setAttack(i, { dmg: v })} placeholder="1d6+2" /></label>
+          <label className="field"><span>Damage type</span><TextInput label="Damage type" value={a.type} onChange={(v) => setAttack(i, { type: v })} placeholder="piercing" /></label>
           <button type="button" className="mini" aria-label={`Remove attack ${i + 1}`} onClick={() => setAttacks((l) => l.filter((_x, k) => k !== i))}>×</button>
         </div>
       ))}
@@ -516,7 +519,7 @@ function CustomForm({ initial, onSave, onCancel }: { initial?: Follower; onSave:
         </div>
       ))}
       <div className="row"><button type="button" className="add" onClick={() => setOthers((l) => [...l, { n: '', d: '', part: 'traits' }])}>+ Trait or action</button></div>
-      <TextInput label="Senses" value={b.senses} onChange={(v) => set({ senses: v })} placeholder="darkvision 60 ft." />
+      <label className="field"><span>Senses</span><TextInput label="Senses" value={b.senses} onChange={(v) => set({ senses: v })} placeholder="darkvision 60 ft." /></label>
       <div className="row">
         <span className="grow" />
         <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
@@ -533,9 +536,9 @@ function HirelingForm({ onAdd }: { onAdd: (f: Follower) => void }) {
   return (
     <div className="ally-form">
       <p className="hint">Hirelings have no stat block: just who they are, their job and their pay. Need stats? Add them as a creature (Guard, Scout, Commoner…) instead.</p>
-      <TextInput label="Name" value={name} onChange={setName} placeholder="Bram" />
-      <TextInput label="Job" value={role} onChange={setRole} placeholder="Torchbearer, guard, porter…" />
-      <TextInput label="Pay" value={pay} onChange={setPay} placeholder="2 sp/day" />
+      <label className="field"><span>Name</span><TextInput label="Name" value={name} onChange={setName} placeholder="Bram" /></label>
+      <label className="field"><span>Job</span><TextInput label="Job" value={role} onChange={setRole} placeholder="Torchbearer, guard, porter…" /></label>
+      <label className="field"><span>Pay</span><TextInput label="Pay" value={pay} onChange={setPay} placeholder="2 sp/day" /></label>
       <button type="button" className="primary" onClick={() => onAdd(newHireling(name.trim(), role.trim(), pay.trim()))}>Add hireling</button>
     </div>
   );

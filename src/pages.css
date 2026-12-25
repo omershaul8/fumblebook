@@ -602,7 +602,7 @@
 :root[data-look='pages'] .page-turner .folio { width: 108px; flex: none; text-align: center; white-space: nowrap; padding-inline: 0; }
 
 /* v1.81: Notes (merged from main) written on the page: ruled list, red-ink category headings, lined writing area. */
-:root[data-look='pages'] .notes .card-head h2 { font: 400 19px var(--round); color: var(--accent); letter-spacing: .02em; margin: 0; }
+:root[data-look='pages'] .notes .card-head h3 { font: 400 19px var(--round); color: var(--accent); letter-spacing: .02em; margin: 0; }
 :root[data-look='pages'] .notes input[type='search'] { background: transparent; border: 0; border-bottom: 1.5px dotted rgb(var(--line-rgb) / .5); border-radius: 0; padding: 6px 2px; font: italic 17px var(--text); }
 :root[data-look='pages'] .note-card { background: transparent; border: 0; border-bottom: 1px solid rgb(var(--line-rgb) / .2); border-radius: 0; padding: 8px 2px; }
 :root[data-look='pages'] .note-card.pin { background: transparent; border-bottom-color: rgb(var(--accent-rgb) / .45); }
@@ -753,3 +753,21 @@
 :root[data-look='pages'] .ph-fig .ph-key-face b { color: #1f6b3f; }
 :root[data-look='pages'] .ph-files b { font: 400 20px/1.2 var(--text); }
 :root[data-look='pages'] .ph-head { font: 400 19px var(--round); color: var(--accent); }
+
+/* v1.144 (second UI check) */
+:root[data-look='pages'] ::placeholder { color: rgb(var(--line-rgb) / .72); opacity: 1; }
+:root[data-look='pages'] button.tag.conc-tag.on { color: #fff6df; background: #5a2a6a; border-color: #35123f; }
+/* Pay is an inked word like Get */
+:root[data-look='pages'] .money-actions button.danger, :root[data-look='pages'] .money-actions button.danger:is(:hover, :focus, :active) { background: none; border-color: transparent; color: var(--accent); font: italic 16px var(--text); }
+:root[data-look='pages'] .money-actions button.add { font: italic 16px var(--text); }
+/* Finish long rest: cream letters, since the gold here is a dark ink */
+:root[data-look='pages'] .gold-btn { background: linear-gradient(#8a5f12, #5f3f08) !important; border-color: #4a3006 !important; color: #fff3d8 !important; }
+:root[data-look='pages'] .coin-in small { font: 400 14px var(--round); }
+:root[data-look='pages'] :is(table.scores th, table.scores td) { padding-left: 4px; padding-right: 4px; }
+:root[data-look='pages'] .cast-float { scroll-margin-bottom: 96px; }
+:root[data-look='pages'] .exchange-row select { padding-inline: 2px; }
+:root[data-look='pages'] .item-form select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238e1b12'/%3E%3C/svg%3E"); }
+@media (max-width: 340px) {
+  :root[data-look='pages'] .attack-top .tohit { min-width: 30px; padding-inline: 0; }
+  :root[data-look='pages'] .attack-top .dmg { width: auto; }
+}

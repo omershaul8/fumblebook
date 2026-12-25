@@ -8,6 +8,7 @@ import { SRD } from '../lib/srd';
 import type { Character } from '../lib/types';
 import { Swap } from './levelup/Swap';
 import { scrimClose } from './outside';
+import { useBack } from './back';
 
 /** Bottom sheet for short and long rests: spend hit dice with real rolls, preview a long rest, then finish. */
 export function RestSheet({ c, replace, onClose }: { c: Character; replace: (next: Character) => void; onClose: () => void }) {
@@ -27,6 +28,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
   const can = canRest(c, kind);
   const healed = rolls.reduce((n, r) => n + r.gained, 0);
 
+  useBack(onClose);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);

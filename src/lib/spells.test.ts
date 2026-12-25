@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { addSpell, findSpells, spellLine, srdSpell } from './spells';
+import { addSpell, findSpells, spellLine, srdSpell, shortTime } from './spells';
 import { SRD } from './srd';
 
 const wizard = () => ({ ...newCharacter('2024'), classes: [{ name: 'Wizard', level: 1, hitDie: 6, hitDiceUsed: 0 }] });
@@ -33,5 +33,14 @@ describe('spells from the rules', () => {
     expect(spellLine({ level: 0, school: 'Evocation' }, '2024')).toBe('Evocation cantrip');
     expect(spellLine({ level: 3, school: 'Evocation' }, '2024')).toBe('Level 3 Evocation');
     expect(spellLine({ level: 3, school: 'Evocation' }, '2014')).toBe('3rd-level evocation');
+  });
+});
+
+describe('shortTime', () => {
+  it('drops the trigger of a reaction and leaves other times alone', () => {
+    expect(shortTime('Reaction, which you take when you see a creature casting a spell')).toBe('Reaction');
+    expect(shortTime('1 reaction, which you take when hit')).toBe('1 reaction');
+    expect(shortTime('Action or Ritual')).toBe('Action or Ritual');
+    expect(shortTime(undefined)).toBe('');
   });
 });

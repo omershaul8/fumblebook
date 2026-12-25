@@ -50,3 +50,6 @@ export function spellLine(s: Pick<Spell, 'level' | 'school'>, edition: Character
   if (s.level === 0) return `${school} cantrip`.trim();
   return edition === '2024' ? `Level ${s.level} ${school}`.trim() : `${LEVEL_LABEL[s.level]}-level ${school.toLowerCase()}`.trim();
 }
+
+/** The casting time for a list row: "Reaction, which you take when…" is just "Reaction" there; the card has the rest. */
+export const shortTime = (time = ''): string => time.replace(/^((?:1 )?reaction),.*$/is, '$1');

@@ -42,7 +42,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
       }>
         <div className="row wrap coins">
           {(['cp', 'sp', 'ep', 'gp', 'pp'] as const).map((k) => (
-            <label key={k} className={`stat coin-tile ${k}`}><span>{k}</span><NumInput value={c.coins[k]} min={0} label={k} onChange={(v) => edit((d) => { d.coins[k] = v; })} /></label>
+            <label key={k} className={`stat coin-tile ${k}${digits(c.coins[k])}`}><span>{k}</span><NumInput value={c.coins[k]} min={0} label={k} onChange={(v) => edit((d) => { d.coins[k] = v; })} /></label>
           ))}
         </div>
         <p className="hint">Worth <b className="gold-total">{gpText(valueCp(c.coins))}</b> in total</p>
@@ -62,18 +62,20 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         <p className={weight > cap ? 'warn' : 'hint'}>Carrying {weight} / {cap} lb · Tap an item for its card.</p>
         {c.items.length === 0 && <p className="hint">No items yet.</p>}
         {c.items.map((it, i) => (
-          <div key={it.id} className="row item">
+          <div key={it.id} className={crowded(it) ? 'row item crowded' : 'row item'}>
             <button type="button" className="item-name grow" onClick={() => setOpenId(it.id)}>
               {it.name}{it.magicBonus ? ` +${it.magicBonus}` : ''}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
             </button>
+            <span className="item-tags">
             {it.charges && <span className="tag">{it.charges.max - it.charges.used}/{it.charges.max} ch</span>}
             {it.rarity && it.rarity !== 'mundane' && <span className={`tag rarity-${it.rarity.replace(' ', '-')}`}>{it.rarity}</span>}
             {it.armor && <span className="tag">{it.armor.category === 'Shield' ? `+${it.armor.base} AC` : `AC ${it.armor.base}`}</span>}
             {it.attuned && <span className="att-mark">attuned</span>}
+            </span>
             {canEquip(it) ? <Check label="Equipped" hideLabel checked={it.equipped} onChange={(v) => edit((d) => setEquipped(d, i, v))} /> : <span className="equip-gap" aria-hidden />}
           </div>
         ))}
-        <p className="hint">The box marks a weapon, armour or worn item as equipped.</p>
+        <p className="hint">The box marks a weapon, armor or worn item as equipped.</p>
       </Section>
       {openIndex >= 0 && (
         <ItemCard
@@ -112,6 +114,12 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
     </>
   );
 }
+
+/** Big sums get smaller figures so every digit shows. */
+const digits = (n: number) => (n > 999999 ? ' d7' : n > 9999 ? ' d5' : '');
+
+/** Three or more marks go on a line under the name, so the name isn't squeezed into a narrow column. */
+const crowded = (it: Item) => [it.charges, it.rarity && it.rarity !== 'mundane', it.armor, it.attuned].filter(Boolean).length > 2;
 
 /** "one bond left" and so on, for the attunement line. */
 function bondsLeft(n: number): string {

@@ -10,6 +10,7 @@ import { bookLine } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { CastBlock } from './Sorcery';
 import type { Replace } from '../types';
+import { useBack } from '../back';
 
 /** Floating card with a spell's text and the player's settings for it. */
 export function SpellCard(props: {
@@ -19,6 +20,7 @@ export function SpellCard(props: {
 }) {
   const { c, spell: s, onChange, onClose } = props;
   const [confirmDelete, setConfirmDelete] = useState(false);
+  useBack(onClose);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);

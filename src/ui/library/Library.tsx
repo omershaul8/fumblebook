@@ -6,6 +6,7 @@ import { bookEntries, crossNotes, inFreeRules, libraryBooks, mergeBooks, saveLib
 import { loadCharacters } from '../../lib/storage';
 import { InfoPop } from '../create/parts';
 import { FreeRules } from './FreeRules';
+import { useBack } from '../back';
 
 const inFrame = (() => { try { return window.self !== window.top; } catch { return true; } })();
 const RULES = { '2014': '2014', '2024': '2024', both: '2014 and 2024' };
@@ -26,6 +27,7 @@ export function Library({ onBack }: { onBack: () => void }) {
     setMessage(say);
     setKept(await saveLibrary(next));
   };
+  useBack(() => show({ name: 'shelf' }), view.name !== 'shelf');
   const book = view.name === 'book' ? books.find((b) => b.id === view.id) : undefined;
   const title = view.name === 'free' ? 'The free rules' : view.name === 'check' ? 'Check the book' : view.name === 'import' ? 'Import a book' : view.name === 'text' ? view.title : book ? book.name : 'Library';
 

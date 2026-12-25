@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { newId } from '../../lib/character';
-import { addSpell, srdSpell } from '../../lib/spells';
+import { addSpell, shortTime, srdSpell } from '../../lib/spells';
 import { knownLand, landOptions, setLand } from '../../lib/levelup';
 import { SRD } from '../../lib/srd';
 import { AddSpellSheet } from '../spells/AddSpell';
@@ -183,7 +183,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
               <div className="row spell">
                 {lvl > 0 && <Check label="Prepared" hideLabel checked={s.prepared} onChange={(v) => edit((d) => { d.spells[i].prepared = v; })} />}
                 <button type="button" className="item-name grow" onClick={() => setOpenId(s.id)}>
-                  {s.name}{s.castingTime && <small className="muted"> · {s.castingTime}</small>}
+                  {s.name}{s.castingTime && <small className="muted"> · {shortTime(s.castingTime)}</small>}
                 </button>
                 {s.concentration && (
                   <button type="button" className={conc === s.name ? 'tag conc-tag on' : 'tag conc-tag'} aria-pressed={conc === s.name}
@@ -193,7 +193,7 @@ export function SpellsTab({ c, edit, replace }: TabProps) {
                 <button type="button" className="cast-word" aria-expanded={castId === s.id} onClick={() => setCastId(castId === s.id ? null : s.id)}>✦ cast</button>
               </div>
               {castId === s.id && (
-                <Floating className="cast-float" onClose={() => setCastId(null)} keep=".cast-word">
+                <Floating reveal className="cast-float" onClose={() => setCastId(null)} keep=".cast-word">
                   <CastBlock compact c={c} spell={s} replace={replace} onCast={() => setCastId(null)} />
                 </Floating>
               )}

@@ -20,6 +20,7 @@ import { findInvocation, invocationText } from '../../lib/invocations';
 import type { FeatAnswers } from '../../lib/featPicks';
 import { newFeatPick } from '../../lib/originFeat';
 import { OriginFeatPick } from './OriginFeatPick';
+import { useBack } from '../back';
 
 interface StepProps { c: Character; d: LevelDraft; set: (d: LevelDraft) => void }
 
@@ -37,6 +38,7 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
   const cls = chosenClass(c, d);
   const level = newClassLevel(c, d);
   const props = { c, d, set };
+  useBack(() => { if (index > 0) go(list[index - 1]); else onCancel(); });
   const stepper = useStepInView(current);
 
   return (
@@ -67,7 +69,7 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
       {current === 'review' && <Review {...props} />}
 
       <div className="wiz-foot">
-        {issues.length > 0 && <ul className="issues">{issues.map((x) => <li key={x}>{x}</li>)}</ul>}
+        {issues.length > 0 && <ul className="issues">{issues.map((x, i) => <li key={i}>{x}</li>)}</ul>}
         <div className="row">
           {index === 0
             ? <button type="button" className="ghost" onClick={onCancel}>Cancel</button>

@@ -124,7 +124,7 @@ export function AbilitiesTab({ c, edit }: TabProps) {
           })}
         </ul>
         <div className="passives">
-          Passive Perception <b>{passive(c, 'perception')}</b> · Investigation <b>{passive(c, 'investigation')}</b> · Insight <b>{passive(c, 'insight')}</b>
+          Passive Perception&nbsp;<b>{passive(c, 'perception')}</b> · Investigation&nbsp;<b>{passive(c, 'investigation')}</b> · Insight&nbsp;<b>{passive(c, 'insight')}</b>
         </div>
       </Section>
 

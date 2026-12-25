@@ -5,6 +5,7 @@ import { SRD_CREDIT } from '../../lib/srd';
 import type { Character } from '../../lib/types';
 import { AbilitiesStep, BackgroundStep, BasicsStep, ClassStep, EquipmentStep, ProficienciesStep, SpeciesStep, SpellsStep, type StepProps } from './Steps';
 import { useStepInView } from './useStepInView';
+import { useBack } from '../back';
 
 const VIEWS: Record<Exclude<StepId, 'review'>, (p: StepProps) => JSX.Element> = {
   basics: BasicsStep, class: ClassStep, species: SpeciesStep, background: BackgroundStep, abilities: AbilitiesStep,
@@ -29,6 +30,8 @@ export function Wizard(props: {
   const reachable = (i: number) => list.slice(0, i).every((s) => stepIssues(d, s).length === 0);
   const set = (next: Draft) => onChange(cleanDraft(next), step);
   const go = (s: StepId) => { onChange(d, s); window.scrollTo?.(0, 0); };
+  // The phone's Back button goes to the step before, like the Back button on the page.
+  useBack(() => go(list[index - 1]), index > 0);
   const stepper = useStepInView(step);
   const View = step === 'review' ? null : VIEWS[step];
 
@@ -36,7 +39,7 @@ export function Wizard(props: {
     <div className="page wizard">
       <div className="wiz-head">
         <div className="row wiz-top">
-          <button type="button" className="ghost wiz-back" onClick={onCancel} title="Your choices are kept">‹ Characters</button>
+          <button type="button" className="ghost wiz-back" onClick={onCancel} title="Your choices are kept" aria-label="Back to characters">‹<span className="wide-only"> Characters</span></button>
           <h2 className="grow">New character <span className={`badge ed${d.edition}`}>{d.edition}</span></h2>
           {!confirmDiscard && <button type="button" className="ghost small" onClick={() => setConfirmDiscard(true)}>Discard</button>}
         </div>
@@ -65,7 +68,7 @@ export function Wizard(props: {
       {View ? <View d={d} set={set} /> : <Review d={d} />}
 
       <div className="wiz-foot">
-        {issues.length > 0 && <ul className="issues">{issues.map((x) => <li key={x}>{x}</li>)}</ul>}
+        {issues.length > 0 && <ul className="issues">{issues.map((x, i) => <li key={i}>{x}</li>)}</ul>}
         <div className="row">
           <button type="button" className="ghost" disabled={index === 0} onClick={() => go(list[index - 1])}>Back</button>
           <span className="grow" />

@@ -7,6 +7,7 @@ import { ABILITIES } from '../lib/rules';
 import { bookLine } from './library/BookTag';
 import { Check, NumInput, Pips } from './fields';
 import { scrimClose } from './outside';
+import { useBack } from './back';
 
 /** Floating card with an item's rules details and the player's own settings for it. */
 export function ItemCard(props: {
@@ -29,6 +30,7 @@ export function ItemCard(props: {
   const read = !!study && !!studied(c, item);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  useBack(onClose);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);

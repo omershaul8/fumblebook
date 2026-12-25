@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { byBook } from '../library/BookTag';
+import { useBack } from '../back';
 
 /** Pick one card from a list; the chosen card shows its details underneath. */
 export function CardChoice<T extends { id: string; name: string; book?: string }>(props: {
@@ -93,6 +94,7 @@ export function Rule(props: { name: string; desc: string }) {
 
 /** A centred pop-up card over a dimmed page. Tapping outside (or Escape, or ×) closes it without touching what's under it. */
 export function InfoPop({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  useBack(onClose);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);

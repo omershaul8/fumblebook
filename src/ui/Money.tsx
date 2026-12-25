@@ -1,21 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { COIN_ORDER, coinsText, CP_VALUE, exchange, gpText, pay, receive, tidy, valueCp, type Coins } from '../lib/coins';
 import type { CoinUnit } from '../lib/types';
 import { NumInput } from './fields';
-import { scrimClose } from './outside';
+import { useBack } from './back';
+import { scrimClose, useEscape } from './outside';
 
 const EMPTY: Coins = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
 
-function useEscape(onClose: () => void) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
-  }, [onClose]);
-}
-
 export function Sheet(props: { title: string; label: string; onClose: () => void; children: React.ReactNode }) {
   useEscape(props.onClose);
+  useBack(props.onClose);
   return (
     <div className="scrim" {...scrimClose(props.onClose)}>
       <div className="pad money-sheet" role="dialog" aria-modal="true" aria-label={props.label}>

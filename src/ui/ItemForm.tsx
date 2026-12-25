@@ -5,6 +5,7 @@ import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, W
 import type { Character } from '../lib/types';
 import { parseDice } from '../lib/dice';
 import { NumInput } from './fields';
+import { useBack } from './back';
 
 const KIND_LABEL: Record<ItemKind, string> = {
   weapon: 'Weapon', armor: 'Armor', shield: 'Shield', gear: 'Gear', tool: 'Tool', ammunition: 'Ammo', potion: 'Potion', scroll: 'Scroll',
@@ -74,6 +75,7 @@ export function ItemForm(props: { c: Character; initial: Item; isNew: boolean; o
   const w = it.weapon;
   const a = it.armor;
 
+  useBack(onClose);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);

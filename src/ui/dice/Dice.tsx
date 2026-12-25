@@ -9,6 +9,8 @@ import { paySeeking, seekCost } from '../../lib/metamagic';
 import { canPay, rollSituations, settle, type RollOption } from '../../lib/situations';
 import type { Ability, Character } from '../../lib/types';
 import type { Edit } from '../types';
+import { useBack } from '../back';
+import { useEscape } from '../outside';
 
 // ---------- settings: simple or 3D dice ----------
 
@@ -351,6 +353,9 @@ function RollCard({ c, edit, req, onClose }: { c: Character; edit: Edit; req: Ro
   const dmgShown = useFlicker(dmgDice.map((d) => d.value), dmgDice.map((d) => d.sides), flickerMs, [round.dmg]);
   const done = useCallback(() => setTumbling(false), []);
 
+  useEscape(onClose);
+  useBack(onClose);
+
   if (tumbling) {
     const dice = isD20 ? round.d20.slice(0, mode === 'normal' ? 1 : 2).map((v) => ({ sides: 20, value: v })) : [...dmgDice, ...extras.flatMap((e) => e.roll.dice)].map((d) => ({ sides: d.sides, value: d.value }));
     if (dice.length) return <Tumble dice={dice} onDone={done} />;
@@ -461,6 +466,8 @@ function DiceDrawer({ c, edit, onClose }: { c: Character; edit: Edit; onClose: (
   const shown = useFlicker((result?.roll.dice ?? []).map((d) => d.value), (result?.roll.dice ?? []).map((d) => d.sides), look === 'simple' ? 450 : 0, [result?.n]);
   const done = useCallback(() => setTumbling(false), []);
   const entries = c.rollLog ?? [];
+  useEscape(onClose);
+  useBack(onClose);
   useEffect(() => { if (!confirmClear) return; const t = window.setTimeout(() => setConfirmClear(false), 4000); return () => window.clearTimeout(t); }, [confirmClear]);
 
   return (
@@ -488,7 +495,7 @@ function DiceDrawer({ c, edit, onClose }: { c: Character; edit: Edit; onClose: (
         )}
         <div className="row log-head">
           <b className="grow">Roll log</b>
-          <span className="muted small">{c.name} · last {entries.length}</span>
+          <span className="muted small">{entries.length > 0 && `Last ${entries.length === 1 ? 'roll' : `${entries.length} rolls`}`}</span>
           {entries.length > 0 && (confirmClear
             ? <button type="button" className="danger small" onClick={() => { edit((d) => { d.rollLog = []; }); setConfirmClear(false); }}>Clear all?</button>
             : <button type="button" className="ghost small" onClick={() => setConfirmClear(true)}>Clear</button>)}

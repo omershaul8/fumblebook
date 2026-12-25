@@ -16,6 +16,7 @@ import { shownPortrait } from '../lib/defaultPortraits';
 import { archName, healthStage, heartbeat, hpReaction } from '../lib/portrait';
 import type { TabProps } from './types';
 import { Floating } from './outside';
+import { useBack } from './back';
 
 /** Hero header: name, HP ring (tap for the number pad), key numbers and status chips. */
 export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, onRest }: TabProps & { onBack: () => void; onHp: () => void; onLevelUp: () => void; onPortrait: () => void; onRest: () => void }) {
@@ -47,7 +48,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           <NameField value={c.name} onChange={(v) => edit((d) => { d.name = v; })} />
           <div className="sub">
             {[c.species, classSummary(c).replace(/ (\d)/g, '\u00a0$1')].filter(Boolean).join(' · ')}
-            <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>
+            <span className={`badge ed${c.edition}`} title="Rules edition (shown on the Features page)">{c.edition}</span>
           </div>
           <div className="lv-btns">
             {c.locked && canLevelUp(c) && <button type="button" className="lv-btn" onClick={onLevelUp}><Icon name="levelUp" size={15} /> Level up</button>}
@@ -104,7 +105,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
           parts={explain === 'ac' ? ac.parts : speed.parts}
           total={explain === 'ac' ? ac.total : speed.total}
           unit={explain === 'speed' ? ' ft' : ''}
-          note={explain === 'ac' ? 'Equip or unequip armor and shields in the Inventory tab.' : undefined}
+          note={explain === 'ac' ? 'Equip or unequip armor and shields in the Bag.' : undefined}
           sometimes={explain === 'ac' ? acSituations(c) : undefined}
           onClose={() => setExplain(null)}
         />
@@ -197,6 +198,7 @@ export function HpPad({ c, edit, replace, onClose }: TabProps & { onClose: () =>
   /** Apply and close, so the portrait's reaction is in view. */
   const applyClose = (next: typeof c) => { apply(next); onClose(); };
 
+  useBack(onClose);
   useEffect(() => {
     sheet.current?.focus();
     const onKey = (e: KeyboardEvent) => {

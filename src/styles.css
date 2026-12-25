@@ -1143,3 +1143,48 @@ button.help-btn { display: inline-flex; align-items: center; gap: 7px; min-heigh
 /* It fits a 360 px wide phone without scrolling, browser bars included */
 .info-scrim:has(.ph-fig) { padding: 10px 14px; }
 .info-pop:has(.ph-fig) { max-height: calc(var(--app-h, 100vh) - 20px); padding: 10px 14px 12px; }
+
+/* v1.144 (second UI check) */
+/* Midnight header: the buttons have their own row under the picture, and a long name wraps instead of being cut off */
+:root:not([data-look='pages']) .hero-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr auto; gap: 0 14px; align-items: start; }
+:root:not([data-look='pages']) .hero-id { display: contents; }
+:root:not([data-look='pages']) .hero-top .back { justify-self: start; }
+:root:not([data-look='pages']) .hero-top > .ring-wrap { grid-area: 1 / 2 / 4 / 3; margin-bottom: 14px; }
+:root:not([data-look='pages']) .hero-top .lv-btns { grid-area: 4 / 1 / auto / -1; margin-top: 4px; }
+:root:not([data-look='pages']) .name-view { display: block; width: 100%; background: none; border: 0; padding: 3px 0; text-align: left; font: 700 27px/1.12 var(--round); overflow-wrap: anywhere; }
+/* Coins: smaller figures from five digits on */
+.coins .coin-tile input.num { padding-inline: 0; }
+.coins .coin-tile.d5 input.num { font-size: 15px; }
+.coins .coin-tile.d7 input.num { font-size: 11px; }
+/* Items: with three or more marks they stand under the name */
+.item-tags { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.item-tags:empty { display: none; }
+.item.crowded { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.item.crowded .item-tags { grid-area: 2 / 1; justify-content: flex-start; padding-bottom: 6px; }
+.item.crowded > :last-child { grid-area: 1 / 2 / 3 / 3; }
+/* The casting slip scrolls clear of the bars and the dice button when it opens */
+.cast-float { scroll-margin: 70px 0 170px; }
+/* Narrow phones: only the arrow of "‹ Characters", so the title and Discard fit beside it */
+@media (max-width: 430px) { .wide-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .wiz-top .wiz-back { min-width: 40px; font-size: 20px; } }
+.wiz-foot button.primary { white-space: nowrap; }
+.pad .row > button { white-space: nowrap; }
+.review .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Add follower */
+.creature-filters { flex-wrap: wrap; }
+.creature-filters select { flex: 1 1 40%; }
+.ally-form .field { min-width: 0; }
+.ally-form .field > input.text { width: 100%; }
+.ally-form .field > input.num { width: 64px; }
+.ally-form .row { align-items: flex-end; }
+.ally-form .ally-abilities { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.ally-form .ally-ab input.num { width: 100% !important; padding-inline: 0; text-align: center; }
+.exchange-row { grid-template-columns: 56px minmax(0, 1.5fr) auto minmax(0, 1fr); }
+.coins { align-items: stretch; }
+.coins .coin-tile input.num { height: 30px; }
+.ally-form .field:has(> input.num) { flex: none; width: 72px; }
+.ally-size .field:has(> select) { flex: 1 1 40%; }
+@media (max-width: 340px) {
+  .attack-top { gap: 6px; }
+  .attack-top .atk-name { font-size: 14px; }
+  .attack-top .dmg { font-size: 12px; }
+}

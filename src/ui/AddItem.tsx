@@ -6,6 +6,7 @@ import { NumInput } from './fields';
 import { ItemFacts } from './ItemCard';
 import { BookTag, SourceFilter } from './library/BookTag';
 import { scrimClose } from './outside';
+import { useBack } from './back';
 
 const FILTERS: { key: CatalogGroup | 'all'; label: string }[] = [
   { key: 'all', label: 'All' }, { key: 'weapon', label: 'Weapons' }, { key: 'armor', label: 'Armor' }, { key: 'gear', label: 'Gear' },
@@ -35,6 +36,7 @@ export function AddItemSheet(props: { c: Character; onPick: (srdId: string, pick
   const [viewing, setViewing] = useState<{ id: string; pick: ItemPick } | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
+  useBack(() => { if (viewing) setViewing(null); else onClose(); });
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (viewing) setViewing(null); else onClose(); } };
     document.addEventListener('keydown', key);

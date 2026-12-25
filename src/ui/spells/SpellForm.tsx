@@ -3,6 +3,7 @@ import { LEVEL_LABEL, SCHOOLS } from '../../lib/spells';
 import { ABILITIES } from '../../lib/rules';
 import type { Ability, Character, Spell } from '../../lib/types';
 import { Toggle } from '../ItemForm';
+import { useBack } from '../back';
 
 const CAST = ['Action', 'Bonus Action', 'Reaction', '1 minute', '10 minutes', '1 hour', '8 hours', '12 hours', '24 hours'];
 const RANGE = ['Self', 'Self (15-foot cone)', 'Self (30-foot radius)', 'Touch', '5 feet', '30 feet', '60 feet', '90 feet', '120 feet', '150 feet', '300 feet', '500 feet', '1 mile', 'Sight', 'Unlimited'];
@@ -67,6 +68,7 @@ export function SpellForm(props: { c: Character; initial: Spell; isNew: boolean;
     set({ components: next.join(', '), ...(next.includes('M') ? {} : { material: undefined }) });
   };
 
+  useBack(onClose);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     document.addEventListener('keydown', key);

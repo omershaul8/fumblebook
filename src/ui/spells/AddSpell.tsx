@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { classIds, findSpells, hasSpell, LEVEL_LABEL, spellLine, srdSpell } from '../../lib/spells';
+import { classIds, findSpells, hasSpell, LEVEL_LABEL, shortTime, spellLine, srdSpell } from '../../lib/spells';
 import { SRD, type SrdSpell } from '../../lib/srd';
 import type { Character } from '../../lib/types';
 import { BookTag, SourceFilter } from '../library/BookTag';
 import { scrimClose } from '../outside';
 import { SpellFacts } from './SpellCard';
+import { useBack } from '../back';
 
 /** Bottom sheet: search the rules spells, tap one to read its page and add it from there, or start a custom spell. */
 export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => void; onCustom: () => void; onClose: () => void }) {
@@ -21,6 +22,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
   const [viewing, setViewing] = useState<SrdSpell | null>(null);
   const shown = useMemo(() => findSpells(srd, c, { q, level, mineOnly, book }), [srd, c, q, level, mineOnly, book]);
 
+  useBack(() => { if (viewing) setViewing(null); else onClose(); });
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { if (viewing) setViewing(null); else onClose(); } };
     document.addEventListener('keydown', key);
@@ -52,7 +54,7 @@ export function AddSpellSheet(props: { c: Character; onPick: (srdId: string) => 
             return (
               <li key={s.id}>
                 <button type="button" className={known ? 'cat-row known' : 'cat-row'} aria-haspopup="dialog" onClick={() => setViewing(s)}>
-                  <span className="grow"><span className="cat-name">{s.name}</span><small>{spellLine(s, c.edition)} · {s.castingTime} · {s.range}</small></span>
+                  <span className="grow"><span className="cat-name">{s.name}</span><small>{spellLine(s, c.edition)} · {shortTime(s.castingTime)} · {s.range}</small></span>
                   <BookTag book={s.book} />
                   {s.concentration && <span className="tag" title="Concentration">C</span>}
                   {s.ritual && <span className="tag" title="Ritual">R</span>}

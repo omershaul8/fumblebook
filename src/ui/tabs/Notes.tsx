@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CAT_NAMES, groupNotes, newNote, NOTE_CATS, noteDate, preview, type Note, type NoteCat } from '../../lib/notes';
 import { currentLook } from '../appLook';
 import type { TabProps } from '../types';
+import { useBack } from '../back';
 
 const isEmpty = (n: Note) => !n.title.trim() && !n.text.trim();
 
@@ -57,7 +58,7 @@ export function NotesTab({ c, edit }: TabProps) {
   return (
     <div ref={top} className="notes-anchor">
       <section className="card notes">
-        <div className="card-head"><h2>Notes</h2><button type="button" className="chip add" onClick={() => add('other')}>+ Note</button></div>
+        <div className="card-head"><h3>Notes</h3><button type="button" className="chip add" onClick={() => add('other')}>+ Note</button></div>
         {journal.length > 0 && <input className="search" type="search" placeholder="Search notes" aria-label="Search notes" value={q} onChange={(e) => setQ(e.target.value)} />}
         {journal.length === 0 && <p className="hint">Keep your backstory, session logs, quests, NPCs and places here. Tap + Note, or + next to a category below.</p>}
         {q && !pinned.length && !groups.length && <p className="hint">No notes match “{q}”.</p>}
@@ -95,6 +96,7 @@ export function NotesTab({ c, edit }: TabProps) {
 
 function NoteEditor({ note, journal, edit, onClose }: { note: Note; journal: Note[]; edit: TabProps['edit']; onClose: () => void }) {
   const [confirm, setConfirm] = useState(false);
+  useBack(onClose);
   const text = useRef<HTMLTextAreaElement>(null);
   const change = (fn: (n: Note) => void) => edit((d) => { const n = d.journal?.find((x) => x.id === note.id); if (n) { fn(n); n.updatedAt = Date.now(); } });
   // Grow the text box with its content.

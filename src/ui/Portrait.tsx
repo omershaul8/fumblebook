@@ -8,6 +8,7 @@ import type { Edit } from './types';
 import { scrimClose } from './outside';
 import { ConditionMarks } from './ConditionMarks';
 import { PictureHelp } from './PictureHelp';
+import { useBack } from './back';
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -291,6 +292,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
   const [help, setHelp] = useState(false);
   const p = c.portrait;
 
+  useBack(onClose);
   useEffect(() => {
     if (help) return; // Escape closes the help first
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
