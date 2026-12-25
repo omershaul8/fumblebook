@@ -3,6 +3,7 @@ import { parseSaveFile, toSaveFile } from '../lib/character';
 import { APP_LOOKS, useAppLook } from './appLook';
 import { Die, useCritRule, useDiceLook } from './dice/Dice';
 import { bookEntries, booksFromBackup, libraryBooks, saveLibrary } from '../lib/library';
+import { clipIds, clipsForBackup, clipsFromBackup } from '../lib/clips';
 import { repairLevels } from '../lib/levelup';
 import { storageAvailable } from '../lib/storage';
 import type { Character } from '../lib/types';
@@ -25,12 +26,14 @@ export function Settings(props: {
   const [appLook, setAppLook] = useAppLook();
 
   const books = libraryBooks();
+  const moving = characters.some((c) => clipIds(JSON.stringify(c.portrait?.clips ?? {})).length > 0);
 
   const doImport = async (text: string) => {
     try {
       // Books first: characters made with them are checked against their rules.
       const read = booksFromBackup(JSON.parse(text)?.books);
       if (read.length) await saveLibrary([...libraryBooks().filter((b) => !read.some((x) => x.id === b.id)), ...read]);
+      await clipsFromBackup(JSON.parse(text)?.clips);
       const incoming = parseSaveFile(text).map(repairLevels);
       const byId = new Map(characters.map((c) => [c.id, c]));
       for (const c of incoming) byId.set(c.id, c);
@@ -42,8 +45,8 @@ export function Settings(props: {
     }
   };
 
-  const download = () => {
-    const blob = new Blob([toSaveFile(characters, libraryBooks())], { type: 'application/json' });
+  const download = async () => {
+    const blob = new Blob([toSaveFile(characters, libraryBooks(), await clipsForBackup(characters))], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `palimpsest-backup-${new Date().toISOString().slice(0, 10)}.json`;
@@ -106,6 +109,7 @@ export function Settings(props: {
         </div>
         {exportText !== null && (
           <>
+            {moving && <p className="hint">Animated portraits are too big for text, so this copy has their still frames. {inFrame ? 'The backup file on the website has the animations too.' : 'The backup file has the animations too.'}</p>}
             <textarea rows={6} readOnly value={exportText} onFocus={(e) => e.target.select()} />
             <button type="button" className="ghost" onClick={() => { navigator.clipboard?.writeText(exportText).then(() => setMessage('Copied.'), () => setMessage('Select the text and copy it.')); }}>Copy</button>
           </>

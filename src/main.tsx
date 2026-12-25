@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { loadLibrary } from './lib/library';
+import { pruneClips } from './lib/clips';
+import { savedText } from './lib/storage';
 import './styles.css';
 import './pages.css';
 import { applyAppLook } from './ui/appLook';
@@ -20,3 +22,7 @@ void loadLibrary().then(() => createRoot(document.getElementById('root')!).rende
     <App />
   </StrictMode>,
 ));
+
+// Clips of portraits that were removed or replaced. Skipped when nothing could be read, so a storage hiccup deletes nothing.
+const saved = savedText();
+if (saved) void pruneClips(saved);

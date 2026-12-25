@@ -10,7 +10,7 @@ import { speciesAbilities, addSpeciesSpells } from './speciesSpells';
 import { srdSpell } from './spells';
 import { ABILITIES, acBreakdown, modifier, proficiencyBonus, SKILLS, weaponKey } from './rules';
 import { keyOf, localId, SRD, spellListOf, type ClassChoice, type FeatureFx, type SrdSubclass, type EquipGroup, type Srd, type SrdClass, type SrdSpecies, type SrdSubrace, type SrdWeapon } from './srd';
-import type { Ability, Attack, Character, Edition, Feature, Item, ProfLevel, Spell } from './types';
+import type { Ability, Attack, Character, Clip, Edition, Feature, Item, ProfLevel, Spell } from './types';
 
 export type StepId = 'basics' | 'class' | 'species' | 'background' | 'abilities' | 'proficiencies' | 'equipment' | 'spells' | 'review';
 export type AbilityMethod = 'standard' | 'pointbuy' | 'manual';
@@ -50,6 +50,8 @@ export interface Draft {
   asked?: Record<string, FeatAnswers>;
   /** Optional headshot (square JPEG data URL). */
   portrait?: string;
+  /** Its moving version. */
+  portraitClip?: Clip;
 }
 
 export const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
@@ -642,7 +644,7 @@ export function buildCharacter(d: Draft): Character {
   const sub = subraceOf(d);
   const bg = backgroundOf(d)!;
   const c = newCharacter(d.edition, d.name.trim());
-  if (d.portrait) c.portrait = { main: d.portrait, effects: true };
+  if (d.portrait) c.portrait = { main: d.portrait, effects: true, ...(d.portraitClip ? { clips: { main: d.portraitClip } } : {}) };
   const scores = finalScores(d);
   const pb = proficiencyBonus(1);
 

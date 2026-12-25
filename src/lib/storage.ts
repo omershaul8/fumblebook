@@ -32,6 +32,16 @@ export function loadCharacters(): Character[] {
   }
 }
 
+/** Everything saved about characters as raw text (also the creator's draft), or null when there is nothing to read. */
+export function savedText(): string | null {
+  try {
+    const raw = store?.getItem(KEY);
+    return raw ? raw + (store?.getItem('fumblebook.draft.v1') ?? '') : null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveCharacters(list: Character[]): void {
   memory = list;
   if (!store) return;

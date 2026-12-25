@@ -315,9 +315,16 @@ export interface Portrait {
   main: string;
   /** Your own picture for a health stage; stages without one use the main photo with effects. */
   stages?: Partial<Record<HealthStage, string>>;
+  /** The moving version of a picture above (which is then its still frame); the file itself is kept by lib/clips.ts. */
+  clips?: Partial<Record<'main' | HealthStage, Clip>>;
   /** Show the automatic health effects (default on). */
   effects: boolean;
 }
+
+/** The kept square, as shares of the clip's width and height. */
+export interface ClipCrop { x: number; y: number; w: number; h: number }
+/** An animated portrait: a looping video, or a moving GIF, WebP or PNG. */
+export interface Clip { id: string; video: boolean; crop: ClipCrop }
 
 export const FOLLOWER_KINDS = ['familiar', 'companion', 'mount', 'summon', 'sidekick', 'hireling', 'other'] as const;
 export type FollowerKind = (typeof FOLLOWER_KINDS)[number];

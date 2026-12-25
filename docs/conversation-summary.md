@@ -431,6 +431,11 @@ artifact build, Pages workflow, version = commit count).
 - v1.133: Turning Pages: coin boxes, Save DC/Attack, other `.stat` number boxes and banners are inked like the ability scores (Omer chose B from project files
   `ui-audit/ink/`). The concentration banner (`.conc-now`) is prominent (Omer): a purple ink block with the spell's name in large cream letters; Midnight's is
   brighter and larger too.
+- v1.134: animated portraits (Omer). GIF, animated WebP/PNG and videos (up to 10 MB, `CLIP_MAX`) can be picked in the portrait sheet (main picture and health stages) and
+  in the creator. `src/lib/clips.ts` keeps the untouched file in IndexedDB (`palimpsest.clip.<id>`); the character has `portrait.clips` {main/stage: id, video, crop
+  shares}, and `main`/`stages` stay JPEGs (the clip's first frame), so everything else still works with stills. `PortraitImg play` (sheet header, portrait sheet preview)
+  plays it; the table, thumbnails, reduced motion, Dead and Petrified show the still. Unused clips are deleted at start-up after a day (`pruneClips`). The backup file
+  carries the clips; the text copy doesn't. Undoing a level up no longer brings back an older portrait. Followers keep still pictures.
 
 ## Backlog / ideas raised
 

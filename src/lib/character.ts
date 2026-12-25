@@ -76,10 +76,12 @@ export interface SaveFile {
   characters: Character[];
   /** Library books, checked again when they are restored. */
   books?: unknown[];
+  /** Animated portraits as data URLs, by clip id. */
+  clips?: Record<string, string>;
 }
 
-export const toSaveFile = (characters: Character[], books: unknown[] = []): string =>
-  JSON.stringify({ app: 'fumblebook', version: 1, characters, ...(books.length ? { books } : {}) } satisfies SaveFile, null, 2);
+export const toSaveFile = (characters: Character[], books: unknown[] = [], clips: Record<string, string> = {}): string =>
+  JSON.stringify({ app: 'fumblebook', version: 1, characters, ...(books.length ? { books } : {}), ...(Object.keys(clips).length ? { clips } : {}) } satisfies SaveFile, null, 2);
 
 /** Accepts a full save file, a list of characters, or one character. */
 export function parseSaveFile(text: string): Character[] {

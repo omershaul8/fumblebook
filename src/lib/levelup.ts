@@ -1090,6 +1090,7 @@ export function undoLevelUp(c: Character): Character {
     coins: c.coins,
     notes: c.notes,
     journal: c.journal,
+    portrait: c.portrait,
     conditions: c.conditions,
     exhaustion: c.exhaustion,
     inspiration: c.inspiration,

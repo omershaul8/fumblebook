@@ -1,27 +1,65 @@
 import { useEffect, useRef, useState } from 'react';
 import { cropRect, healthStage, iconCondition, portraitMotion, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
+import { CLIP_MAX, clipCrop, clipUrl, cropStyle, isAnimatedImage, newClipId, portraitClip, saveClip, setPicture } from '../lib/clips';
 import { shownPortrait } from '../lib/defaultPortraits';
 import { maxHp } from '../lib/rules';
-import { HEALTH_STAGES, type Character, type HealthStage } from '../lib/types';
+import { HEALTH_STAGES, type Character, type Clip, type HealthStage } from '../lib/types';
 import type { Edit } from './types';
 import { scrimClose } from './outside';
 
+const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+/** The moving picture of a clip. Calls `onPlay` when it is really showing, so the still frame stays until then. */
+function ClipView({ clip, onPlay }: { clip: Clip; onPlay: (on: boolean) => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setUrl(null);
+    onPlay(false);
+    void clipUrl(clip.id).then((u) => { if (live) setUrl(u); });
+    return () => { live = false; onPlay(false); };
+  }, [clip.id, onPlay]);
+  if (!url) return null;
+  return (
+    <span className="clip-box" aria-hidden>
+      {clip.video
+        ? <Loop src={url} style={cropStyle(clip.crop)} onPlay={() => onPlay(true)} />
+        : <img src={url} alt="" draggable={false} style={cropStyle(clip.crop)} onLoad={() => onPlay(true)} />}
+    </span>
+  );
+}
+
+/** A silent looping video. React doesn't write the `muted` attribute, and phones only start silent videos by themselves. */
+function Loop({ src, style, onPlay }: { src: string; style: React.CSSProperties; onPlay?: () => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = video.current!;
+    v.muted = true;
+    v.play().catch(() => { /* battery saver: the still frame stays */ });
+  }, [src]);
+  return <video ref={video} src={src} muted loop playsInline autoPlay disablePictureInPicture style={style} onPlaying={onPlay} />;
+}
+
 /**
  * The character's photo, or the drawn portrait for their race, with its health effect.
+ * `play` lets an animated portrait move (elsewhere, and with reduced motion, its still frame shows).
  * `live` (the sheet header only) adds the moving condition effects and plays `react` (damage / healing) once per `n`.
  */
-export function PortraitImg({ c, className, icon = true, live = false, react }: {
-  c: Character; className?: string; icon?: boolean; live?: boolean; react?: { kind: 'hit' | 'heal'; n: number } | null;
+export function PortraitImg({ c, className, icon = true, live = false, play = false, react }: {
+  c: Character; className?: string; icon?: boolean; live?: boolean; play?: boolean; react?: { kind: 'hit' | 'heal'; n: number } | null;
 }) {
   const portrait = shownPortrait(c);
   const stage = healthStage(c, maxHp(c));
   const view = portraitView(portrait, stage);
   const fx = portrait.effects;
+  const clip = play && !calm() && !(fx && c.conditions.includes('Petrified')) ? portraitClip(portrait, stage) : null;
+  const [playing, setPlaying] = useState(false);
   const motion = live && fx ? portraitMotion(c.conditions, !!c.spellcasting?.concentration) : [];
   const cond = fx ? (live ? iconCondition(c.conditions) : topCondition(c.conditions)) : null;
   return (
     <span className={['portrait-img', className ?? '', ...motion].filter(Boolean).join(' ')} data-fx={view.effect ?? undefined} data-tint={icon ? cond?.tint : undefined}>
-      <img src={view.src} alt="" draggable={false} />
+      <img src={view.src} alt="" draggable={false} className={clip && playing ? 'under' : undefined} />
+      {clip && <ClipView clip={clip} onPlay={setPlaying} />}
       <i className="fx-vig" />
       {(view.effect === 'bloodied' || view.effect === 'critical' || view.effect === 'down') && (
         <svg key={view.effect} className="fx-cuts" viewBox="0 0 100 100" aria-hidden>
@@ -40,28 +78,57 @@ export function PortraitImg({ c, className, icon = true, live = false, react }: 
   );
 }
 
-/** Square-crop a picked image file: drag to move, slider to zoom. `arch` also marks what the framed picture on the first page shows. Returns a small JPEG data URL. */
-export function Cropper({ file, onDone, onCancel, arch = false }: { file: File; onDone: (dataUrl: string) => void; onCancel: () => void; arch?: boolean }) {
-  const [img, setImg] = useState<HTMLImageElement | null>(null);
-  const [failed, setFailed] = useState(false);
+type Media = { el: HTMLImageElement | HTMLVideoElement; url: string; w: number; h: number; moving: boolean };
+
+/** Open a picked file as a picture or (when `clips` are allowed) a video or moving picture. */
+async function openMedia(file: File, url: string, clips: boolean): Promise<Media> {
+  if (file.type.startsWith('video/')) {
+    if (!clips) throw new Error('video');
+    const v = document.createElement('video');
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    await new Promise<void>((done, fail) => { v.onloadeddata = () => done(); v.onerror = () => fail(new Error('video')); v.src = url; v.load(); });
+    if (!v.videoWidth) throw new Error('video');
+    return { el: v, url, w: v.videoWidth, h: v.videoHeight, moving: true };
+  }
+  const i = new Image();
+  await new Promise<void>((done, fail) => { i.onload = () => done(); i.onerror = () => fail(new Error('picture')); i.src = url; });
+  const moving = clips && isAnimatedImage(new Uint8Array(await file.arrayBuffer()));
+  return { el: i, url, w: i.naturalWidth, h: i.naturalHeight, moving };
+}
+
+/**
+ * Square-crop a picked file: drag to move, slider to zoom. `arch` also marks what the framed picture on the first page
+ * shows. Returns a small JPEG data URL and, with `clips`, the moving version of a GIF or video (`kept` is false when this
+ * browser couldn't store it).
+ */
+export function Cropper({ file, onDone, onCancel, arch = false, clips = false }: { file: File; onDone: (dataUrl: string, clip?: Clip, kept?: boolean) => void; onCancel: () => void; arch?: boolean; clips?: boolean }) {
+  const [media, setMedia] = useState<Media | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const drag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
   const FRAME = 240;
 
   useEffect(() => {
+    let live = true;
     const url = URL.createObjectURL(file);
-    const i = new Image();
-    i.onload = () => setImg(i);
-    i.onerror = () => setFailed(true);
-    i.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    openMedia(file, url, clips).then((m) => {
+      if (!live) return;
+      if (m.moving && file.size > CLIP_MAX) setFailed(`This animation is ${(file.size / 1024 / 1024).toFixed(1)} MB, and the most that fits is ${CLIP_MAX / 1024 / 1024} MB. Make it shorter or smaller (512 × 512 is enough); a GIF gets much smaller as an MP4.`);
+      else setMedia(m);
+    }, () => {
+      if (live) setFailed(file.type.startsWith('video/') ? (clips ? "This browser can't open that video. Try an MP4 or WebM." : 'Only a still picture fits here. Try a JPG or PNG.') : "That file isn't a picture this browser can open. Try a JPG or PNG.");
+    });
+    return () => { live = false; URL.revokeObjectURL(url); };
+  }, [file, clips]);
 
-  if (failed) return <div className="cropper"><p className="hint">That file isn't a picture this browser can open. Try a JPG or PNG.</p><button type="button" onClick={onCancel}>Back</button></div>;
-  if (!img) return <div className="cropper"><p className="hint">Loading picture…</p></div>;
+  if (failed) return <div className="cropper"><p className="hint" role="alert">{failed}</p><button type="button" onClick={onCancel}>Back</button></div>;
+  if (!media) return <div className="cropper"><p className="hint">Loading picture…</p></div>;
 
-  const w = img.naturalWidth, h = img.naturalHeight;
+  const { w, h } = media;
   const r = cropRect(w, h, zoom, pos.x, pos.y);
   const scale = FRAME / r.size;
   const move = (e: React.PointerEvent) => {
@@ -72,21 +139,29 @@ export function Cropper({ file, onDone, onCancel, arch = false }: { file: File; 
     const ny = spareY > 0 ? d.y - (e.clientY - d.py) / scale / spareY : 0;
     setPos({ x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) });
   };
-  const save = () => {
+  const save = async () => {
+    setSaving(true);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = PORTRAIT_PX;
     const g = canvas.getContext('2d')!;
     g.imageSmoothingQuality = 'high';
-    g.drawImage(img, r.sx, r.sy, r.size, r.size, 0, 0, PORTRAIT_PX, PORTRAIT_PX);
-    onDone(canvas.toDataURL('image/jpeg', 0.85));
+    // The still is the first frame (the video opened for measuring never plays)
+    g.drawImage(media.el, r.sx, r.sy, r.size, r.size, 0, 0, PORTRAIT_PX, PORTRAIT_PX);
+    const still = canvas.toDataURL('image/jpeg', 0.85);
+    if (!media.moving) { onDone(still); return; }
+    const clip: Clip = { id: newClipId(), video: media.el instanceof HTMLVideoElement, crop: clipCrop(w, h, r) };
+    // A copy of the bytes: a picked file can stop being readable once the phone's file picker lets go of it
+    const kept = await saveClip(clip.id, new Blob([await file.arrayBuffer()], { type: file.type }));
+    onDone(still, clip, kept);
   };
+  const place = { width: w * scale, height: h * scale, left: -r.sx * scale, top: -r.sy * scale };
 
   return (
     <div className="cropper">
       <div className="crop-frame" style={{ width: FRAME, height: FRAME }}
         onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { px: e.clientX, py: e.clientY, ...pos }; }}
         onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-        <img src={img.src} alt="" draggable={false} style={{ width: w * scale, height: h * scale, left: -r.sx * scale, top: -r.sy * scale }} />
+        {media.el instanceof HTMLVideoElement ? <Loop src={media.url} style={place} /> : <img src={media.url} alt="" draggable={false} style={place} />}
         <span className="crop-hole" />
         {arch && <span className="crop-arch" />}
       </div>
@@ -94,19 +169,19 @@ export function Cropper({ file, onDone, onCancel, arch = false }: { file: File; 
       <input type="range" className="crop-zoom" min={1} max={4} step={0.01} value={zoom} aria-label="Zoom" onChange={(e) => setZoom(Number(e.target.value))} />
       <div className="row">
         <button type="button" className="grow" onClick={onCancel}>Cancel</button>
-        <button type="button" className="primary grow2" onClick={save}>Use this</button>
+        <button type="button" className="primary grow2" disabled={saving} onClick={() => void save().catch(() => { setSaving(false); setFailed('That file could not be read. Pick it again.'); })}>{saving ? 'Saving…' : 'Use this'}</button>
       </div>
     </div>
   );
 }
 
-/** A button that opens the file picker for images. */
-export function PickImage({ onPick, className, children, label }: { onPick: (f: File) => void; className?: string; children: React.ReactNode; label: string }) {
+/** A button that opens the file picker for images, and videos where `clips` can be used. */
+export function PickImage({ onPick, className, children, label, clips = false }: { onPick: (f: File) => void; className?: string; children: React.ReactNode; label: string; clips?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
       <button type="button" className={className} aria-label={label} onClick={() => input.current?.click()}>{children}</button>
-      <input ref={input} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = ''; }} />
+      <input ref={input} type="file" accept={clips ? 'image/*,video/*' : 'image/*'} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onPick(f); e.target.value = ''; }} />
     </>
   );
 }
@@ -116,6 +191,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
   const [cropping, setCropping] = useState<{ file: File; target: 'main' | HealthStage } | null>(null);
   const [slot, setSlot] = useState<HealthStage | null>(null);
   const [confirm, setConfirm] = useState(false);
+  const [lost, setLost] = useState(false);
   const p = c.portrait;
 
   useEffect(() => {
@@ -124,12 +200,10 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
     return () => document.removeEventListener('keydown', key);
   }, [onClose]);
 
-  const done = (url: string) => {
+  const done = (url: string, clip?: Clip, kept = true) => {
     const target = cropping!.target;
-    edit((d) => {
-      if (target === 'main') d.portrait = { main: url, stages: d.portrait?.stages ?? {}, effects: d.portrait?.effects ?? true };
-      else if (d.portrait) d.portrait.stages = { ...(d.portrait.stages ?? {}), [target]: url };
-    });
+    edit((d) => { d.portrait = setPicture(d.portrait, target, url, clip); });
+    setLost(!kept);
     setCropping(null);
     setSlot(null);
   };
@@ -139,18 +213,19 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
       <div className="pad portrait-sheet" role="dialog" aria-modal="true" aria-label="Portrait">
         <div className="grab" />
         <div className="row"><h3 className="grow sheet-title">{cropping ? (cropping.target === 'main' ? 'Portrait' : `${STAGE_INFO[cropping.target].name} picture`) : 'Portrait'}</h3><button type="button" className="mini" onClick={onClose} aria-label="Close">×</button></div>
-        {cropping ? <Cropper arch file={cropping.file} onDone={done} onCancel={() => setCropping(null)} /> : (
+        {cropping ? <Cropper arch clips file={cropping.file} onDone={done} onCancel={() => setCropping(null)} /> : (
           <>
             <div className="row portrait-main">
-              <PortraitImg c={c} className="big" />
+              <PortraitImg c={c} className="big" play />
               <div className="grow col-gap">
-                <PickImage className="primary" label="Choose photo" onPick={(file) => setCropping({ file, target: 'main' })}>{p ? 'Change photo…' : 'Choose photo…'}</PickImage>
+                <PickImage clips className="primary" label="Choose photo" onPick={(file) => setCropping({ file, target: 'main' })}>{p ? 'Change photo…' : 'Choose photo…'}</PickImage>
                 {p && (confirm
                   ? <div className="row"><button type="button" className="danger grow" onClick={() => { edit((d) => { d.portrait = null; }); setConfirm(false); }}>Remove all</button><button type="button" className="ghost" onClick={() => setConfirm(false)}>Keep</button></div>
                   : <button type="button" className="ghost danger-text" onClick={() => setConfirm(true)}>Remove portrait</button>)}
               </div>
             </div>
-            {!p && <p className="hint">This is the drawn portrait for {c.species.trim() ? 'your race' : 'a character without a race'}. To use your own, pick a picture from your device, then drag and zoom it into place. It's shrunk to a small square, so saves stay light.</p>}
+            {lost && <p className="warn">This browser couldn't store the animation, so it only plays until the page closes. The still frame is saved.</p>}
+            {!p && <p className="hint">This is the drawn portrait for {c.species.trim() ? 'your race' : 'a character without a race'}. To use your own, pick a picture, a GIF or a short video (up to 10 MB) from your device, then drag and zoom it into place.</p>}
             {p && (
               <>
                 <p className="label-caps">Health stages</p>
@@ -163,7 +238,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
                         <PortraitImg c={preview} className={own ? 'thumb own' : 'thumb'} icon={false} />
                         <b>{STAGE_INFO[s].name}</b>
                         <span>{STAGE_INFO[s].range}</span>
-                        <small className={own ? 'own' : ''}>{own ? 'Your picture' : p.effects && s !== 'healthy' ? 'Auto effect' : 'Main photo'}</small>
+                        <small className={own ? 'own' : ''}>{own ? (p.clips?.[s] ? 'Your clip' : 'Your picture') : p.effects && s !== 'healthy' ? 'Auto effect' : 'Main photo'}</small>
                       </button>
                     );
                   })}
@@ -171,8 +246,8 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
                 {slot && (
                   <div className="row slot-actions">
                     <span className="grow small">{STAGE_INFO[slot].name}:</span>
-                    <PickImage className="small-btn" label={`Choose ${STAGE_INFO[slot].name} picture`} onPick={(file) => setCropping({ file, target: slot })}>{p.stages?.[slot] ? 'Replace picture…' : 'Use my own picture…'}</PickImage>
-                    {p.stages?.[slot] && <button type="button" className="small-btn ghost" onClick={() => { edit((d) => { if (d.portrait?.stages) delete d.portrait.stages[slot]; }); setSlot(null); }}>Use automatic</button>}
+                    <PickImage clips className="small-btn" label={`Choose ${STAGE_INFO[slot].name} picture`} onPick={(file) => setCropping({ file, target: slot })}>{p.stages?.[slot] ? 'Replace picture…' : 'Use my own picture…'}</PickImage>
+                    {p.stages?.[slot] && <button type="button" className="small-btn ghost" onClick={() => { edit((d) => { if (d.portrait?.stages) delete d.portrait.stages[slot]; if (d.portrait?.clips) delete d.portrait.clips[slot]; }); setSlot(null); }}>Use automatic</button>}
                   </div>
                 )}
                 <button type="button" role="switch" aria-checked={p.effects} className="toggle-row" onClick={() => edit((d) => { if (d.portrait) d.portrait.effects = !d.portrait.effects; })}>

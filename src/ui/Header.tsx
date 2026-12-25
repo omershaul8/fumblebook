@@ -61,7 +61,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             onClick={onHp}
             aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
-            <PortraitImg c={c} className="in-ring" live react={react} />
+            <PortraitImg c={c} className="in-ring" live play react={react} />
           </button>
           {react?.kind === 'heal' && <i key={react.n} className="ring-heal" aria-hidden />}
           {pic.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden>

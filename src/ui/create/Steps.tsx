@@ -31,23 +31,23 @@ function FeatRaisePick({ d, set, from }: StepProps & { from: 'background' | 'spe
 
 export function BasicsStep({ d, set }: StepProps) {
   const changeEdition = (edition: Edition) => {
-    if (edition !== d.edition) set({ ...newDraft(edition), name: d.name, portrait: d.portrait });
+    if (edition !== d.edition) set({ ...newDraft(edition), name: d.name, portrait: d.portrait, portraitClip: d.portraitClip });
   };
   const [file, setFile] = useState<File | null>(null);
   if (file) {
-    return <div className="step"><b>Portrait</b><Cropper arch file={file} onCancel={() => setFile(null)} onDone={(url) => { set({ ...d, portrait: url }); setFile(null); }} /></div>;
+    return <div className="step"><b>Portrait</b><Cropper arch clips file={file} onCancel={() => setFile(null)} onDone={(url, clip) => { set({ ...d, portrait: url, portraitClip: clip }); setFile(null); }} /></div>;
   }
   return (
     <div className="step">
       <div className="row basics-top">
-        <PickImage className={d.portrait ? 'portrait-pick has' : 'portrait-pick'} label={d.portrait ? 'Change portrait' : 'Add portrait'} onPick={setFile}>
+        <PickImage className={d.portrait ? 'portrait-pick has' : 'portrait-pick'} label={d.portrait ? 'Change portrait' : 'Add portrait'} onPick={setFile} clips>
           {d.portrait ? <img src={d.portrait} alt="" /> : <span><Icon name="camera" /><br />Add<br />portrait</span>}
         </PickImage>
         <label className="field grow"><span>Character name</span>
           <input className="text big" value={d.name} placeholder="e.g. Brannoc Ironfoot" onChange={(e) => set({ ...d, name: e.target.value })} />
         </label>
       </div>
-      {d.portrait && <button type="button" className="ghost small-btn" onClick={() => set({ ...d, portrait: undefined })}>Remove portrait</button>}
+      {d.portrait && <button type="button" className="ghost small-btn" onClick={() => set({ ...d, portrait: undefined, portraitClip: undefined })}>Remove portrait</button>}
       <div className="field"><span>Rules</span>
         <div className="row wrap">
           {(['2024', '2014'] as Edition[]).map((e) => (
@@ -59,7 +59,7 @@ export function BasicsStep({ d, set }: StepProps) {
         {d.edition === '2024'
           ? 'In the 2024 rules your background gives your ability bonuses and an origin feat. Steps: class, background, species, abilities.'
           : 'In the 2014 rules your race gives your ability bonuses. Steps: race, class, background, abilities.'}
-        {' '}Changing the rules starts the other steps over. The portrait is optional; you can add or change it later by tapping the camera on the portrait.
+        {' '}Changing the rules starts the other steps over. The portrait is optional (a picture, a GIF or a short video); you can add or change it later by tapping the camera on the portrait.
       </p>
     </div>
   );
