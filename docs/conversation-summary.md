@@ -444,6 +444,7 @@ artifact build, Pages workflow, version = commit count).
   Midnight's sheet no longer slides 6 px sideways (camera tap area).
 - v1.137: the first tap on the portrait sometimes only pressed it (Omer, Android; not reproduced here, best guess). Since v1.136 the hidden skull (text) lay over the
   portrait and took the taps. Nothing inside `.portrait-img` takes taps now, the hidden skull is `visibility: hidden`, and a long press on the portrait opens the HP pad too.
+- v1.138: the HP numbers on the portrait open the HP pad themselves; their lower third hung outside the portrait's button and did nothing.
 
 ## Backlog / ideas raised
 

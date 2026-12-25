@@ -34,6 +34,8 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const stage = healthStage(c, maxHp(c));
   const ring = useRef<HTMLButtonElement>(null);
   const beating = useHeartbeat(ring, stage === 'critical', heartbeat(c.hp.current, maxHp(c)));
+  /** Phones turn a slow tap into a long press, which gives no click: that opens the pad too. */
+  const longPress = (e: React.MouseEvent) => { if ((e.nativeEvent as PointerEvent).pointerType !== 'mouse') { e.preventDefault(); onHp(); } };
   const pic = shownPortrait(c);
   const stunned = pic.effects && c.conditions.includes('Stunned');
 
@@ -62,8 +64,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             className={['ring', low ? 'low' : '', `photo st-${stage}`, beating ? 'beat' : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
             style={{ ['--p' as string]: `${frac * 100}%` }}
             onClick={onHp}
-            // Phones turn a slow tap into a long press, which gives no click: that opens the pad too
-            onContextMenu={(e) => { if ((e.nativeEvent as PointerEvent).pointerType !== 'mouse') { e.preventDefault(); onHp(); } }}
+            onContextMenu={longPress}
             aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
             <PortraitImg c={c} className="in-ring" live play react={react} />
@@ -77,7 +78,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             </svg>
           </span>}
           {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
-          <span className="hp-badge" aria-hidden>
+          <span className="hp-badge" aria-hidden onClick={onHp} onContextMenu={longPress}>
             {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {maxHp(c)}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
           </span>
           <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}><Icon name="camera" size={16} /></button>

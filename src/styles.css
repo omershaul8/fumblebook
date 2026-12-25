@@ -1074,3 +1074,5 @@ button.mini, .quest-tick { --tap: -10px; }
 /* v1.137: a tap on the portrait always lands on its button, never on a layer inside it (a hidden skull is still text to a phone) */
 .portrait-img, .portrait-img * { pointer-events: none; }
 .ring-wrap { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* v1.138: the HP numbers hang over the portrait's edge, so they take taps themselves (their lower third did nothing) */
+.ring-wrap > .hp-badge { pointer-events: auto; cursor: pointer; }
