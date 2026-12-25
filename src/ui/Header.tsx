@@ -36,7 +36,6 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const beating = useHeartbeat(ring, stage === 'critical', heartbeat(c.hp.current, maxHp(c)));
   const press = useSlowTap(onHp);
   const pic = shownPortrait(c);
-  const stunned = pic.effects && c.conditions.includes('Stunned');
 
   const missing = c.locked ? missingBooks(c) : [];
 
@@ -65,7 +64,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             {...press}
             aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
-            <PortraitImg c={c} className="in-ring" live play react={react} />
+            <PortraitImg c={c} className="in-ring" play react={react} />
           </button>
           {react?.kind === 'heal' && <i key={react.n} className="ring-heal" aria-hidden />}
           {pic.effects && !!c.spellcasting.concentration && <span className="mv-conc" aria-hidden>
@@ -75,7 +74,6 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
               <text fontSize={conc.size}><textPath href="#conc-arch" startOffset="50%" textAnchor="middle">✦ {conc.text} ✦</textPath></text>
             </svg>
           </span>}
-          {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
           <span className="hp-badge" aria-hidden {...press}>
             {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {maxHp(c)}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
           </span>

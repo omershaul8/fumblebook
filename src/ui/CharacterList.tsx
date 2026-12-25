@@ -32,7 +32,7 @@ export function CharacterList(props: {
     return (
       <li key={c.id} className={latest ? 'char-card latest' : 'char-card'}>
         <button type="button" className="char-open" onClick={() => onOpen(c.id)}>
-          {c.portrait ? <PortraitImg c={c} className="avatar photo" /> : <span className="avatar" data-tone={avatarTone(c.id)}>{(c.name.trim()[0] ?? '?').toUpperCase()}</span>}
+          {c.portrait ? <PortraitImg c={c} className="avatar photo" conditions="colour" /> : <span className="avatar" data-tone={avatarTone(c.id)}>{(c.name.trim()[0] ?? '?').toUpperCase()}</span>}
           <span className="char-info">
             <span className="char-name">{c.name || 'Unnamed'}</span>
             <span className="char-sub">{[c.species, classSummary(c), c.edition].filter(Boolean).join(' · ')}</span>
@@ -82,7 +82,7 @@ export function CharacterList(props: {
       return (
         <li key={c.id} className={`tome tone-${avatarTone(c.id)}${isLatest ? ' latest' : ''}`} style={{ ['--tilt' as string]: `${[-3, 4, -2, 3, -4, 2][i % 6]}deg` }}>
           <button type="button" className="tome-open" onClick={() => onOpen(c.id)}>
-            <span className="tome-crest" aria-hidden>{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
+            <span className="tome-crest" aria-hidden>{c.portrait ? <PortraitImg c={c} className="avatar photo" conditions="colour" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
             <span className="tome-name" style={{ '--nfs': tomeNameSize(c.name || 'Unnamed') } as CSSProperties}>{c.name || 'Unnamed'}</span>
             <span className="tome-sub">{[c.species, classSummary(c).replace(/ (\d)/g, '\u00a0$1')].filter(Boolean).join(' · ')}</span>
             {isLatest && <span className="tome-ribbon" aria-hidden />}

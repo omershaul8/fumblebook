@@ -707,14 +707,11 @@
 :root[data-look='pages'] .framed .cam-dot { right: -8px; bottom: 16px; }
 :root[data-look='pages'] .framed .ring-heal { height: 100%; aspect-ratio: auto; border-radius: calc(var(--pw) / 2 + 6px) calc(var(--pw) / 2 + 6px) 7px 7px; }
 :root[data-look='pages'] .hero.framed .ring-wrap:has(> .ring.photo.temp)::after { left: 6px; top: 6px; width: var(--pw); height: var(--ph); border-radius: var(--arch); }
-:root[data-look='pages'] .framed .mv-stars { left: 0; top: -6px; width: 100%; }
 :root[data-look='pages'] .framed .mv-conc { left: 0; z-index: 1; top: 0; width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; animation: none; }
 :root[data-look='pages'] .framed .mv-conc svg { display: block; width: 100%; height: 100%; overflow: visible; }
 /* v1.128: the concentration spell's name (its room above the arch is always kept, so the picture never moves) written round the arch (Omer chose B from portrait/concentration/) */
 :root[data-look='pages'] .framed .mv-conc text { font-family: 'IM Fell English SC', Georgia, serif; letter-spacing: .03em; fill: var(--accent); animation: conc-ink 3.4s ease-in-out infinite; }
 @keyframes conc-ink { 50% { fill: #a06f0c; } }
-/* The poison haze turns, so it is a square big enough to cover the tall picture at every angle */
-:root[data-look='pages'] .framed .portrait-img .mv-haze { inset: auto; left: calc(50% - var(--ph) * .65); top: calc(50% - var(--ph) * .65); width: calc(var(--ph) * 1.3); height: calc(var(--ph) * 1.3); }
 @media (max-width: 375px) {
   :root[data-look='pages'] .hero.framed { --pw: 122px; --ph: 190px; gap: 0 12px; }
   :root[data-look='pages'] .hero.framed .pill { gap: 2px; }

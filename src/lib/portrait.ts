@@ -33,17 +33,55 @@ export function portraitView(p: Portrait, stage: ShownStage): { src: string; eff
   return { src: p.main, effect: p.effects && stage !== 'healthy' ? stage : null };
 }
 
-/** Conditions in order of how much they matter, with an icon; the first one the character has is shown on the photo. */
-export const CONDITION_ICONS: { name: string; icon: string; tint?: string }[] = [
-  { name: 'Unconscious', icon: '💤' }, { name: 'Petrified', icon: '🪨', tint: 'stone' }, { name: 'Paralyzed', icon: '⚡' },
-  { name: 'Stunned', icon: '💫' }, { name: 'Incapacitated', icon: '😵' }, { name: 'Restrained', icon: '⛓️' },
-  { name: 'Frightened', icon: '😱' }, { name: 'Charmed', icon: '💖', tint: 'pink' }, { name: 'Poisoned', icon: '🤢', tint: 'green' },
-  { name: 'Grappled', icon: '✊' }, { name: 'Blinded', icon: '🙈' }, { name: 'Deafened', icon: '🙉' }, { name: 'Prone', icon: '🛌' },
-  { name: 'Invisible', icon: '👻', tint: 'faint' },
-];
+/** How a condition changes the picture itself; what is left out stays as it is. `sat`, `bright` and `contrast` multiply. */
+interface ConditionLook { sat?: number; bright?: number; contrast?: number; sepia?: number; hue?: number; blur?: number; fade?: number; turn?: number }
 
-export function topCondition(conditions: string[]): (typeof CONDITION_ICONS)[number] | null {
-  return CONDITION_ICONS.find((x) => conditions.includes(x.name)) ?? null;
+const CONDITION_LOOKS: Record<string, ConditionLook> = {
+  Blinded: { bright: 0.8, blur: 0.8 },
+  Charmed: { sat: 1.1 },
+  Deafened: { sat: 0.8 },
+  Frightened: { sat: 0.5, bright: 0.85, contrast: 1.1 },
+  Grappled: {},
+  Incapacitated: { sat: 0.6, bright: 0.9 },
+  Invisible: { fade: 0.38 },
+  Paralyzed: { sat: 0.6, bright: 0.9, contrast: 1.1 },
+  Petrified: { sat: 0, contrast: 1.1, sepia: 0.18 },
+  Poisoned: { sepia: 0.35, hue: 45 },
+  Prone: { turn: 90 },
+  Restrained: {},
+  Stunned: { sat: 0.85 },
+  Unconscious: { sat: 0.55, bright: 0.65 },
+};
+
+/** Conditions that already mean another one: only the stronger one is drawn. */
+const COVERS: Record<string, string[]> = {
+  Petrified: ['Incapacitated', 'Paralyzed', 'Poisoned', 'Frightened'],
+  Unconscious: ['Incapacitated', 'Stunned', 'Blinded'],
+  Paralyzed: ['Incapacitated'],
+  Stunned: ['Incapacitated'],
+  Restrained: ['Grappled'],
+};
+
+/** The conditions drawn on the portrait, each with its own mark. A dead character shows only the skull. */
+export function drawnConditions(conditions: string[], stage: ShownStage): string[] {
+  if (stage === 'dead') return [];
+  const covered = new Set(conditions.flatMap((n) => COVERS[n] ?? []));
+  return conditions.filter((n) => n in CONDITION_LOOKS && !covered.has(n));
+}
+
+/**
+ * The picture's colours, see-through and turn for the drawn conditions together. The filter always has the same functions
+ * in the same order, so the browser can blend from one state to the next. It never gets too dark to make out.
+ */
+export function conditionLook(drawn: string[]): { filter: string; opacity: number; rotate: string } {
+  const looks = drawn.map((n) => CONDITION_LOOKS[n]);
+  const times = (k: 'sat' | 'bright' | 'contrast', least: number) => Math.round(Math.max(least, looks.reduce((x, l) => x * (l[k] ?? 1), 1)) * 100) / 100;
+  const most = (k: 'sepia' | 'hue' | 'blur' | 'turn') => Math.max(0, ...looks.map((l) => l[k] ?? 0));
+  return {
+    filter: `saturate(${times('sat', 0)}) brightness(${times('bright', 0.5)}) contrast(${Math.min(1.15, times('contrast', 1))}) sepia(${most('sepia')}) hue-rotate(${most('hue')}deg) blur(${most('blur')}cqh)`,
+    opacity: Math.min(1, ...looks.map((l) => l.fade ?? 1)),
+    rotate: `${most('turn')}deg`,
+  };
 }
 
 /**
@@ -60,21 +98,6 @@ export function cropRect(w: number, h: number, zoom: number, x: number, y: numbe
 
 /** Side of the saved square image in pixels (about 30–60 KB as JPEG); sharp enough for the framed picture on a phone. */
 export const PORTRAIT_PX = 512;
-
-/** Conditions that move the portrait itself (with effects on); these replace the small corner icon. */
-export const MOVING_CONDITIONS = ['Invisible', 'Frightened', 'Poisoned', 'Charmed', 'Stunned'] as const;
-
-/** Class names for the moving condition effects, plus a turning ring while concentrating. */
-export function portraitMotion(conditions: string[], concentrating: boolean): string[] {
-  const out = MOVING_CONDITIONS.filter((n) => conditions.includes(n)).map((n) => `mv-${n.toLowerCase()}`);
-  if (concentrating) out.push('mv-concentrating');
-  return out;
-}
-
-/** The corner icon when conditions move the picture: the top condition that has no moving effect. */
-export function iconCondition(conditions: string[]): (typeof CONDITION_ICONS)[number] | null {
-  return topCondition(conditions.filter((n) => !(MOVING_CONDITIONS as readonly string[]).includes(n)));
-}
 
 /** What a change of current HP looks like on the portrait: damage, healing, or nothing. */
 export function hpReaction(before: number, after: number): 'hit' | 'heal' | null {

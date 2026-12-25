@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cropRect, healthStage, iconCondition, portraitMotion, portraitView, PORTRAIT_PX, STAGE_INFO, topCondition } from '../lib/portrait';
+import { conditionLook, cropRect, drawnConditions, healthStage, portraitView, PORTRAIT_PX, STAGE_INFO } from '../lib/portrait';
 import { CLIP_MAX, clipCrop, clipUrl, cropStyle, isAnimatedImage, newClipId, portraitClip, saveClip, setPicture } from '../lib/clips';
 import { shownPortrait } from '../lib/defaultPortraits';
 import { maxHp } from '../lib/rules';
 import { HEALTH_STAGES, type Character, type Clip, type HealthStage } from '../lib/types';
 import type { Edit } from './types';
 import { scrimClose } from './outside';
+import { ConditionMarks } from './ConditionMarks';
 
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -47,7 +48,7 @@ const PIC_FADE = 900;
  * The picture itself. When a health stage brings another picture or clip, the new one fades in over the old one as soon as
  * it is loaded; the old one keeps moving underneath until it is covered. The same picture only changes its effect.
  */
-function Pictures({ src, clip, effect }: { src: string; clip: Clip | null; effect: string | null }) {
+function Pictures({ src, clip, effect, style }: { src: string; clip: Clip | null; effect: string | null; style?: React.CSSProperties }) {
   const key = `${clip?.id ?? ''}|${src}`;
   const [pics, setPics] = useState<Pic[]>(() => [{ id: 0, key, src, clip, effect, ready: true, first: true }]);
   const top = pics[pics.length - 1];
@@ -64,7 +65,7 @@ function Pictures({ src, clip, effect }: { src: string; clip: Clip | null; effec
   }, [covered]);
 
   return (
-    <span className="pics">
+    <span className="pics" style={style}>
       {pics.map((x) => <OnePic key={x.id} pic={x} onReady={show} />)}
     </span>
   );
@@ -84,21 +85,20 @@ function OnePic({ pic, onReady }: { pic: Pic; onReady: (id: number) => void }) {
 /**
  * The character's photo, or the drawn portrait for their race, with its health effect.
  * `play` lets an animated portrait move (elsewhere, and with reduced motion, its still frame shows).
- * `live` (the sheet header only) adds the moving condition effects and plays `react` (damage / healing) once per `n`.
+ * `conditions`: draw the conditions with their marks, only colour the picture (small pictures), or leave them out.
+ * `react` plays damage or healing once per `n` (the sheet header).
  */
-export function PortraitImg({ c, className, icon = true, live = false, play = false, react }: {
-  c: Character; className?: string; icon?: boolean; live?: boolean; play?: boolean; react?: { kind: 'hit' | 'heal'; n: number } | null;
+export function PortraitImg({ c, className, conditions = 'marks', play = false, react }: {
+  c: Character; className?: string; conditions?: 'marks' | 'colour' | 'none'; play?: boolean; react?: { kind: 'hit' | 'heal'; n: number } | null;
 }) {
   const portrait = shownPortrait(c);
   const stage = healthStage(c, maxHp(c));
   const view = portraitView(portrait, stage);
-  const fx = portrait.effects;
-  const clip = play && !calm() && !(fx && c.conditions.includes('Petrified')) ? portraitClip(portrait, stage) : null;
-  const motion = live && fx ? portraitMotion(c.conditions, !!c.spellcasting?.concentration) : [];
-  const cond = fx ? (live ? iconCondition(c.conditions) : topCondition(c.conditions)) : null;
+  const drawn = portrait.effects && conditions !== 'none' ? drawnConditions(c.conditions, stage) : [];
+  const clip = play && !calm() && !drawn.includes('Petrified') ? portraitClip(portrait, stage) : null;
   return (
-    <span className={['portrait-img', className ?? '', ...motion].filter(Boolean).join(' ')} data-fx={view.effect ?? undefined} data-tint={icon ? cond?.tint : undefined}>
-      <Pictures src={view.src} clip={clip} effect={view.effect} />
+    <span className={['portrait-img', className ?? '', ...drawn.map((n) => `is-${n.toLowerCase()}`)].filter(Boolean).join(' ')} data-fx={view.effect ?? undefined}>
+      <Pictures src={view.src} clip={clip} effect={view.effect} style={play || drawn.length ? conditionLook(drawn) : undefined} />
       <i className="fx-vig" />
       {/* Always there where the picture is live, so marks can fade out as well as in */}
       {(play || view.effect) && <>
@@ -109,12 +109,10 @@ export function PortraitImg({ c, className, icon = true, live = false, play = fa
         </svg>
         <span className="fx-skull" aria-hidden>💀</span>
       </>}
-      {motion.includes('mv-poisoned') && <i className="mv-haze" aria-hidden />}
-      {motion.includes('mv-charmed') && <span className="mv-hearts" aria-hidden><i>♥</i><i>♥</i><i>♥</i></span>}
+      {conditions === 'marks' && <ConditionMarks names={drawn} />}
       {react && <span key={react.n} className={`fx-react ${react.kind}`} aria-hidden>
         {react.kind === 'hit' && <svg viewBox="0 0 100 100"><g><circle cx="16" cy="30" r="5" /><circle cx="9" cy="40" r="2.5" /><circle cx="84" cy="66" r="6" /><circle cx="91" cy="56" r="2" /><circle cx="74" cy="84" r="3" /><circle cx="24" cy="80" r="2.5" /></g></svg>}
       </span>}
-      {icon && cond && <span className="fx-cond" title={cond.name}>{cond.icon}</span>}
     </span>
   );
 }
@@ -276,7 +274,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
                     const preview = { ...c, hp: stageHp(c, s), deathSaves: { successes: 0, failures: 0 } };
                     return (
                       <button key={s} type="button" className={slot === s ? 'stage-slot on' : 'stage-slot'} onClick={() => setSlot(slot === s ? null : s)} aria-expanded={slot === s}>
-                        <PortraitImg c={preview} className={own ? 'thumb own' : 'thumb'} icon={false} />
+                        <PortraitImg c={preview} className={own ? 'thumb own' : 'thumb'} conditions="none" />
                         <b>{STAGE_INFO[s].name}</b>
                         <span>{STAGE_INFO[s].range}</span>
                         <small className={own ? 'own' : ''}>{own ? (p.clips?.[s] ? 'Your clip' : 'Your picture') : p.effects && s !== 'healthy' ? 'Auto effect' : 'Main photo'}</small>
@@ -292,7 +290,7 @@ export function PortraitSheet({ c, edit, onClose }: { c: Character; edit: Edit; 
                   </div>
                 )}
                 <button type="button" role="switch" aria-checked={p.effects} className="toggle-row" onClick={() => edit((d) => { if (d.portrait) d.portrait.effects = !d.portrait.effects; })}>
-                  <span className={p.effects ? 'toggle on' : 'toggle'} /><span>Show health effects (red edge, cuts, grey when down, condition icon)</span>
+                  <span className={p.effects ? 'toggle on' : 'toggle'} /><span>Show health effects (red edge, cuts, grey when down, conditions)</span>
                 </button>
               </>
             )}

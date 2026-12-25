@@ -617,11 +617,6 @@ button.stat { font: inherit; color: inherit; }
 .portrait-img .fx-cuts { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .portrait-img .fx-skull { position: absolute; inset: 0; display: grid; place-items: center; font-size: 46cqw; line-height: 1; opacity: 0; visibility: hidden; transform: scale(1.06); transition: opacity .9s ease, transform .9s ease, visibility 0s .9s; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .8)); }
 .portrait-img[data-fx='dead'] .fx-skull { opacity: .92; visibility: visible; transform: none; transition: opacity .9s ease, transform .9s ease; }
-.portrait-img .fx-cond { position: absolute; top: 4%; right: 4%; width: 30%; height: 30%; min-width: 18px; min-height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; background: var(--card-2); border: 2px solid var(--line-strong); }
-.portrait-img[data-tint='green'] .fx-vig { box-shadow: inset 0 0 0 100px rgba(101, 163, 13, .22); }
-.portrait-img[data-tint='pink'] .fx-vig { box-shadow: inset 0 0 0 100px rgba(236, 72, 153, .18); }
-.portrait-img[data-tint='stone'] .pics > .pic { filter: saturate(0) brightness(1) contrast(1.1) sepia(.2); }
-.portrait-img[data-tint='faint'] > .pics { opacity: .55; }
 .portrait-img.in-ring { width: 92px; height: 92px; }
 .portrait-img.big { width: 110px; height: 110px; border: 3px solid var(--accent); }
 .hp-badge { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); background: var(--card-2); border: 1.5px solid var(--accent); border-radius: 99px; padding: 0 9px; font: 700 15px/1.4 var(--round); white-space: nowrap; pointer-events: none; }
@@ -632,7 +627,6 @@ button.stat { font: inherit; color: inherit; }
 .ring.st-dead + .hp-badge { border-color: var(--line-strong); color: var(--muted); }
 .cam-dot { position: absolute; bottom: -4px; right: -16px; width: 30px; height: 30px; padding: 0; border-radius: 50%; display: grid; place-items: center; line-height: 0; color: var(--ink); background: var(--card-2); border: 1.5px solid var(--line-strong); }
 .avatar.photo { padding: 0; border-radius: 16px; border: 1px solid rgb(var(--accent-rgb) / .45); background: #000; }
-.avatar.photo .fx-cond { display: none; }
 .portrait-sheet { display: flex; flex-direction: column; gap: 12px; max-height: 92vh; overflow: auto; }
 .portrait-main { gap: 16px; }
 .col-gap { display: flex; flex-direction: column; gap: 8px; }
@@ -749,7 +743,7 @@ html, body { touch-action: pan-x pan-y; }
 .def-pop .link { align-self: flex-start; margin-top: 4px; }
 .chip.add.cond-done { font-weight: 600; }
 
-/* Portrait motion (v1.76): HP reactions in the sheet header and moving condition effects. */
+/* Portrait motion (v1.76): HP reactions in the sheet header. */
 .ring-wrap.re-hit.re-a { animation: shake-a .45s; }
 .ring-wrap.re-hit.re-b { animation: shake-b .45s; }
 @keyframes shake-a { 20% { transform: translate(-6px, 2px) rotate(-2deg); } 40% { transform: translate(5px, -2px) rotate(2deg); } 60% { transform: translate(-4px, 1px); } 80% { transform: translate(3px, 0); } }
@@ -763,22 +757,6 @@ html, body { touch-action: pan-x pan-y; }
 @keyframes heal-tint { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
 .ring-wrap .ring-heal { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; pointer-events: none; animation: heal-ring 1.1s ease-out both; }
 @keyframes heal-ring { 0% { box-shadow: 0 0 0 0 rgb(90 200 110 / .9); } 100% { box-shadow: 0 0 0 30px rgb(90 200 110 / 0); } }
-/* Moving conditions */
-.portrait-img.mv-invisible > .pics { animation: mv-invis 3s ease-in-out infinite; }
-@keyframes mv-invis { 0%, 100% { opacity: .85; } 50% { opacity: .25; filter: blur(1.5px) hue-rotate(40deg); } }
-.portrait-img.mv-frightened > .pics { animation: mv-tremble .18s infinite; }
-@keyframes mv-tremble { 25% { transform: translate(1px, -1px); } 50% { transform: translate(-1px, 1px); } 75% { transform: translate(1px, 1px); } }
-.portrait-img .mv-haze { position: absolute; inset: -10%; pointer-events: none; filter: blur(8px); background: conic-gradient(rgb(90 160 40 / 0), rgb(90 160 40 / .5), rgb(60 120 30 / .1), rgb(110 180 50 / .45), rgb(90 160 40 / 0)); animation: mv-spin 6s linear infinite; }
-.portrait-img .mv-hearts i { position: absolute; bottom: 8%; font-style: normal; font-size: 16cqw; color: #e04a70; text-shadow: 0 0 3px rgb(0 0 0 / .4); opacity: 0; animation: mv-rise 2.6s ease-in infinite; }
-.portrait-img .mv-hearts i:nth-child(1) { left: 20%; }
-.portrait-img .mv-hearts i:nth-child(2) { left: 60%; animation-delay: .9s; }
-.portrait-img .mv-hearts i:nth-child(3) { left: 40%; animation-delay: 1.7s; }
-@keyframes mv-rise { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-70cqh) scale(1.1); } }
-.ring-wrap .mv-stars { position: absolute; left: -10px; top: -10px; width: calc(100% + 20px); aspect-ratio: 1; pointer-events: none; animation: mv-spin 2.4s linear infinite; z-index: 2; }
-.ring-wrap .mv-stars i { position: absolute; font-style: normal; font-size: 16px; color: #e8b830; text-shadow: 0 0 4px rgb(0 0 0 / .5); }
-.ring-wrap .mv-stars i:nth-child(1) { left: 46%; top: 0; }
-.ring-wrap .mv-stars i:nth-child(2) { left: 4%; top: 64%; }
-.ring-wrap .mv-stars i:nth-child(3) { right: 4%; top: 64%; }
 /* The turning circle's corners, the camera's tap area and the healing ring must not make the page wider than the screen */
 .hero { overflow-x: clip; }
 .ring-wrap .mv-conc { position: absolute; left: -6px; top: -6px; width: calc(100% + 12px); aspect-ratio: 1; border-radius: 50%; border: 3px dotted rgb(214 170 60 / .9); pointer-events: none; animation: mv-spin 9s linear infinite; }
@@ -1031,7 +1009,7 @@ button.mini, .quest-tick { --tap: -10px; }
 @property --p { syntax: '<percentage>'; inherits: true; initial-value: 100%; }
 @property --ring-c { syntax: '<color>'; inherits: false; initial-value: transparent; }
 @property --throb { syntax: '<number>'; inherits: true; initial-value: 0; }
-.portrait-img > .pics { position: absolute; inset: 0; transition: opacity .9s ease; }
+.portrait-img > .pics { position: absolute; top: 0; left: calc(50cqw - 50cqh); width: 100cqh; height: 100cqh; transition: opacity .9s ease, filter .9s ease, rotate .7s cubic-bezier(.5, 0, .3, 1); }
 .pics > .pic { position: absolute; inset: 0; filter: saturate(1) brightness(1) contrast(1); transition: filter .9s ease; }
 .pic > img { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
 .pic.wait { opacity: 0; }
@@ -1076,3 +1054,63 @@ button.mini, .quest-tick { --tap: -10px; }
 .ring-wrap { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* v1.138: the HP numbers hang over the portrait's edge, so they take taps themselves (their lower third did nothing) */
 .ring-wrap > .hp-badge { pointer-events: auto; cursor: pointer; }
+
+/* v1.140: conditions on the portrait. Each one changes the picture's colours (`conditionLook`) and draws its own mark
+   (ui/ConditionMarks.tsx); marks stay clear of the face, can be seen together, and fade in and out. */
+.cx, .cx > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cx { transition: opacity .7s ease; }
+.cx.out { opacity: 0; }
+.cx path, .cx rect, .cx circle { stroke-linecap: round; stroke-linejoin: round; }
+.cx-blinded { background: radial-gradient(circle at 50% 48%, rgb(6 6 12 / .1) 12%, rgb(6 6 12 / .72) 50%, rgb(6 6 12 / .94) 72%); }
+.cx-charmed { background: radial-gradient(circle, rgb(236 72 153 / 0) 42%, rgb(236 72 153 / .5)); }
+.cx .heart { fill: #ef5380; stroke: #5c0f2b; stroke-width: 1.1; animation: cx-rise 4.5s ease-in-out infinite; }
+@keyframes cx-rise { 0% { transform: translateY(12px) scale(.5); opacity: 0; } 25%, 70% { opacity: 1; } 100% { transform: translateY(-16px) scale(1.05); opacity: 0; } }
+.cx .wave { fill: none; stroke: #f6ecd2; stroke-width: 2.2; animation: cx-hush 2.4s ease-in-out infinite; }
+@keyframes cx-hush { 50% { opacity: .35; } }
+.cx .strike { stroke: #d3281c; stroke-width: 3.2; }
+.cx-frightened { background: radial-gradient(circle, rgb(20 12 40 / 0) 35%, rgb(20 12 40 / .85) 75%); }
+.cx .claw { fill: #150c26; }
+.cx-frightened > svg { animation: cx-close 3.2s ease-in-out infinite; }
+@keyframes cx-close { 0%, 100% { transform: scale(1.1); } 50% { transform: scale(1); } }
+.portrait-img.is-frightened:not(.is-petrified) > .pics { animation: cx-shiver 3.2s linear infinite; }
+@keyframes cx-shiver { 0%, 36%, 60%, 100% { translate: 0; } 40%, 48%, 56% { translate: -1.5px .5px; } 44%, 52% { translate: 1.5px -.5px; } }
+.cx .finger { fill: #4b3a55; stroke: #140d1a; stroke-width: 1.4; }
+.cx .nail { fill: #a58fb3; stroke: #140d1a; stroke-width: .7; }
+.cx-grappled g > g { animation: cx-grip 2.8s ease-in-out infinite; }
+@keyframes cx-grip { 50% { transform: translateX(2.5px); } }
+.cx .curl { fill: none; stroke: #f6ecd2; stroke-width: 2.4; animation: cx-turn 5s linear infinite; }
+@keyframes cx-turn { to { transform: rotate(-360deg); } }
+.cx .glint { animation: cx-glint 4.5s ease-in-out infinite; }
+@keyframes cx-glint { 0%, 25% { transform: translateX(-20px); } 75%, 100% { transform: translateX(200px); } }
+.cx .bolt path { fill: none; stroke: #ffe45c; stroke-width: 2.2; }
+.cx .bolt .bolt-edge { stroke: #3b2a00; stroke-width: 4.6; }
+.cx .bolt { animation: cx-crackle 2.8s ease-in-out infinite; }
+@keyframes cx-crackle { 0%, 60%, 100% { opacity: 1; } 80% { opacity: .3; } }
+.cx .chip-dark { fill: none; stroke: #211d19; stroke-width: 1.5; }
+.cx .chip-light { fill: none; stroke: rgb(255 255 255 / .5); stroke-width: 1; }
+.cx-poisoned { background: linear-gradient(to top, rgb(74 140 28 / .8), rgb(94 160 40 / .3) 42%, rgb(94 160 40 / 0) 66%), radial-gradient(circle, rgb(94 160 40 / 0) 45%, rgb(74 140 28 / .55)); }
+.cx .bubble { animation: cx-rise 5s ease-in-out infinite; }
+.cx .bubble circle { fill: rgb(176 226 92 / .75); stroke: #2c4a0c; stroke-width: 1; }
+.cx .bubble path { fill: none; stroke: #f4ffd8; stroke-width: .9; }
+.cx .link { fill: none; stroke: #b9bec6; stroke-width: 2.6; paint-order: stroke; }
+.cx .link.edge { fill: #d9dde3; stroke: #3a3f47; stroke-width: 1; }
+.cx-restrained { filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 1px #000); }
+.cx .star { fill: #ffd23e; stroke: #4a3200; stroke-width: 1.1; }
+.cx .orbit-x { animation: cx-orbit-x 2.4s linear infinite; }
+.cx .orbit-y { animation: cx-orbit-y 2.4s linear infinite; }
+@keyframes cx-orbit-x { 0%, 100% { transform: translateX(76px); animation-timing-function: ease-in-out; } 50% { transform: translateX(24px); animation-timing-function: ease-in-out; } }
+@keyframes cx-orbit-y { 0%, 50%, 100% { transform: translateY(35px); animation-timing-function: ease-out; } 25% { transform: translateY(40px); animation-timing-function: ease-in; } 75% { transform: translateY(30px); animation-timing-function: ease-in; } }
+.cx-unconscious { background: linear-gradient(rgb(14 20 60 / .5), rgb(14 20 60 / .12)); }
+.cx .zed { fill: none; stroke: #f3f6ff; stroke-width: 2.6; animation: cx-doze 3.6s ease-in-out infinite; }
+@keyframes cx-doze { 0%, 100% { transform: none; opacity: 1; } 50% { transform: translateY(-3px); opacity: .6; } }
+/* A see-through picture needs something behind it to be seen against */
+.portrait-img { transition: background-color .9s ease; }
+.portrait-img.is-invisible { background-color: #3b5a62; }
+@media (prefers-reduced-motion: reduce) {
+  .portrait-img.portrait-img > .pics, .cx.cx, .cx.cx * { animation: none !important; transition: none !important; }
+  .cx .orbit-x:nth-child(1) { transform: translateX(26px); }
+  .cx .orbit-x:nth-child(2) { transform: translateX(50px); }
+  .cx .orbit-x:nth-child(3) { transform: translateX(74px); }
+  .cx .orbit-y { transform: translateY(36px); }
+  .cx .glint { transform: translateX(70px); }
+}
