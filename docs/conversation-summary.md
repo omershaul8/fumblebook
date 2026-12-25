@@ -449,6 +449,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.140: conditions on the portrait redone (Omer). All 14 have their own drawn effect inside the picture (`ui/ConditionMarks.tsx`: hearts, claws, chains, hands, bolts, bubbles, stars, Zs…;
   Prone lays the picture on its side), several show together, and they fade in and out. The emoji badge (cut off by the arch, one condition only) is gone. `drawnConditions` (Unconscious, Petrified… hide what they
   already mean) and `conditionLook` (one filter with a fixed list of functions) in portrait.ts. Marks are drawn on a 100 × 150 sheet: the arch shows all of it, a circle the middle 100. Characters list: colours only.
+- v1.141: the portrait is right from the first frame when a character opens (Omer). A video's still frame could be saved black (it showed until the video cut in): `videoStill` (clips.ts) plays the
+  video for a moment and takes its first frame that isn't black (`Clip.at` = where that is; the clip starts there), and `mendStills` repairs older ones once, on the characters page. The clip fades in over the
+  still only when a frame of it is really drawn. `warmPortraits` loads the pictures before a sheet opens, and the splash fetches all fonts of the look (`loadLookFonts`; the name and HP numbers came late).
 
 ## Backlog / ideas raised
 

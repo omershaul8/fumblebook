@@ -7,6 +7,7 @@ import { Wizard } from './ui/create/Wizard';
 import { Icon } from './ui/icons';
 import { Library } from './ui/library/Library';
 import { Settings } from './ui/Settings';
+import { mendStills, warmPortraits } from './ui/Portrait';
 import { Sheet } from './ui/Sheet';
 import { APP_VERSION } from './version';
 import { InkFilters } from './ui/Pages';
@@ -92,6 +93,15 @@ export function App() {
 
   const current = characters.find((c) => c.id === prefs.openId);
   const shown: Route = (route === 'sheet' && !current) || (route === 'create' && !wizard) ? 'characters' : route;
+  useEffect(() => {
+    if (shown !== 'characters') return;
+    warmPortraits(characters);
+    void mendStills(characters, (id, fix) => setCharacters((list) => {
+      const next = list.map((x) => (x.id === id && x.portrait ? { ...x, portrait: fix(x.portrait) } : x));
+      saveCharacters(next);
+      return next;
+    }));
+  }, [shown, characters]);
 
   return (
     <main className="app">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipCrop, clipIds, clipTime, cropStyle, isAnimatedImage, newClipId, portraitClip, setPicture } from './clips';
+import { clipCrop, clipIds, clipTime, cropStyle, isAnimatedImage, isBlack, newClipId, portraitClip, setPicture, stillTimes } from './clips';
 import type { Clip } from './types';
 
 const bytes = (...parts: (string | number[])[]) => Uint8Array.from(parts.flatMap((p) => (typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : p)));
@@ -57,5 +57,19 @@ describe('clips in a portrait', () => {
     const id = newClipId(1_700_000_000_000);
     expect(clipIds(JSON.stringify({ a: clip(id), b: [clip(id)] }))).toEqual([id]);
     expect(clipTime(id)).toBe(1_700_000_000_000);
+  });
+});
+
+describe('still frame of a video', () => {
+  it('knows a black frame from a dark picture', () => {
+    const px = (lit: number) => Array.from({ length: 100 }, (_, i) => (i < lit ? [90, 60, 50, 255] : [8, 8, 10, 255])).flat();
+    expect(isBlack(px(0))).toBe(true);
+    expect(isBlack(px(1))).toBe(true);
+    expect(isBlack(px(10))).toBe(false);
+  });
+  it('tries the start first and stays inside a short video', () => {
+    expect(stillTimes(1)).toEqual([0, 0.25, 0.75]);
+    expect(stillTimes(0.05)).toEqual([0]);
+    expect(stillTimes(Infinity)).toHaveLength(5);
   });
 });

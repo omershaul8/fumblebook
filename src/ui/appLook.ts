@@ -36,3 +36,13 @@ export function useAppLook(): [AppLook, (l: AppLook) => void] {
   };
   return [look, set];
 }
+
+const LOOK_FONTS: Record<AppLook, RegExp> = { pages: /EB Garamond|IM Fell|Grenze|Unifraktur/, midnight: /Fredoka|Inter/ };
+
+/** Fetch every font of the look now. Browsers only fetch a font when it is first used, so the first sheet opened without its name and numbers. */
+export async function loadLookFonts(): Promise<void> {
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
+  if (!fonts) return;
+  const names = new Set([...fonts].filter((f) => LOOK_FONTS[currentLook()].test(f.family)).map((f) => `${f.style} ${f.weight} 16px "${f.family.replace(/["']/g, '')}"`));
+  await Promise.all([...names].map((n) => fonts.load(n, 'Aa1').catch(() => [])));
+}

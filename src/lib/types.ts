@@ -323,8 +323,8 @@ export interface Portrait {
 
 /** The kept square, as shares of the clip's width and height. */
 export interface ClipCrop { x: number; y: number; w: number; h: number }
-/** An animated portrait: a looping video, or a moving GIF, WebP or PNG. */
-export interface Clip { id: string; video: boolean; crop: ClipCrop }
+/** An animated portrait: a looping video, or a moving GIF, WebP or PNG. `at`: second of a video that its still frame shows, if not the start. */
+export interface Clip { id: string; video: boolean; crop: ClipCrop; at?: number }
 
 export const FOLLOWER_KINDS = ['familiar', 'companion', 'mount', 'summon', 'sidekick', 'hireling', 'other'] as const;
 export type FollowerKind = (typeof FOLLOWER_KINDS)[number];

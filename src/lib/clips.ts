@@ -103,6 +103,76 @@ export async function clipUrl(id: string): Promise<string | null> {
   return urls.get(id)!;
 }
 
+/** The clip's address when it was already looked up, so it can start in the first frame of a page. */
+export const knownClipUrl = (id: string): string | null => urls.get(id) ?? null;
+
+/** Is a picture (RGBA pixels) just black, like the first moment of many videos? */
+export function isBlack(px: ArrayLike<number>): boolean {
+  let bright = 0;
+  for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) > 40) bright += 1;
+  return bright < px.length / 4 / 50;
+}
+
+/** The seconds to try for a video's still frame: the start, then further in when that is black. */
+export const stillTimes = (length: number): number[] =>
+  [0, 0.25, 0.75, 1.5, 3].filter((t) => t === 0 || !Number.isFinite(length) || t < length - 0.1);
+
+const small = (g: CanvasImageSource, x = 0, y = 0, w = 1, h = 1): boolean => {
+  const k = document.createElement('canvas');
+  k.width = k.height = 24;
+  const ctx = k.getContext('2d', { willReadFrequently: true })!;
+  ctx.drawImage(g, x, y, w, h, 0, 0, 24, 24);
+  return isBlack(ctx.getImageData(0, 0, 24, 24).data);
+};
+
+/** Is this saved still picture black? */
+export async function isBlackPicture(src: string): Promise<boolean> {
+  const i = new Image();
+  i.src = src;
+  try { await i.decode(); } catch { return false; }
+  return small(i, 0, 0, i.naturalWidth, i.naturalHeight);
+}
+
+const within = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+const event = (v: HTMLVideoElement, name: string): Promise<true> => new Promise((done) => v.addEventListener(name, () => done(true), { once: true }));
+
+/**
+ * The still frame of a video: its first frame that isn't black. Phones hand out a black picture for a video that never
+ * played, so it plays for a moment first. Null when there is nothing to see.
+ */
+export async function videoStill(url: string, crop: ClipCrop, px: number): Promise<{ still: string; at: number } | null> {
+  const v = document.createElement('video');
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = 'auto';
+  const loaded = event(v, 'loadeddata');
+  v.src = url;
+  v.load();
+  try {
+    if (!await within(loaded, 5000)) return null;
+    await within(v.play().catch(() => {}), 1500);
+    v.pause();
+    const box = [crop.x * v.videoWidth, crop.y * v.videoHeight, crop.w * v.videoWidth, crop.h * v.videoHeight] as const;
+    for (const at of stillTimes(v.duration)) {
+      const there = event(v, 'seeked');
+      v.currentTime = at;
+      await within(there, 2000);
+      await new Promise((r) => setTimeout(r, 60)); // the frame itself can arrive just after the seek
+      if (small(v, ...box)) continue;
+      const k = document.createElement('canvas');
+      k.width = k.height = px;
+      const g = k.getContext('2d')!;
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(v, ...box, 0, 0, px, px);
+      return { still: k.toDataURL('image/jpeg', 0.85), at };
+    }
+    return null;
+  } finally {
+    v.removeAttribute('src');
+    v.load();
+  }
+}
+
 /**
  * Delete clips that no saved text mentions any more. `saved` is everything the app keeps (characters, creator draft).
  * Clips picked in the last day stay, so one that another open tab is just adding is never lost.

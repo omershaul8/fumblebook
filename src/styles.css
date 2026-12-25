@@ -997,9 +997,11 @@ button.mini, .quest-tick { --tap: -10px; }
 @media (prefers-reduced-motion: reduce) { .conc-now .conc-dot { animation: none; } }
 .conc-now .muted { color: #e6dcf7; }
 /* v1.134: an animated portrait plays in a square over its still frame, cropped the way the player set it */
-.pic > .clip-box { position: absolute; left: 50%; top: 0; height: 100%; width: auto; aspect-ratio: 1; margin-left: -50cqh; overflow: hidden; pointer-events: none; }
+.pic > .clip-box { position: absolute; left: 50%; top: 0; height: 100%; width: auto; aspect-ratio: 1; margin-left: -50cqh; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity .4s ease; }
+.pic > .clip-box.on { opacity: 1; }
 .clip-box > :is(img, video) { position: absolute; max-width: none; object-fit: fill; }
-.pic > img.under { visibility: hidden; }
+/* The still goes once the clip has faded in over it (it would show through a see-through GIF) */
+.pic > img.under { visibility: hidden; transition: visibility 0s .4s; }
 /* v1.136: one health stage melts into the next. Everything that differs between stages is a number or a colour that the
    browser can blend (gradients can't), so a change halfway through another simply turns round. Browsers without
    @property show the end state at once. */
