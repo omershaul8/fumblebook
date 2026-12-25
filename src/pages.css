@@ -9,12 +9,12 @@
   --card: #f1e3c0;
   --card-2: #ecdab0;
   --ink: #2b1a0c;
-  --muted: #6e5236;
+  --muted: #5c4229;
   --accent: #8e1b12;
   --accent-line: #a8281c;
   --accent-ink: #f6e8c8;
   --accent-soft: rgb(142 27 18 / .08);
-  --gold: #946414;
+  --gold: #704607;
   --gold-leaf: #d9b04f;
   --good: #2f5a2a;
   --bad: #9e1f14;
@@ -23,7 +23,7 @@
   --chip-hover: rgb(43 26 12 / .06);
   --input: transparent;
   --str: #8e1b12; --dex: #2f5a2a; --con: #8a5a10; --int: #23406a; --wis: #1f5e58; --cha: #5a2a6a;
-  --accent-rgb: 142 27 18; --bad-rgb: 158 31 20; --gold-rgb: 148 100 20; --cha-rgb: 90 42 106;
+  --accent-rgb: 142 27 18; --bad-rgb: 158 31 20; --gold-rgb: 112 70 7; --cha-rgb: 90 42 106;
   --card-rgb: 241 227 192; --card2-rgb: 236 218 176; --bg-rgb: 234 216 174; --scrim-rgb: 30 15 5;
   --line-rgb: 43 26 12; --hi-rgb: 255 250 235;
   --line: rgb(43 26 12 / .22);
@@ -269,7 +269,7 @@
 :root[data-look='pages'] .grab { background: rgb(var(--line-rgb) / .35); }
 :root[data-look='pages'] .pad-now { font-style: italic; }
 :root[data-look='pages'] .pad-amt { font: 400 60px var(--num); color: var(--ink); }
-:root[data-look='pages'] .pad-amt.empty { color: rgb(var(--line-rgb) / .3); }
+:root[data-look='pages'] .pad-amt.empty { color: rgb(var(--line-rgb) / .6); }
 :root[data-look='pages'] .key { font: 400 26px var(--num); background: transparent; border: 1px solid rgb(var(--line-rgb) / .3); border-radius: 6px; }
 :root[data-look='pages'] .key.temp { font: italic 16px var(--text); color: var(--int); }
 :root[data-look='pages'] .pad-go button { font: 400 19px var(--round); border-radius: 6px; }
@@ -306,7 +306,7 @@
 
 /* Coin labels readable on parchment */
 :root[data-look='pages'] :is(.coin-tile, .coin-in).cp :is(span, small) { color: #9a4a12; }
-:root[data-look='pages'] :is(.coin-tile, .coin-in).sp :is(span, small) { color: #5d6470; }
+:root[data-look='pages'] :is(.coin-tile, .coin-in).sp :is(span, small) { color: #4d5460; }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).ep :is(span, small) { color: #2f5d86; }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).gp :is(span, small) { color: var(--gold); }
 :root[data-look='pages'] :is(.coin-tile, .coin-in).pp :is(span, small) { color: #6a3d8a; }
@@ -497,7 +497,7 @@
   background: radial-gradient(circle at 40% 35%, rgb(255 255 255 / .06), rgb(0 0 0 / .4)); color: #d9b765; text-shadow: 0 -1px 0 #000;
 }
 :root[data-look='pages'] .tome-ribbon { bottom: -26px; right: 30px; width: 14px; height: 38px; background: linear-gradient(90deg, #6e140c, #a3261a 50%, #6e140c); box-shadow: 1px 2px 3px rgb(0 0 0 / .5); }
-:root[data-look='pages'] .tome-more, :root[data-look='pages'] .tome-more:is(:hover, :focus, :active) { color: rgb(217 183 101 / .8); top: 14px; right: 16px; }
+:root[data-look='pages'] .tome-more, :root[data-look='pages'] .tome-more:is(:hover, :focus, :active) { color: #ecd08a; top: 14px; right: 16px; }
 /* The blank tome: an unbound quire of fresh pages */
 :root[data-look='pages'] .blank-tome .tome-open {
   background: radial-gradient(ellipse at 40% 30%, #f6ecd2, #e6d4a8 70%, #cdb582) !important;
@@ -584,7 +584,7 @@
 :root[data-look='pages'] .def-chip { border-color: rgb(var(--line-rgb) / .55); border-radius: 14px 10px 13px 11px; font-size: 16px; }
 :root[data-look='pages'] .def-chip sup, :root[data-look='pages'] .def-notes li::marker, :root[data-look='pages'] .def-pop b { color: #9b1f12; }
 :root[data-look='pages'] .def-notes { font-style: italic; color: rgb(var(--line-rgb) / .7); }
-:root[data-look='pages'] .def-none { color: rgb(var(--line-rgb) / .5); }
+:root[data-look='pages'] .def-none { color: var(--muted); }
 :root[data-look='pages'] .def-add-btn { font-style: italic; font-size: 14px; }
 /* v1.75: the conditions "Done" is a small inked button, not another word in the list */
 :root[data-look='pages'] .chip.add.cond-done { font: 400 15px var(--round); font-style: normal; color: var(--accent); border: 1.5px solid rgb(var(--accent-rgb) / .6); border-radius: 12px 9px 11px 10px; padding: 2px 12px; }
@@ -621,7 +621,7 @@
 :root[data-look='pages'] .note-editor .note-title { font: 400 24px var(--round); color: var(--ink); border-bottom: 1.5px solid rgb(var(--line-rgb) / .35); padding: 4px 0; }
 :root[data-look='pages'] .note-editor .icon-btn { background: none; border: 0; }
 :root[data-look='pages'] .note-editor .icon-btn.on { background: none; filter: none; }
-:root[data-look='pages'] .note-editor .icon-btn:not(.on) { opacity: .45; }
+:root[data-look='pages'] .note-editor .icon-btn:not(.on) { opacity: .75; }
 :root[data-look='pages'] .note-editor .chip.on.cat-chip { background: none; color: var(--accent); }
 :root[data-look='pages'] .note-editor .note-text { border: 0; border-radius: 0; padding: 0 2px; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--line-rgb) / .2) 27px 28px); line-height: 28px; font: 18px/28px var(--text); resize: none; }
 :root[data-look='pages'] .note-editor .note-text:focus { box-shadow: none; background: repeating-linear-gradient(transparent 0 27px, rgb(var(--accent-rgb) / .3) 27px 28px); }
@@ -653,7 +653,7 @@
 /* v1.88: up to three characters plus the blank tome fit one screen: tome width is capped by the screen height
    (two rows of 3:4 tomes + title, hint and the blank-sheet button). */
 :root[data-look='pages'] .tomes {
-  --tome-w: min(calc((100% - 18px) / 2), calc((var(--app-h, 100dvh) - 280px) * .375));
+  --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 280px) * .375)));
   grid-template-columns: repeat(2, var(--tome-w)); justify-content: center;
   row-gap: clamp(14px, 3dvh, 26px);
 }
@@ -670,7 +670,7 @@
 :root[data-look='pages'] .credits pre.license { font: 13px/1.4 var(--text); color: var(--ink); }
 :root[data-look='pages'] .credits summary { font: italic 15px var(--text); color: var(--accent); }
 :root[data-look='pages'] .cast-src { font: italic 19px var(--text); color: var(--accent); margin: 10px 0 2px; }
-:root[data-look='pages'] .spell-src { font: italic 15px var(--text); color: var(--accent); margin: 8px 0 0; opacity: .9; }
+:root[data-look='pages'] .spell-src { font: italic 15px var(--text); color: var(--accent); margin: 8px 0 0; }
 :root[data-look='pages'] .cast-word { font: italic 16px var(--text); color: var(--accent); }
 :root[data-look='pages'] .cast-slip { background: var(--parchment); border: 1px solid rgb(var(--line-rgb) / .35); border-radius: 6px; box-shadow: 0 12px 30px rgb(30 15 5 / .45); }
 
@@ -690,8 +690,6 @@
 :root[data-look='pages'] .hero.framed > * { grid-column: 1 / -1; margin-top: 12px; }
 :root[data-look='pages'] .hero.framed :is(.hero-top, .hero-id) { display: contents; }
 :root[data-look='pages'] .hero.framed .name-wrap, :root[data-look='pages'] .hero.framed input.name { grid-area: 1 / 1; }
-/* The name shrinks so that its longest word fits beside the big initial and never breaks */
-:root[data-look='pages'] .hero.framed .name-view { font-size: clamp(15px, calc((100vw - 152px - var(--pw)) * 2 / var(--word)), 31px) !important; }
 :root[data-look='pages'] .hero.framed .sub { grid-area: 2 / 1; }
 :root[data-look='pages'] .hero.framed > .pills { grid-area: 3 / 1; align-self: start; display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: 10px 5px; }
 :root[data-look='pages'] .hero.framed .lv-btns { grid-area: 4 / 1 / auto / -1; margin-top: 22px; }
@@ -731,3 +729,10 @@
 :root[data-look='pages'] .lv-card.on { border-color: var(--accent); background: rgb(var(--accent-rgb) / .08); }
 :root[data-look='pages'] .lv-card.on::before { border-color: #9b1f12; background: radial-gradient(circle, #a82a1c 0 4.6px, transparent 5.4px); }
 :root[data-look='pages'] .lv-card.on > .row > b { color: var(--accent); }
+
+/* v1.132 (UI check): names are sized in ui/Pages.tsx; narrow phones get a smaller portrait so the numbers stay clear of it. */
+@media (max-width: 350px) {
+  :root[data-look='pages'] .hero.framed { --pw: 96px; --ph: 150px; gap: 0 10px; }
+  :root[data-look='pages'] .hero.framed .pills { gap: 8px 3px; }
+}
+:root[data-look='pages'] .coins .coin-tile > span { letter-spacing: .02em; }

@@ -67,7 +67,7 @@ export function Check(props: { checked: boolean; onChange: (b: boolean) => void;
 export function Pips(props: { count: number; filled: number; onChange: (n: number) => void; label: string; kind?: string; made?: number }) {
   const firstMade = props.count - (props.made ?? 0);
   return (
-    <span className={`pips ${props.kind ?? ''}`} aria-label={props.label}>
+    <span className={`pips ${props.kind ?? ''}`} role="group" aria-label={props.label}>
       {Array.from({ length: props.count }, (_, i) => (
         <button
           key={i}

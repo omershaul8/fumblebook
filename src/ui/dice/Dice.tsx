@@ -522,7 +522,8 @@ export function DiceFab() {
 export function RollButton(props: { onTap: () => void; onLong?: (el: HTMLElement) => void; className?: string; label?: string; expanded?: boolean; children: React.ReactNode }) {
   const press = usePress(props.onTap, props.onLong);
   return (
-    <button type="button" className={`rollable ${props.className ?? ''}`} aria-label={props.label} aria-expanded={props.expanded} title={props.onLong ? 'Tap to roll · hold for details' : 'Tap to roll'} {...press}>
+    <button type="button" className={`rollable ${props.className ?? ''}`} aria-expanded={props.expanded} title={props.onLong ? 'Tap to roll · hold for details' : 'Tap to roll'} {...press}>
+      {props.label && <span className="sr-only">{props.label}: </span>}
       {props.children}
     </button>
   );

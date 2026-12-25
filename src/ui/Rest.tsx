@@ -89,7 +89,7 @@ export function RestSheet({ c, replace, onClose }: { c: Character; replace: (nex
                     <span className="hd-die">d{k.hitDie}</span>
                     <div className="grow">
                       <b>{k.name || 'Class'}</b>
-                      <div className="hd-pips" aria-label={`${left} of ${k.level} left`}>{Array.from({ length: k.level }, (_, j) => <i key={j} className={j < left ? 'on' : ''} />)}</div>
+                      <div className="hd-pips" role="img" aria-label={`${left} of ${k.level} left`}>{Array.from({ length: k.level }, (_, j) => <i key={j} className={j < left ? 'on' : ''} />)}</div>
                     </div>
                     <span className="muted small">{left} left</span>
                     <button type="button" className="primary small-btn" disabled={left === 0 || !can.ok || c.hp.current >= maxHp(c)} onClick={() => rollHitDie(i)}>Roll 1</button>

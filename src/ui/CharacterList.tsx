@@ -81,8 +81,8 @@ export function CharacterList(props: {
       const isLatest = c === latest;
       return (
         <li key={c.id} className={`tome tone-${avatarTone(c.id)}${isLatest ? ' latest' : ''}`} style={{ ['--tilt' as string]: `${[-3, 4, -2, 3, -4, 2][i % 6]}deg` }}>
-          <button type="button" className="tome-open" onClick={() => onOpen(c.id)} aria-label={`Open ${c.name || 'Unnamed'}`}>
-            <span className="tome-crest">{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
+          <button type="button" className="tome-open" onClick={() => onOpen(c.id)}>
+            <span className="tome-crest" aria-hidden>{c.portrait ? <PortraitImg c={c} className="avatar photo" /> : (c.name.trim()[0] ?? '?').toUpperCase()}</span>
             <span className="tome-name" style={{ '--nfs': tomeNameSize(c.name || 'Unnamed') } as CSSProperties}>{c.name || 'Unnamed'}</span>
             <span className="tome-sub">{[c.species, classSummary(c).replace(/ (\d)/g, '\u00a0$1')].filter(Boolean).join(' · ')}</span>
             {isLatest && <span className="tome-ribbon" aria-hidden />}

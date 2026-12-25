@@ -167,7 +167,7 @@ export function CharacterSection({ c, edit }: Pick<TabProps, 'c' | 'edit'>) {
           <label className="field"><span>Background</span><TextInput value={c.background} onChange={(v) => edit((d) => { d.background = v; })} label="Background" /></label>
         </div>
         <table className="list">
-          <thead><tr><th>Class</th><th>Level</th><th>Hit die</th><th /></tr></thead>
+          <thead><tr><th>Class</th><th>Level</th><th>Hit die</th><th aria-label="Remove" /></tr></thead>
           <tbody>
             {c.classes.map((k, i) => (
               <tr key={i}>

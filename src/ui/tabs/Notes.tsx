@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { useEffect, useRef, useState } from 'react';
 import { CAT_NAMES, groupNotes, newNote, NOTE_CATS, noteDate, preview, type Note, type NoteCat } from '../../lib/notes';
 import { currentLook } from '../appLook';
@@ -45,7 +46,7 @@ export function NotesTab({ c, edit }: TabProps) {
             onClick={() => edit((d) => { const x = d.journal?.find((y) => y.id === n.id); if (x) { x.done = !x.done; x.updatedAt = Date.now(); } })} />
         )}
         <button type="button" className="note-open" onClick={() => setOpenId(n.id)}>
-          <span className="row"><b className="grow">{n.pinned ? '📌 ' : ''}{n.title || 'Untitled'}</b><small className="muted">{noteDate(n.updatedAt)}</small></span>
+          <span className="row"><b className="grow">{n.pinned && <span className="note-pin" role="img" aria-label="Pinned"><Icon name="pin" size={15} /></span>}{n.title || 'Untitled'}</b><small className="muted">{noteDate(n.updatedAt)}</small></span>
           {n.pinned && <span className={`note-cat cat-${n.cat}`}>{CAT_NAMES[n.cat].one}</span>}
           {preview(n) && <span className="note-prev">{preview(n)}</span>}
         </button>
@@ -114,13 +115,13 @@ function NoteEditor({ note, journal, edit, onClose }: { note: Note; journal: Not
       <div className="row">
         <button type="button" className="ghost back-link" onClick={onClose}>‹ Notes</button>
         <span className="grow" />
-        <button type="button" className={note.pinned ? 'icon-btn on' : 'icon-btn'} aria-pressed={note.pinned} aria-label={note.pinned ? 'Unpin' : 'Pin to top'} title={note.pinned ? 'Unpin' : 'Pin to top'} onClick={() => change((n) => { n.pinned = !n.pinned; })}>📌</button>
+        <button type="button" className={note.pinned ? 'icon-btn on' : 'icon-btn'} aria-pressed={note.pinned} aria-label={note.pinned ? 'Unpin' : 'Pin to top'} title={note.pinned ? 'Unpin' : 'Pin to top'} onClick={() => change((n) => { n.pinned = !n.pinned; })}><Icon name="pin" /></button>
         {confirm ? (
           <>
             <button type="button" className="danger" onClick={() => { edit((d) => { d.journal = (d.journal ?? []).filter((x) => x.id !== note.id); }); onClose(); }}>Delete</button>
             <button type="button" className="ghost" onClick={() => setConfirm(false)}>Keep</button>
           </>
-        ) : <button type="button" className="icon-btn" aria-label="Delete note" title="Delete" onClick={() => setConfirm(true)}>🗑</button>}
+        ) : <button type="button" className="icon-btn" aria-label="Delete note" title="Delete" onClick={() => setConfirm(true)}><Icon name="trash" /></button>}
       </div>
       <input className="note-title" value={note.title} placeholder="Title" aria-label="Title" onChange={(e) => change((n) => { n.title = e.target.value; })} />
       <div className="row wrap filter-chips" role="radiogroup" aria-label="Category">

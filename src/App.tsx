@@ -94,7 +94,7 @@ export function App() {
   const shown: Route = (route === 'sheet' && !current) || (route === 'create' && !wizard) ? 'characters' : route;
 
   return (
-    <div className="app">
+    <main className="app">
       <InkFilters />
       <Splash />
       {shown !== 'sheet' && shown !== 'create' && shown !== 'library' && (
@@ -130,6 +130,6 @@ export function App() {
           onChange={(next) => save(characters.map((x) => (x.id === next.id ? { ...next, updatedAt: Date.now() } : x)))}
         />
       )}
-    </div>
+    </main>
   );
 }

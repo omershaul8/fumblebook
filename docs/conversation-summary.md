@@ -423,6 +423,12 @@ artifact build, Pages workflow, version = commit count).
   tiefling, dragonborn, and a hooded stranger for unknown or empty races; `faceFor` goes by the race's name, `tintFor` colours drow and
   dragonborn (kind of dragon). `shownPortrait(c)` = own picture or the drawn one with health effects on; never saved in the character. The
   character lists still show the initial without a picture. The old no-picture wax seal/number ring in the header is no longer used.
+- v1.132: fixes from a UI check (Omer: "Fix all of these"). Names are measured and sized in `useNameSize` (Pages.tsx) so no word splits; smaller portrait on
+  phones up to 350 px. Small controls have a wider invisible tap area (`--tap` on `::before`, end of `styles.css`; name elements with `button.` there, since
+  `.back` is also a page-turn class). Darker `--muted` and `--gold` in Turning Pages; labels are at least 12 px (Midnight's tab bar 11). Emoji icons became drawn ones
+  (`icons.tsx`: levelUp, flame, pin, trash, die, camera; the Dead skull stays). Midnight's Features page no longer slides sideways on blank sheets; tomes keep a usable
+  size on a sideways phone. `.sr-only` for screen reader words. The concentration banner, coin boxes and Save DC/Attack boxes wait for Omer's pick from
+  project files `ui-audit/ink/`.
 
 ## Backlog / ideas raised
 

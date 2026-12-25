@@ -48,8 +48,8 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             <span className={`badge ed${c.edition}`} title="Rules edition (change in the Abilities tab)">{c.edition}</span>
           </div>
           <div className="lv-btns">
-            {c.locked && canLevelUp(c) && <button type="button" className="lv-btn" onClick={onLevelUp}>⬆ Level up</button>}
-            <button type="button" className="rest-btn" onClick={onRest}>🔥 Rest</button>
+            {c.locked && canLevelUp(c) && <button type="button" className="lv-btn" onClick={onLevelUp}><Icon name="levelUp" size={15} /> Level up</button>}
+            <button type="button" className="rest-btn" onClick={onRest}><Icon name="flame" size={16} /> Rest</button>
             {c.locked && c.levelUndo && <button type="button" className="lv-more" aria-label="Level up menu" aria-expanded={lvMenu !== null} onClick={() => setLvMenu(lvMenu ? null : 'menu')}>⋯</button>}
           </div>
         </div>

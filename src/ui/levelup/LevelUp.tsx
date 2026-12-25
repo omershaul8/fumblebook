@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { Fragment, useMemo, useState } from 'react';
 import {
   applyLevelUp, averageHp, chosenClass, classOptions, cleanLevelDraft, epicBoonDue, expertiseCount, expertiseOptions, featOptions, featTaken,
@@ -131,7 +132,7 @@ function HpStep({ c, d, set }: StepProps) {
             <div className="row center">
               <input className="lv-roll" type="number" inputMode="numeric" min={1} max={cls.hitDie} value={d.hp.roll ?? ''} placeholder="?" aria-label={`Your d${cls.hitDie} roll`}
                 onChange={(e) => set({ ...d, hp: { mode: 'roll', roll: e.target.value === '' ? null : Number(e.target.value) } })} />
-              <button type="button" onClick={roll}>🎲 Roll for me</button>
+              <button type="button" className="with-icon" onClick={roll}><Icon name="die" size={18} /> Roll for me</button>
             </div>
           )}
         <small className="muted">{signed(g.con)} CON modifier{g.bonus ? ` · ${signed(g.bonus)} other bonuses` : ''}</small>

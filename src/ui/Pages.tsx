@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type TouchEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type TouchEvent } from 'react';
 import { TextInput } from './fields';
 import { currentLook } from './appLook';
 import { Floating } from './outside';
@@ -18,12 +18,42 @@ export function InkFilters() {
   );
 }
 
-/** Letters in the longest piece of a name that can't be split over two lines (at least 4). */
-const longestWord = (name: string) => Math.max(4, ...(name.match(/[^\s-]+-?/g) ?? []).map((w) => w.length));
+const NAME_MAX = 31;
+const NAME_MIN = 16;
+
+/**
+ * Sizes the name so that every word fits on one line, beside the big initial if it can: letters differ a lot in
+ * width ("w" and "m" against "i"), so the words are measured instead of counting letters.
+ */
+function useNameSize(name: string) {
+  const ref = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const pen = document.createElement('canvas').getContext('2d');
+      const initial = el.querySelector<HTMLElement>('.initial');
+      if (!pen || !initial || !el.clientWidth) return;
+      pen.font = `100px ${getComputedStyle(el).fontFamily}`;
+      const widest = Math.max(1, ...name.slice(1).split(/\s+/).map((w) => pen.measureText(w).width));
+      const room = el.clientWidth - initial.offsetWidth - 7;
+      el.style.fontSize = `${Math.max(NAME_MIN, Math.min(NAME_MAX, Math.floor((room * 1000) / widest) / 10))}px`;
+    };
+    fit();
+    const seen = new ResizeObserver(fit);
+    seen.observe(el);
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) fit(); });
+    return () => { live = false; seen.disconnect(); };
+  }, [name]);
+  return ref;
+}
 
 /** The character's name. In Turning Pages it is written with an illuminated first letter; tap to edit. */
 export function NameField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [editing, setEditing] = useState(false);
+  const name = value.trim();
+  const nameRef = useNameSize(editing ? '' : name);
   if (currentLook() !== 'pages' || editing || !value.trim()) {
     return (
       <span onBlur={() => setEditing(false)} className="name-wrap">
@@ -31,9 +61,8 @@ export function NameField({ value, onChange }: { value: string; onChange: (v: st
       </span>
     );
   }
-  const name = value.trim();
   return (
-    <button type="button" className="name-view" style={{ ['--word' as string]: longestWord(name), ...(name.length > 9 ? { fontSize: `${Math.max(20, Math.round(34 * 9 / name.length))}px` } : {}) }} onClick={() => setEditing(true)} aria-label={`Name: ${name}. Tap to edit.`}>
+    <button ref={nameRef} type="button" className="name-view" onClick={() => setEditing(true)} aria-label={`Name: ${name}. Tap to edit.`}>
       <span className="initial" aria-hidden>{name[0]}</span>{name.slice(1)}
     </button>
   );

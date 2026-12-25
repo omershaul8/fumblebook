@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { useState } from 'react';
 import {
   abilityBonuses, abilityName, askers, featNeed, speciesFeats, stepOptions, askTaken, draftSheet, magicInitiates, backgroundOf, chosenEquipment, classOf, classStepChoices, equipmentGroups, finalScores,
@@ -40,7 +41,7 @@ export function BasicsStep({ d, set }: StepProps) {
     <div className="step">
       <div className="row basics-top">
         <PickImage className={d.portrait ? 'portrait-pick has' : 'portrait-pick'} label={d.portrait ? 'Change portrait' : 'Add portrait'} onPick={setFile}>
-          {d.portrait ? <img src={d.portrait} alt="" /> : <span>📷<br />Add<br />portrait</span>}
+          {d.portrait ? <img src={d.portrait} alt="" /> : <span><Icon name="camera" /><br />Add<br />portrait</span>}
         </PickImage>
         <label className="field grow"><span>Character name</span>
           <input className="text big" value={d.name} placeholder="e.g. Brannoc Ironfoot" onChange={(e) => set({ ...d, name: e.target.value })} />
@@ -58,7 +59,7 @@ export function BasicsStep({ d, set }: StepProps) {
         {d.edition === '2024'
           ? 'In the 2024 rules your background gives your ability bonuses and an origin feat. Steps: class, background, species, abilities.'
           : 'In the 2014 rules your race gives your ability bonuses. Steps: race, class, background, abilities.'}
-        {' '}Changing the rules starts the other steps over. The portrait is optional; you can add or change it later by tapping the 📷 on the sheet.
+        {' '}Changing the rules starts the other steps over. The portrait is optional; you can add or change it later by tapping the camera on the portrait.
       </p>
     </div>
   );
