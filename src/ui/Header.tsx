@@ -34,8 +34,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
   const stage = healthStage(c, maxHp(c));
   const ring = useRef<HTMLButtonElement>(null);
   const beating = useHeartbeat(ring, stage === 'critical', heartbeat(c.hp.current, maxHp(c)));
-  /** Phones turn a slow tap into a long press, which gives no click: that opens the pad too. */
-  const longPress = (e: React.MouseEvent) => { if ((e.nativeEvent as PointerEvent).pointerType !== 'mouse') { e.preventDefault(); onHp(); } };
+  const press = useSlowTap(onHp);
   const pic = shownPortrait(c);
   const stunned = pic.effects && c.conditions.includes('Stunned');
 
@@ -63,8 +62,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             type="button"
             className={['ring', low ? 'low' : '', `photo st-${stage}`, beating ? 'beat' : '', c.hp.temp > 0 ? 'temp' : ''].filter(Boolean).join(' ')}
             style={{ ['--p' as string]: `${frac * 100}%` }}
-            onClick={onHp}
-            onContextMenu={longPress}
+            {...press}
             aria-label={`Hit points ${c.hp.current} of ${maxHp(c)}. Tap to change.`}
           >
             <PortraitImg c={c} className="in-ring" live play react={react} />
@@ -78,7 +76,7 @@ export function Header({ c, edit, replace, onBack, onHp, onLevelUp, onPortrait, 
             </svg>
           </span>}
           {stunned && <span className="mv-stars" aria-hidden><i>✦</i><i>✦</i><i>✦</i></span>}
-          <span className="hp-badge" aria-hidden onClick={onHp} onContextMenu={longPress}>
+          <span className="hp-badge" aria-hidden {...press}>
             {stage === 'dead' ? 'Dead' : <>{c.hp.current}<small> / {maxHp(c)}</small>{c.hp.temp > 0 && <em> +{c.hp.temp}</em>}</>}
           </span>
           <button type="button" className="cam-dot" onClick={onPortrait} aria-label={c.portrait ? 'Change portrait' : 'Add portrait'} title={c.portrait ? 'Portrait' : 'Add a portrait'}><Icon name="camera" size={16} /></button>
@@ -301,6 +299,30 @@ function useHeartbeat(ring: React.RefObject<HTMLElement>, critical: boolean, sec
     }
   }, [ring, critical, beating, seconds]);
   return beating;
+}
+
+/**
+ * A tap, however slow. Phones turn a held tap into a long press, which gives no click; here it does what a short tap does,
+ * also only when the finger lifts.
+ */
+function useSlowTap(onTap: () => void) {
+  const held = useRef(false);
+  return {
+    onClick: onTap,
+    onTouchStart: () => { held.current = false; },
+    onTouchCancel: () => { held.current = false; },
+    onContextMenu: (e: React.MouseEvent) => {
+      if ((e.nativeEvent as PointerEvent).pointerType === 'mouse') return;
+      e.preventDefault();
+      held.current = true;
+    },
+    onTouchEnd: (e: React.TouchEvent) => {
+      if (!held.current) return;
+      held.current = false;
+      e.preventDefault(); // no click after this one, which would land on the menu that just opened
+      onTap();
+    },
+  };
 }
 
 /** Remembers the last HP and reports a damage/healing reaction (with a counter so it replays) when it changes. */
