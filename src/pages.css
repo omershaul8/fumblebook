@@ -771,3 +771,11 @@
   :root[data-look='pages'] .attack-top .tohit { min-width: 30px; padding-inline: 0; }
   :root[data-look='pages'] .attack-top .dmg { width: auto; }
 }
+
+/* v1.150: the leaf runs up behind the camera; its writing starts below it (see the end of styles.css). The leaf itself starts 10 px down. */
+:root[data-look='pages'] { --leaf-t: max(0px, calc(var(--safe-t) - 10px)); }
+:root[data-look='pages'] .app { padding-top: var(--leaf-t); }
+:root[data-look='pages'] .app:has(> .sheet) { padding-top: 0; }
+:root[data-look='pages'] .sheet { padding-top: var(--leaf-t); }
+:root[data-look='pages'] .wiz-head { margin-top: calc(-12px - var(--leaf-t)); }
+:root[data-look='pages'] .tomes { --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 280px - var(--leaf-t)) * .375))); }

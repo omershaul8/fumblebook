@@ -464,6 +464,9 @@ artifact build, Pages workflow, version = commit count).
   writes them), `public/sw.js` (needed by Samsung Internet; network first, so updates always show, and the app opens offline), `src/ui/install.ts` + Settings › App on your phone. Only on the live site: the preview can't be installed.
 - v1.148: app icon = option C, the illuminated letter P (Omer: "I like option c for now", so it may change again; `make.cjs c`).
 - v1.149: the icon without its parchment background (Omer): blue to the edges, gold frame, larger P (`make.cjs c2`).
+- v1.150: icon as Omer meant it: only the blue square with the P, gold lines at the edges, large P, no frame (`make.cjs c4m`). Android puts see-through icons on a white shape, so the blue
+  fills the phone's own icon shape. No black strip at the camera when opened from the icon: `viewport-fit=cover`, and `--safe-t/-l/-r` (end of `styles.css`) keep text and buttons clear of it; **anything new
+  fixed or sticky at the top needs `--safe-t`**. Checked with a pretend 36 px strip (`--safe-t` set by hand), not on a phone.
 
 ## Backlog / ideas raised
 

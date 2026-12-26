@@ -1188,3 +1188,17 @@ button.help-btn { display: inline-flex; align-items: center; gap: 7px; min-heigh
   .attack-top .atk-name { font-size: 14px; }
   .attack-top .dmg { font-size: 12px; }
 }
+
+/* v1.150: full screen from the app icon (viewport-fit=cover): the page is drawn behind the camera too (Omer), and what you
+   read or tap starts below it. --safe-t is the height of the camera's strip; 0 in a browser tab. */
+:root { --safe-t: env(safe-area-inset-top, 0px); --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px); }
+body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
+.app { padding-top: var(--safe-t); }
+/* Bars that stay at the top reach up behind the camera. */
+.wiz-head { margin-top: calc(-12px - var(--safe-t)); padding-top: calc(12px + var(--safe-t)); }
+.minibar { height: calc(54px + var(--safe-t)); margin-top: calc(0px - var(--safe-t)); margin-bottom: -54px; padding-top: calc(8px + var(--safe-t)); }
+:root:not([data-look='pages']) .hero { margin-top: calc(0px - var(--safe-t)); padding-top: calc(18px + var(--safe-t)); }
+.overlay { padding-top: max(16px, var(--safe-t)); padding-left: max(16px, var(--safe-l)); padding-right: max(16px, var(--safe-r)); }
+.overlay.form-overlay { padding: 0 var(--safe-r) 0 var(--safe-l); }
+.item-card { max-height: calc(100vh - 32px - var(--safe-t)); }
+.item-form { padding-top: var(--safe-t); }
