@@ -15,7 +15,7 @@ import { useEscape } from '../outside';
 // ---------- settings: simple or 3D dice ----------
 
 export type DiceLook = 'simple' | '3d';
-const LOOK_KEY = 'fumblebook.dice.v1';
+const LOOK_KEY = 'palimpsest.dice.v1';
 const readLook = (): DiceLook => { try { return localStorage.getItem(LOOK_KEY) === '3d' ? '3d' : 'simple'; } catch { return 'simple'; } };
 let lookNow: DiceLook = readLook();
 const lookListeners = new Set<(l: DiceLook) => void>();
@@ -33,7 +33,7 @@ export function useDiceLook(): [DiceLook, (l: DiceLook) => void] {
 
 // ---------- settings: critical hits ----------
 
-const CRIT_KEY = 'fumblebook.crit.v1';
+const CRIT_KEY = 'palimpsest.crit.v1';
 const readCrit = (): CritRule => { try { return localStorage.getItem(CRIT_KEY) === 'max' ? 'max' : 'double'; } catch { return 'double'; } };
 let critNow: CritRule = readCrit();
 

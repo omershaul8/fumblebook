@@ -15,8 +15,8 @@ import { Splash } from './ui/Splash';
 
 type Route = 'characters' | 'sheet' | 'settings' | 'create' | 'library';
 const ROUTES: Route[] = ['characters', 'sheet', 'settings', 'create', 'library'];
-const PREFS = 'fumblebook.prefs.v1';
-const DRAFT = 'fumblebook.draft.v1';
+const PREFS = 'palimpsest.prefs.v1';
+const DRAFT = 'palimpsest.draft.v1';
 
 interface SavedDraft { draft: Draft; step: StepId }
 function readDraft(): SavedDraft | null {

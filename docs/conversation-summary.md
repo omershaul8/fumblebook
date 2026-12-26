@@ -4,9 +4,9 @@ Kept so a new session can continue without the full history. Update **Current st
 
 ## How the user wants to work
 
-- Everything lives in the GitHub repo `omershaul8/Palimpsest` (public; named `fumblebook` until 2026-12-26); nothing is kept on the user's machine.
+- Everything lives in the GitHub repo `omershaul8/Palimpsest` (public); nothing is kept on the user's machine.
 - **Release flow** (also in `CLAUDE.md`): after each change run `npm test` and `npm run build:artifact`, publish
-  `dist/fumblebook-artifact.html` as a Claude artifact (same URL each time once created), commit locally, and **do not
+  `dist/palimpsest-artifact.html` as a Claude artifact (same URL each time once created), commit locally, and **do not
   push**. Push and fast-forward `main` **only when the user says "push"**.
 - Every commit message includes a line `Version 1.N` (N = commit count after that commit).
 - A Stop hook may nag about unpushed commits; the user's instruction wins, so reply that commits are held.
@@ -90,7 +90,7 @@ artifact build, Pages workflow, version = commit count).
   (rolls damage too) and damage, spell attack to roll; long-press saves/skills shows the proficiency source. Result card
   with Normal/Adv/Dis re-pick (two d20s always rolled), crit/fumble colors. Gold d20 button opens the drawer (any dice +
   modifier, roll log with Clear). Settings › Dice: Simple (flicker) or 3D (tumbling dice), stored in localStorage
-  `fumblebook.dice.v1`.
+  `palimpsest.dice.v1`.
 - v1.23: real 3D dice for the 3D setting. `src/lib/polyhedra.ts` builds d4/d6/d8/d10 (trapezohedron)/d12/d20 from
   convex hulls; each face is a CSS element placed with matrix3d (tight bounding box + clip-path), numbered; `Die3D`
   (in Dice.tsx) spins through random rotations (Web Animations) and lands with the rolled face toward you, slightly
@@ -131,7 +131,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.32–1.33: Manuscript look (replaced in v1.34) and a creator pick-heading fix.
 - v1.34: "Turning Pages" look (Omer chose layout 6 + variant A "Scribe's Hand" from mockups in project files
   `ui-redesign/fantasy/`). Settings › Look switches Turning Pages / Midnight (`src/ui/appLook.ts`, localStorage
-  `fumblebook.look.v1`, default pages; old 'manuscript' value migrates). `src/pages.css`: parchment leaf on dark
+  `palimpsest.look.v1`, default pages; old 'manuscript' value migrates). `src/pages.css`: parchment leaf on dark
   leather, IM Fell fonts, red-ink rubrics, hand-drawn boxes (SVG filter `#ink-rough` from `InkFilters`), wax-seal HP,
   stats as circled numbers, dotted-leader skills. `src/ui/Pages.tsx`: NameField (illuminated initial, tap to edit),
   RunningHead, PageTurner (☜ folio ☞ + Contents menu), useSwipe (swipe to turn). In pages look the Sheet shows the
@@ -167,7 +167,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.55: splash appears at once (no fade-in), so the character list no longer flashes before it.
 - v1.56: new table photo from Omer (clear middle, dice and papers round the edges) for `src/assets/table.jpg`.
 - v1.57: app renamed to **Palimpsest** (Omer): page title, header, splash, artifact title text, backup file name
-  `palimpsest-backup-…json`. Repo, storage keys and the backup format's `app: 'fumblebook'` stay unchanged so old data loads.
+  `palimpsest-backup-…json`. Repo and storage keys followed in v1.145–1.146.
 - v1.58: app title in Grenze Gotisch (Omer chose option 5 from `ui-redesign/fantasy/splash/title-fonts.png`; the blackletter P
   looked like a D) on the splash and the tomes-page header; red P kept.
 - v1.59: tome crest/portrait sits inside the pressed inner frame; bigger gold name (24 px, shrinks for long words) and
@@ -402,7 +402,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.123: the same for spells (Omer): `SpellPage` in `spells/AddSpell.tsx` with `SpellFacts` (shared with `SpellCard`) and "Add spell"; known spells can be
   opened to read too ("Already known"). A spell without a casting ability no longer says "save DC null".
 - v1.124: critical hits setting (Omer chose "setting, rules as default"): Settings › Dice › Critical hits, Double dice (the rules, default) or Maximum dice
-  (house rule: 8 + 1d8 + 3). `CritRule`/`DiceRoll.max`/`critText(expr, rule)` in dice.ts, `useCritRule` in Dice.tsx, localStorage `fumblebook.crit.v1`; also for extra
+  (house rule: 8 + 1d8 + 3). `CritRule`/`DiceRoll.max`/`critText(expr, rule)` in dice.ts, `useCritRule` in Dice.tsx, localStorage `palimpsest.crit.v1`; also for extra
   damage dice and followers. Extras of a natural 20 don't grow.
 - v1.125: numbers on the d20 no longer touch the lines (Omer), in both dice styles and both looks. Flat d20: larger front triangle, smaller number set a little
   lower (`DieDrawing.font`); solid d20: smaller number, lower (`fontOf`/`dropOf`). Also "10" on the d10 and the d100's numbers. Checked by measuring every value.
@@ -458,8 +458,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.144: second UI check (Omer: "check the UI again for bugs"). The phone's Back button closes the top pop-up, or goes one step back in the creator and Level up, instead of leaving the character:
   `useBack(onBack, open)` in `src/ui/back.ts`; **every new pop-up, form or wizard needs it**. Midnight header is a grid (long names wrap, buttons in their own row). Also: five-digit coins fit, crowded item rows put
   their tags under the name, reaction spells show "Reaction" only (`shortTime`), an opened cast slip scrolls into view (`Floating reveal`), compact HP pad and visible labels for followers, readable long rest button.
-- v1.145: the repo was renamed from `fumblebook` to `Palimpsest` (Omer). The live address moved with it; the old one stops working. Storage keys, the backup's `app: 'fumblebook'` and the
-  artifact file name keep the old name on purpose, so saved characters and backups still load (browsers save per omershaul8.github.io, which didn't change).
+- v1.145–1.146: the old name is gone everywhere (Omer): repo `Palimpsest` (the live address moved with it), files, storage keys (`palimpsest.*.v1`), the backup's `app` and `dist/palimpsest-artifact.html`.
+  `src/lib/oldName.ts` is the one place that still knows the old name: it moves data saved under it when the app opens (first import in `main.tsx`), and old backups still load. Don't remove it.
 
 ## Backlog / ideas raised
 

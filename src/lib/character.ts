@@ -71,7 +71,7 @@ export function normalizeCharacter(raw: unknown): Character {
 }
 
 export interface SaveFile {
-  app: 'fumblebook';
+  app: 'palimpsest';
   version: 1;
   characters: Character[];
   /** Library books, checked again when they are restored. */
@@ -81,7 +81,7 @@ export interface SaveFile {
 }
 
 export const toSaveFile = (characters: Character[], books: unknown[] = [], clips: Record<string, string> = {}): string =>
-  JSON.stringify({ app: 'fumblebook', version: 1, characters, ...(books.length ? { books } : {}), ...(Object.keys(clips).length ? { clips } : {}) } satisfies SaveFile, null, 2);
+  JSON.stringify({ app: 'palimpsest', version: 1, characters, ...(books.length ? { books } : {}), ...(Object.keys(clips).length ? { clips } : {}) } satisfies SaveFile, null, 2);
 
 /** Accepts a full save file, a list of characters, or one character. */
 export function parseSaveFile(text: string): Character[] {

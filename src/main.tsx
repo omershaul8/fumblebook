@@ -1,3 +1,4 @@
+import './lib/oldName'; // first: moves data saved under the app's old name before anything reads it
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

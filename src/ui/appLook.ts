@@ -6,7 +6,7 @@ export const APP_LOOKS: { id: AppLook; name: string; blurb: string }[] = [
   { id: 'pages', name: 'Turning Pages', blurb: 'Written in ink on the pages of a book; swipe to turn the page' },
   { id: 'midnight', name: 'Midnight', blurb: 'Dark navy with teal and gold' },
 ];
-const KEY = 'fumblebook.look.v1';
+const KEY = 'palimpsest.look.v1';
 
 function read(): AppLook {
   try {

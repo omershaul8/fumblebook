@@ -1,6 +1,7 @@
 // Reads and checks a book file (the "palimpsest-data" JSON described in docs/book-format.md). Every entry is checked
 // on its own, so one mistake never blocks the rest. Imported text is only ever shown as text. Pure logic, no React.
 import { hasNoAmount, modTargets } from './items';
+import { OLD_NAME } from './oldName';
 import { ABILITIES, SKILLS } from './rules';
 import { DAMAGE_TYPES, ITEM_KINDS, RARITIES, RECHARGE_AMOUNTS, RECHARGE_TIMES, type Edition, type OnHit } from './types';
 
@@ -240,7 +241,7 @@ export function readBookFile(textIn: string, known: Pick<Book, 'id' | 'name' | '
   if (textIn.length > MAX_FILE) throw new Error('That file is over 20 MB. Split it into smaller files.');
   const data = parseJson(textIn);
   if (!isObj(data)) throw new Error('A book file starts with { and has lists such as “spells” in it.');
-  if (data.app === 'fumblebook') throw new Error('That’s a character backup. Restore it under Settings › Restore.');
+  if (data.app === 'palimpsest' || data.app === OLD_NAME) throw new Error('That’s a character backup. Restore it under Settings › Restore.');
   if (data.format !== 'palimpsest-data') throw new Error('This isn’t a Palimpsest book: “format” should be "palimpsest-data".');
   if (data.version !== 1) throw new Error(`This file is written for version ${show(data.version)} of the format. The app reads version 1.`);
   const notes: string[] = [];

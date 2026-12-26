@@ -11,7 +11,7 @@ Project history, the user's working preferences, feature decisions and the backl
 The user reviews changes on the artifact first and decides when GitHub is updated.
 
 1. After each change: `npm test` and `npm run build:artifact` must pass
-   (writes `dist/fumblebook-artifact.html`).
+   (writes `dist/palimpsest-artifact.html`).
 2. **Publish only the Claude artifact preview**: publish that file with the Artifact tool. The first time, create the
    artifact and record its URL here and in `docs/conversation-summary.md`; after that always pass that URL as `url`
    so the link stays the same. Commit locally on the work branch, but **do not push**. Every commit message includes a

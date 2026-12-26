@@ -72,6 +72,7 @@ describe('reading a book file', () => {
     expect(() => readBookFile('{ "format": "palimpsest-data", }')).toThrow(/isn’t valid JSON/);
     expect(() => readBookFile('[]')).toThrow(/starts with \{/);
     expect(() => readBookFile('{"app":"fumblebook","characters":[]}')).toThrow(/character backup/);
+    expect(() => readBookFile('{"app":"palimpsest","characters":[]}')).toThrow(/character backup/);
     expect(() => readBookFile('{"format":"palimpsest-data","version":2}')).toThrow(/version 1/);
     expect(() => book({ spells: {} })).toThrow(/“spells” should be a list/);
     expect(() => book({ spells: [] })).toThrow(/nothing in this file/);
