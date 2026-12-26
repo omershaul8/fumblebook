@@ -463,6 +463,7 @@ artifact build, Pages workflow, version = commit count).
 - v1.147: installable app (Omer: own icon, full screen). `public/manifest.webmanifest` (display fullscreen), icons in `public/icons` (options and drawing scripts in project files `app-icon/`; `source/make.cjs <a-d> <repo>`
   writes them), `public/sw.js` (needed by Samsung Internet; network first, so updates always show, and the app opens offline), `src/ui/install.ts` + Settings › App on your phone. Only on the live site: the preview can't be installed.
 - v1.148: app icon = option C, the illuminated letter P (Omer: "I like option c for now", so it may change again; `make.cjs c`).
+- v1.149: the icon without its parchment background (Omer): blue to the edges, gold frame, larger P (`make.cjs c2`).
 
 ## Backlog / ideas raised
 
