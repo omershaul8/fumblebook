@@ -1,4 +1,4 @@
-# Fumblebook
+# Palimpsest
 
 A D&D character tracking web app (Vite + React + TypeScript, no backend). Work in progress.
 

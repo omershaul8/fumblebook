@@ -1,4 +1,4 @@
-# Fumblebook – working notes for Claude
+# Palimpsest – working notes for Claude
 
 Browser tool (Vite + React + TypeScript, no backend). See README.md for commands.
 Configured the same way as the sibling project `omershaul8/battlegrounds`.

@@ -1,10 +1,10 @@
-# Fumblebook – project summary (working memory)
+# Palimpsest – project summary (working memory)
 
 Kept so a new session can continue without the full history. Update **Current state** and **Backlog** when work lands.
 
 ## How the user wants to work
 
-- Everything lives in the GitHub repo `omershaul8/fumblebook` (private); nothing is kept on the user's machine.
+- Everything lives in the GitHub repo `omershaul8/Palimpsest` (public; named `fumblebook` until 2026-12-26); nothing is kept on the user's machine.
 - **Release flow** (also in `CLAUDE.md`): after each change run `npm test` and `npm run build:artifact`, publish
   `dist/fumblebook-artifact.html` as a Claude artifact (same URL each time once created), commit locally, and **do not
   push**. Push and fast-forward `main` **only when the user says "push"**.
@@ -21,7 +21,7 @@ artifact build, Pages workflow, version = commit count).
 
 ## Current state
 
-- Repo public, Pages on. Artifact preview: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R
+- Repo public, Pages on: https://omershaul8.github.io/Palimpsest/. Artifact preview: https://claude.ai/artifact/CkJNKsEJnmFbkUQCBoNd6R
 - Layout: Characters list / Character sheet / Settings. Sheet = tabs (Abilities, Combat, Spells, Inventory, Features,
   Notes) under a pinned header. Player-only. Both 5e 2014 and 2024 rules, chosen per character. Data in localStorage
   with backup/restore in Settings.
@@ -458,6 +458,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.144: second UI check (Omer: "check the UI again for bugs"). The phone's Back button closes the top pop-up, or goes one step back in the creator and Level up, instead of leaving the character:
   `useBack(onBack, open)` in `src/ui/back.ts`; **every new pop-up, form or wizard needs it**. Midnight header is a grid (long names wrap, buttons in their own row). Also: five-digit coins fit, crowded item rows put
   their tags under the name, reaction spells show "Reaction" only (`shortTime`), an opened cast slip scrolls into view (`Floating reveal`), compact HP pad and visible labels for followers, readable long rest button.
+- v1.145: the repo was renamed from `fumblebook` to `Palimpsest` (Omer). The live address moved with it; the old one stops working. Storage keys, the backup's `app: 'fumblebook'` and the
+  artifact file name keep the old name on purpose, so saved characters and backups still load (browsers save per omershaul8.github.io, which didn't change).
 
 ## Backlog / ideas raised
 
