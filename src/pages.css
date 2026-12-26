@@ -165,7 +165,7 @@
 :root[data-look='pages'] .leaf-page { transform-origin: left center; }
 :root[data-look='pages'] .leaf-page.turn-fwd { animation: page-in-fwd .38s ease-out; }
 :root[data-look='pages'] .leaf-page.turn-back { animation: page-in-back .38s ease-out; }
-@keyframes page-in-fwd { from { opacity: 0; transform: perspective(1000px) translateX(40px) rotateY(-14deg); } to { opacity: 1; transform: none; } }
+@keyframes page-in-fwd { from { opacity: 0; transform: perspective(1000px) translateX(12px) rotateY(-10deg); } to { opacity: 1; transform: none; } }
 @keyframes page-in-back { from { opacity: 0; transform: perspective(1000px) translateX(-12px) rotateY(10deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root[data-look='pages'] .leaf-page { animation: none !important; } }
 
@@ -780,3 +780,10 @@
 :root[data-look='pages'] .sheet { padding-top: var(--leaf-t); }
 :root[data-look='pages'] .wiz-head { margin-top: calc(-12px - var(--leaf-t)); }
 :root[data-look='pages'] .tomes { --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 280px - var(--leaf-t)) * .375))); }
+
+/* v1.152: a sideways swipe only turns the page. Pages that fit the screen (Allies, Notes) have nothing to scroll, so the phone took the
+   swipe itself and pulled the whole screen along; and while a page turned, the leaf was wide enough to be dragged sideways. */
+:where(:root[data-look='pages'] .sheet, :root[data-look='pages'] .sheet *) { touch-action: pan-y; }
+:root[data-look='pages'] .sheet .rollable { touch-action: pan-y; }
+:root[data-look='pages'] .sheet { overflow-x: hidden; }
+html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }

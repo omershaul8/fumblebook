@@ -470,6 +470,8 @@ artifact build, Pages workflow, version = commit count).
 - v1.151: page turns (Omer: "a problem with the companions and the info screen transitions when using swipe"). Pages turned backwards had the class `back`, the back button's class, so their text came out small and
   grey, on Allies, Features and all others; now `turn-fwd`/`turn-back` on `.leaf-page`. On page i the name and portrait turn together with the rest (`Header` sits inside `.leaf-page`); opening a sheet doesn't animate.
   Turning back no longer pushes the words past the page's left edge.
+- v1.152: swiping on Allies and Notes (Omer: "the last two screens"; not reproduced here, best guess). They usually fit the screen, so the phone took the sideways swipe itself (stretch, back gesture). In the pages
+  look everything in the sheet is `touch-action: pan-y`, the sheet can't scroll sideways, and `html` has `overscroll-behavior: none` while a sheet is open. A turning page moves 12 px instead of 40.
 
 ## Backlog / ideas raised
 
