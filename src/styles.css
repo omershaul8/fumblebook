@@ -224,8 +224,17 @@ table.list td:first-child input { width: 100%; }
 /* Character creation */
 .blank summary { color: var(--muted); font-size: 13px; cursor: pointer; text-align: right; }
 .blank .row { justify-content: flex-end; margin-top: 6px; }
-.wizard { padding-bottom: 140px; }
-.wiz-head { position: sticky; top: 0; z-index: 5; background: rgb(var(--bg-rgb) / .92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); padding: 12px 16px 6px; border-bottom: 1px solid var(--line-strong); margin: -12px -16px 0; }
+/* v1.153: no bars (Omer): the wizard is one screen tall, its head and foot stand on the page itself, and the step scrolls between them,
+   fading out at both ends. Pop-ups opened from a step must be portalled to body: the fade would cut them off. */
+.app:has(> .wizard) { height: var(--app-h, 100dvh); min-height: 0; overflow: hidden; overflow: clip; }
+html:has(.wizard) { overscroll-behavior: none; }
+.page.wizard { height: 100%; padding: 0; gap: 0; }
+.wiz-body {
+  flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 18px 16px 30px; display: flex; flex-direction: column; gap: 12px;
+  -webkit-mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 32px), transparent);
+}
+.wiz-body > * { flex-shrink: 0; }
+.wiz-head { flex: none; padding: 12px 16px 2px; }
 .wiz-head h2 { font: 600 19px var(--round); margin: 0; }
 .stepper { list-style: none; display: flex; gap: 2px; overflow-x: auto; padding: 6px 0 2px; margin: 0; scrollbar-width: none; }
 .stepper button { border: 0; background: transparent; border-radius: 99px; padding: 4px 8px; white-space: nowrap; font-size: 13px; color: var(--muted); }
@@ -234,9 +243,11 @@ table.list td:first-child input { width: 100%; }
 .stepper .n { display: inline-block; min-width: 16px; font-weight: 700; }
 .step-title { font: 700 26px var(--round); margin: 8px 0 0; }
 .step { display: flex; flex-direction: column; gap: 12px; }
-.wiz-foot { position: fixed; left: 0; right: 0; bottom: 0; background: rgb(var(--card2-rgb) / .95); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line-strong); border-radius: 22px 22px 0 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); z-index: 6; }
-.wiz-foot > * { max-width: 736px; margin-left: auto; margin-right: auto; }
+.wiz-foot { flex: none; padding: 4px 16px calc(12px + env(safe-area-inset-bottom)); }
 .issues { margin: 0 auto 6px; padding-left: 18px; font-size: 13px; color: var(--muted); }
+.issues li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; list-style-position: inside; }
+.wiz-foot .issues { padding-left: 0; }
+@media (max-width: 340px) { .wiz-body { padding-left: 12px; padding-right: 12px; } }
 .choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; background: var(--card); padding: 12px; min-height: 56px; border-radius: 16px; }
 .choice b { font: 600 16px var(--round); }
@@ -1195,7 +1206,6 @@ button.help-btn { display: inline-flex; align-items: center; gap: 7px; min-heigh
 body { padding-left: var(--safe-l); padding-right: var(--safe-r); }
 .app { padding-top: var(--safe-t); }
 /* Bars that stay at the top reach up behind the camera. */
-.wiz-head { margin-top: calc(-12px - var(--safe-t)); padding-top: calc(12px + var(--safe-t)); }
 .minibar { height: calc(54px + var(--safe-t)); margin-top: calc(0px - var(--safe-t)); margin-bottom: -54px; padding-top: calc(8px + var(--safe-t)); }
 :root:not([data-look='pages']) .hero { margin-top: calc(0px - var(--safe-t)); padding-top: calc(18px + var(--safe-t)); }
 .overlay { padding-top: max(16px, var(--safe-t)); padding-left: max(16px, var(--safe-l)); padding-right: max(16px, var(--safe-r)); }

@@ -280,11 +280,9 @@
 /* Floating slips: item cards, popovers, breakdowns, sheets, wizard bars */
 :root[data-look='pages'] :is(.popover, .item-card, .breakdown) { background: var(--parchment-slip); border: 1px solid rgb(var(--line-rgb) / .35); border-radius: 6px; box-shadow: 0 12px 30px rgb(30 15 5 / .45); }
 :root[data-look='pages'] :is(.item-form, .add-sheet) { background: var(--parchment-slip); }
-:root[data-look='pages'] :is(.wiz-head, .wiz-foot) { background: rgb(var(--bg-rgb) / .97); border-radius: 0; }
 :root[data-look='pages'] :is(.step-title, .wiz-head h2, .item-title, .sheet-title) { font-family: var(--text); color: var(--ink); }
 :root[data-look='pages'] .item-title { color: var(--accent); }
 :root[data-look='pages'] .stepper button { border-radius: 3px; font: 400 15px var(--text); }
-:root[data-look='pages'] .stepper button.on { background: var(--accent); color: #f8eccd; }
 :root[data-look='pages'] .attack-preview { background: transparent; border-color: rgb(var(--gold-rgb) / .5); }
 :root[data-look='pages'] .attack-preview b { font-family: var(--num); color: var(--accent); }
 
@@ -303,7 +301,6 @@
 :root[data-look='pages'] .count { font: 600 13px/1.5 var(--text); border-radius: 4px; padding: 0 8px; border-color: rgb(var(--gold-rgb) / .5); }
 :root[data-look='pages'] .count.done { border-color: var(--good); color: var(--good); }
 :root[data-look='pages'] .count, :root[data-look='pages'] .wiz-foot { font-variant-numeric: lining-nums; }
-:root[data-look='pages'] .wiz-foot button.primary { white-space: nowrap; font-size: 14px; letter-spacing: .04em; padding-left: 14px; padding-right: 14px; }
 
 /* Coin labels readable on parchment */
 :root[data-look='pages'] :is(.coin-tile, .coin-in).cp :is(span, small) { color: #9a4a12; }
@@ -778,7 +775,6 @@
 :root[data-look='pages'] .app { padding-top: var(--leaf-t); }
 :root[data-look='pages'] .app:has(> .sheet) { padding-top: 0; }
 :root[data-look='pages'] .sheet { padding-top: var(--leaf-t); }
-:root[data-look='pages'] .wiz-head { margin-top: calc(-12px - var(--leaf-t)); }
 :root[data-look='pages'] .tomes { --tome-w: min(calc((100% - 18px) / 2), max(118px, calc((var(--app-h, 100dvh) - 280px - var(--leaf-t)) * .375))); }
 
 /* v1.152: a sideways swipe only turns the page. Pages that fit the screen (Allies, Notes) have nothing to scroll, so the phone took the
@@ -787,3 +783,27 @@
 :root[data-look='pages'] .sheet .rollable { touch-action: pan-y; }
 :root[data-look='pages'] .sheet { overflow-x: hidden; }
 html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
+
+/* v1.153: the creator and Level up are pages of the book too: step names in ink, the current one underlined in red, and the sheet's hands
+   and page number at the foot (Omer picked the top of mockup A with the foot of B, project files ui-redesign/fantasy/wizard-bars/). */
+:root[data-look='pages'] .app:has(> .wizard) { height: calc(var(--app-h, 100dvh) - 20px); min-height: 0; }
+:root[data-look='pages'] .stepper { -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+:root[data-look='pages'] .stepper li:last-child { padding-right: 12%; }
+:root[data-look='pages'] .stepper button.on {
+  color: var(--accent); font-weight: 600;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'><path d='M1 3.4 C20 1.4 38 4.6 58 2.8 S88 2 99 3.6' fill='none' stroke='%238e1b12' stroke-width='2' vector-effect='non-scaling-stroke' stroke-linecap='round'/></svg>") center calc(100% - 3px) / calc(100% - 8px) 5px no-repeat;
+}
+:root[data-look='pages'] .wiz-turn { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 4px; }
+:root[data-look='pages'] .wiz-turn .folio { align-self: center; font: italic 18px var(--num); color: rgb(var(--line-rgb) / .8); white-space: nowrap; }
+:root[data-look='pages'] .wiz-turn .folio::before { content: '— '; }
+:root[data-look='pages'] .wiz-turn .folio::after { content: ' —'; }
+:root[data-look='pages'] .wiz-turn .hand, :root[data-look='pages'] .wiz-turn .hand:is(:hover, :focus, :active, :disabled) {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 48px; padding: 2px 4px; border: 0; background: none; box-shadow: none;
+  font: 400 15px/1.1 var(--round); font-variant-caps: small-caps; color: var(--ink); text-align: left;
+}
+:root[data-look='pages'] .wiz-turn .hand i { font: 400 30px/1 var(--text); }
+:root[data-look='pages'] .wiz-turn .hand.next, :root[data-look='pages'] .wiz-turn .hand.next:is(:hover, :focus, :active, :disabled) { align-items: flex-end; text-align: right; color: var(--accent); }
+:root[data-look='pages'] .wiz-turn .hand:disabled { opacity: .35; }
+:root[data-look='pages'] .wiz-turn .hand:not(:disabled):active { transform: translateY(1px); }
+:root[data-look='pages'] .wiz-turn .hand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+@media (max-width: 340px) { :root[data-look='pages'] .wiz-turn .folio::before, :root[data-look='pages'] .wiz-turn .folio::after { content: none; } }

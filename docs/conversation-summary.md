@@ -472,6 +472,9 @@ artifact build, Pages workflow, version = commit count).
   Turning back no longer pushes the words past the page's left edge.
 - v1.152: swiping on Allies and Notes (Omer: "the last two screens"; not reproduced here, best guess). They usually fit the screen, so the phone took the sideways swipe itself (stretch, back gesture). In the pages
   look everything in the sheet is `touch-action: pan-y`, the sheet can't scroll sideways, and `html` has `overscroll-behavior: none` while a sheet is open. A turning page moves 12 px instead of 40.
+- v1.153: the creator and Level up have no bars any more (Omer; mockups in project files `ui-redesign/fantasy/wizard-bars/`, picked blend 3: the top of A, the hands of B). `.app:has(> .wizard)` is one screen tall and the step scrolls in
+  `.wiz-body`, fading out at both ends (a mask, so pop-ups opened from a step must be portalled to body). `create/WizFoot.tsx` is the shared foot: Turning Pages has ☜ ☞ with the step names and "ii of viii", Midnight keeps Back / Next.
+  Step names are ink with a red underline on the current one. What's still missing is listed one line each above the hands.
 
 ## Backlog / ideas raised
 

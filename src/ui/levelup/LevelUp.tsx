@@ -15,6 +15,7 @@ import { FeatAsk, NeedTicks, RaisePick } from '../create/FeatAsk';
 import { Swap } from './Swap';
 import { ChipPick, Rule } from '../create/parts';
 import { useStepInView } from '../create/useStepInView';
+import { WizFoot } from '../create/WizFoot';
 import { bookLine, BookTag } from '../library/BookTag';
 import { findInvocation, invocationText } from '../../lib/invocations';
 import type { FeatAnswers } from '../../lib/featPicks';
@@ -34,7 +35,7 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
   const issues = levelStepIssues(c, d, current);
   const reachable = (i: number) => list.slice(0, i).every((s) => levelStepIssues(c, d, s).length === 0);
   const set = (next: LevelDraft) => setD(cleanLevelDraft(c, next));
-  const go = (s: LevelStep) => { setStep(s); window.scrollTo?.(0, 0); };
+  const go = (s: LevelStep) => setStep(s);
   const cls = chosenClass(c, d);
   const level = newClassLevel(c, d);
   const props = { c, d, set };
@@ -60,26 +61,20 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
         </ol>
       </div>
 
-      <h2 className="step-title">{current === 'class' ? 'Which class gains the level?' : current === 'review' ? `Review ${cls?.name ?? ''} ${level}` : current === 'features' ? 'Subclass & features' : current === 'asi' ? (epicBoonDue(c, d) ? 'Epic Boon or feat' : 'Ability Score Improvement') : LEVEL_STEP_NAME[current]}</h2>
-      {current === 'class' && <ClassStep {...props} />}
-      {current === 'hp' && <HpStep {...props} />}
-      {current === 'features' && <FeaturesStep {...props} />}
-      {current === 'asi' && <AsiStep {...props} />}
-      {current === 'spells' && <SpellsStep {...props} />}
-      {current === 'review' && <Review {...props} />}
-
-      <div className="wiz-foot">
-        {issues.length > 0 && <ul className="issues">{issues.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-        <div className="row">
-          {index === 0
-            ? <button type="button" className="ghost" onClick={onCancel}>Cancel</button>
-            : <button type="button" className="ghost" onClick={() => go(list[index - 1])}>Back</button>}
-          <span className="grow" />
-          {current === 'review'
-            ? <button type="button" className="primary" disabled={issues.length > 0} onClick={() => onDone(applyLevelUp(c, d))}>Level up!</button>
-            : <button type="button" className="primary" disabled={issues.length > 0} onClick={() => go(list[index + 1])}>Next: {LEVEL_STEP_NAME[list[index + 1]]}</button>}
-        </div>
+      {/* The key starts every step at its top. */}
+      <div className="wiz-body" key={current}>
+        <h2 className="step-title">{current === 'class' ? 'Which class gains the level?' : current === 'review' ? `Review ${cls?.name ?? ''} ${level}` : current === 'features' ? 'Subclass & features' : current === 'asi' ? (epicBoonDue(c, d) ? 'Epic Boon or feat' : 'Ability Score Improvement') : LEVEL_STEP_NAME[current]}</h2>
+        {current === 'class' && <ClassStep {...props} />}
+        {current === 'hp' && <HpStep {...props} />}
+        {current === 'features' && <FeaturesStep {...props} />}
+        {current === 'asi' && <AsiStep {...props} />}
+        {current === 'spells' && <SpellsStep {...props} />}
+        {current === 'review' && <Review {...props} />}
       </div>
+
+      <WizFoot issues={issues} index={index} count={list.length} last={current === 'review'}
+        back={index > 0 ? { name: LEVEL_STEP_NAME[list[index - 1]], onClick: () => go(list[index - 1]) } : { name: 'Cancel', onClick: onCancel }}
+        next={current === 'review' ? { name: 'Level up!', onClick: () => onDone(applyLevelUp(c, d)) } : { name: LEVEL_STEP_NAME[list[index + 1]], onClick: () => go(list[index + 1]) }} />
     </div>
   );
 }

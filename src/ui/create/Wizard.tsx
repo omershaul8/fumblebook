@@ -5,6 +5,7 @@ import { SRD_CREDIT } from '../../lib/srd';
 import type { Character } from '../../lib/types';
 import { AbilitiesStep, BackgroundStep, BasicsStep, ClassStep, EquipmentStep, ProficienciesStep, SpeciesStep, SpellsStep, type StepProps } from './Steps';
 import { useStepInView } from './useStepInView';
+import { WizFoot } from './WizFoot';
 import { useBack } from '../back';
 
 const VIEWS: Record<Exclude<StepId, 'review'>, (p: StepProps) => JSX.Element> = {
@@ -29,7 +30,7 @@ export function Wizard(props: {
   // A step can be opened once every step before it is complete.
   const reachable = (i: number) => list.slice(0, i).every((s) => stepIssues(d, s).length === 0);
   const set = (next: Draft) => onChange(cleanDraft(next), step);
-  const go = (s: StepId) => { onChange(d, s); window.scrollTo?.(0, 0); };
+  const go = (s: StepId) => onChange(d, s);
   // The phone's Back button goes to the step before, like the Back button on the page.
   useBack(() => go(list[index - 1]), index > 0);
   const stepper = useStepInView(step);
@@ -64,19 +65,15 @@ export function Wizard(props: {
         </ol>
       </div>
 
-      <h2 className="step-title">{stepName(d, step)}</h2>
-      {View ? <View d={d} set={set} /> : <Review d={d} />}
-
-      <div className="wiz-foot">
-        {issues.length > 0 && <ul className="issues">{issues.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-        <div className="row">
-          <button type="button" className="ghost" disabled={index === 0} onClick={() => go(list[index - 1])}>Back</button>
-          <span className="grow" />
-          {step === 'review'
-            ? <button type="button" className="primary" disabled={issues.length > 0} onClick={() => onCreate(buildCharacter(d))}>Create character</button>
-            : <button type="button" className="primary" disabled={issues.length > 0} onClick={() => go(list[index + 1])}>Next: {stepName(d, list[index + 1])}</button>}
-        </div>
+      {/* The key starts every step at its top. */}
+      <div className="wiz-body" key={step}>
+        <h2 className="step-title">{stepName(d, step)}</h2>
+        {View ? <View d={d} set={set} /> : <Review d={d} />}
       </div>
+
+      <WizFoot issues={issues} index={index} count={list.length} last={step === 'review'}
+        back={index > 0 ? { name: stepName(d, list[index - 1]), onClick: () => go(list[index - 1]) } : null}
+        next={step === 'review' ? { name: 'Create character', onClick: () => onCreate(buildCharacter(d)) } : { name: stepName(d, list[index + 1]), onClick: () => go(list[index + 1]) }} />
     </div>
   );
 }
