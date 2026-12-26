@@ -59,7 +59,8 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
 
   // Turning Pages look: no tab bar; you turn the page (swipe, arrows, or the contents under the page number).
   const pages = currentLook() === 'pages';
-  const [turn, setTurn] = useState<1 | -1>(1);
+  /** Which way the page was last turned; 0 = not turned yet, so opening the sheet shows page i at once. */
+  const [turn, setTurn] = useState<1 | 0 | -1>(0);
   /** In the pages look the sheet is one screen tall and its writing scrolls inside it. */
   const leaf = useRef<HTMLDivElement>(null);
   const turnTo = (id: string, dir: 1 | -1) => {
@@ -76,17 +77,23 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
     return <LevelUp c={c} onCancel={() => setLeveling(false)} onDone={(next) => { onChange(next); setLeveling(false); window.scrollTo?.(0, 0); }} />;
   }
 
+  const header = <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setTurn(0); setLeveling(true); window.scrollTo?.(0, 0); }} onPortrait={() => setPortrait(true)} onRest={() => setResting(true)} />;
+
   return (
     <DiceProvider c={c} edit={edit}>
     <div className="sheet" ref={leaf} {...(pages ? swipe : {})}>
       {heroGone && !pages && <MiniBar c={c} onBack={onBack} onHp={() => setPad(true)} />}
       {pages && <RunningHead chapter={TABS[idx].name} onBack={onBack} tabs={TABS} tab={tab} onPick={turnTo} />}
       {/* Turning Pages: the name, seal, HP and AC are written on the first page only; no top bar anywhere. */}
-      {pages && idx > 0 ? null : <Header {...props} onBack={onBack} onHp={() => setPad(true)} onLevelUp={() => { setLeveling(true); window.scrollTo?.(0, 0); }} onPortrait={() => setPortrait(true)} onRest={() => setResting(true)} />}
+      {!pages && header}
       <div ref={heroEnd} className="hero-end" />
       {pages ? (
         <>
-          <div key={tab} className={`tab-body turned ${turn > 0 ? 'fwd' : 'back'}`} role="tabpanel"><View {...props} /></div>
+          {/* Everything written on the page turns together, on page i the name and portrait too. */}
+          <div key={tab} className={`leaf-page ${turn > 0 ? 'turn-fwd' : turn < 0 ? 'turn-back' : ''}`}>
+            {idx === 0 && header}
+            <div className="tab-body" role="tabpanel"><View {...props} /></div>
+          </div>
           <PageTurner tabs={TABS} tab={tab} onPick={turnTo} extra={<DiceFab />} />
         </>
       ) : (<>

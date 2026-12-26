@@ -467,6 +467,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.150: icon as Omer meant it: only the blue square with the P, gold lines at the edges, large P, no frame (`make.cjs c4m`). Android puts see-through icons on a white shape, so the blue
   fills the phone's own icon shape. No black strip at the camera when opened from the icon: `viewport-fit=cover`, and `--safe-t/-l/-r` (end of `styles.css`) keep text and buttons clear of it; **anything new
   fixed or sticky at the top needs `--safe-t`**. Checked with a pretend 36 px strip (`--safe-t` set by hand), not on a phone.
+- v1.151: page turns (Omer: "a problem with the companions and the info screen transitions when using swipe"). Pages turned backwards had the class `back`, the back button's class, so their text came out small and
+  grey, on Allies, Features and all others; now `turn-fwd`/`turn-back` on `.leaf-page`. On page i the name and portrait turn together with the rest (`Header` sits inside `.leaf-page`); opening a sheet doesn't animate.
+  Turning back no longer pushes the words past the page's left edge.
 
 ## Backlog / ideas raised
 
