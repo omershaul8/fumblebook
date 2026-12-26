@@ -462,6 +462,7 @@ artifact build, Pages workflow, version = commit count).
   `src/lib/oldName.ts` is the one place that still knows the old name: it moves data saved under it when the app opens (first import in `main.tsx`), and old backups still load. Don't remove it.
 - v1.147: installable app (Omer: own icon, full screen). `public/manifest.webmanifest` (display fullscreen), icons in `public/icons` (options and drawing scripts in project files `app-icon/`; `source/make.cjs <a-d> <repo>`
   writes them), `public/sw.js` (needed by Samsung Internet; network first, so updates always show, and the app opens offline), `src/ui/install.ts` + Settings › App on your phone. Only on the live site: the preview can't be installed.
+- v1.148: app icon = option C, the illuminated letter P (Omer: "I like option c for now", so it may change again; `make.cjs c`).
 
 ## Backlog / ideas raised
 
