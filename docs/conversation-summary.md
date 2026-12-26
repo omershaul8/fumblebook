@@ -475,6 +475,9 @@ artifact build, Pages workflow, version = commit count).
 - v1.153: the creator and Level up have no bars any more (Omer; mockups in project files `ui-redesign/fantasy/wizard-bars/`, picked blend 3: the top of A, the hands of B). `.app:has(> .wizard)` is one screen tall and the step scrolls in
   `.wiz-body`, fading out at both ends (a mask, so pop-ups opened from a step must be portalled to body). `create/WizFoot.tsx` is the shared foot: Turning Pages has ☜ ☞ with the step names and "ii of viii", Midnight keeps Back / Next.
   Step names are ink with a red underline on the current one. What's still missing is listed one line each above the hands.
+- v1.154: third UI scan (Omer: "scan the UI for bugs"; six characters through the creator and Level up, every page and pop-up, both looks, 360 and 320 px). Level up's head always shows the levels; the version stays clear of the gear on the table;
+  Midnight's slim bar only shows once the header has scrolled away upwards; `itemTitle` (items.ts) shows a magic bonus once; the roll card's buttons stick to its foot and the card is compact on short screens; a new attack scrolls into view; note titles
+  grow over lines; words of 14+ letters in names break with a hyphen (`breakable`, Pages.tsx); `Check` with a hidden label has a name for screen readers; several fits for 320 px.
 
 ## Backlog / ideas raised
 

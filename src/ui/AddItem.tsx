@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { catalog, itemQuestions, srdItem, type CatalogGroup, type ItemPick } from '../lib/items';
+import { catalog, itemQuestions, itemTitle, srdItem, type CatalogGroup, type ItemPick } from '../lib/items';
 import { SRD } from '../lib/srd';
 import type { Character, ItemKind } from '../lib/types';
 import { NumInput } from './fields';
@@ -116,7 +116,7 @@ function ItemPage(props: { c: Character; id: string; pick: ItemPick; onChange: (
     <div className="overlay over-sheet" {...scrimClose(props.onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <header className="row">
-          <h3 className="grow item-title">{item.name}{item.magicBonus ? ` +${item.magicBonus}` : ''}</h3>
+          <h3 className="grow item-title">{itemTitle(item)}</h3>
           <button type="button" className="mini" onClick={props.onClose} aria-label="Close">×</button>
         </header>
         <ItemFacts c={c} item={{ ...item, id: 'preview' }}>

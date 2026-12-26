@@ -106,6 +106,14 @@ function NoteEditor({ note, journal, edit, onClose }: { note: Note; journal: Not
     t.style.height = 'auto';
     t.style.height = `${Math.max(260, t.scrollHeight + 4)}px`;
   }, [note.text]);
+  // Long titles take as many lines as they need.
+  const title = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const t = title.current;
+    if (!t) return;
+    t.style.height = 'auto';
+    t.style.height = `${t.scrollHeight + t.offsetHeight - t.clientHeight}px`;
+  }, [note.title]);
   const pickCat = (cat: NoteCat) => change((n) => {
     n.cat = cat;
     if (cat === 'session' && !n.title.trim()) n.title = newNote('session', journal.filter((x) => x.id !== n.id)).title;
@@ -125,7 +133,9 @@ function NoteEditor({ note, journal, edit, onClose }: { note: Note; journal: Not
           </>
         ) : <button type="button" className="icon-btn" aria-label="Delete note" title="Delete" onClick={() => setConfirm(true)}><Icon name="trash" /></button>}
       </div>
-      <input className="note-title" value={note.title} placeholder="Title" aria-label="Title" onChange={(e) => change((n) => { n.title = e.target.value; })} />
+      <textarea ref={title} className="note-title" rows={1} value={note.title} placeholder="Title" aria-label="Title" enterKeyHint="done"
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
+        onChange={(e) => change((n) => { n.title = e.target.value.replace(/\s*\n\s*/g, ' '); })} />
       <div className="row wrap filter-chips" role="radiogroup" aria-label="Category">
         {NOTE_CATS.map((cat) => (
           <button key={cat} type="button" role="radio" aria-checked={note.cat === cat} className={note.cat === cat ? `chip on cat-chip cat-${cat}` : 'chip'} onClick={() => pickCat(cat)}>{CAT_NAMES[cat].one}</button>

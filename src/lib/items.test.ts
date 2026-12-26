@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter } from './character';
-import { addItem, addSrdItem, canEquip, catalog, itemAttack, modText, parseCost, removeItem, srdItem, updateItem, useCharges } from './items';
+import { addItem, addSrdItem, canEquip, catalog, itemAttack, modText, parseCost, removeItem, srdItem, updateItem, useCharges, itemTitle } from './items';
 import { abilityMod, abilityScore, acBreakdown, attackDamage, attackToHit, carryingCapacity, initiative, longRest, saveBonus, shortRest, skillBonus, spellSaveDC, speedBreakdown } from './rules';
 import { SRD } from './srd';
 import type { Character, Item } from './types';
@@ -175,5 +175,13 @@ describe('canEquip', () => {
     expect(canEquip({ ...base, kind: 'gear', requiresAttunement: true })).toBe(true);
     expect(canEquip({ ...base, kind: 'gear', equipped: true })).toBe(true);
     expect(canEquip({ ...base })).toBe(true);
+  });
+});
+
+describe('itemTitle', () => {
+  it('shows a magic bonus once', () => {
+    expect(itemTitle({ name: 'Longsword', magicBonus: 1 })).toBe('Longsword +1');
+    expect(itemTitle({ name: 'Ammunition +1', magicBonus: 1 })).toBe('Ammunition +1');
+    expect(itemTitle({ name: 'Rope' })).toBe('Rope');
   });
 });

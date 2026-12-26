@@ -4,6 +4,10 @@ import { ABILITIES, fitHp, SKILLS, weaponKey } from './rules';
 import type { Srd } from './srd';
 import type { Ability, Attack, Character, CoinUnit, Item, ItemKind, ItemModifier, OnHit } from './types';
 
+/** The name with its magic bonus, once: "Longsword +1", but "Ammunition +1" stays as it is. */
+export const itemTitle = (it: { name: string; magicBonus?: number }): string =>
+  (it.magicBonus && !it.name.includes(`+${it.magicBonus}`) ? `${it.name} +${it.magicBonus}` : it.name);
+
 /** "25 GP" → { amount: 25, unit: 'gp' }. */
 export function parseCost(s: string): Item['cost'] {
   const m = /^\s*([\d,.]+)\s*(cp|sp|ep|gp|pp)\s*$/i.exec(s);
@@ -92,7 +96,7 @@ export function itemAttack(c: Character, item: Item, prev?: Attack): Attack | nu
   return {
     id: prev?.id ?? newId(),
     itemId: item.id,
-    name: item.magicBonus ? `${item.name} +${item.magicBonus}` : item.name,
+    name: itemTitle(item),
     ability,
     // Created characters: from their proficiencies. Hand-made sheets: the player's tick.
     proficient: c.locked ? weaponProficient(c, item) : prev?.proficient ?? true,

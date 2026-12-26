@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { RollButton, useDice } from '../dice/Dice';
@@ -15,6 +15,13 @@ import { addHandDefense, DEFENSE_KINDS, defenseList, defenseNotes, removeHandDef
 
 export function CombatTab({ c, edit }: TabProps) {
   const is2024 = c.edition === '2024';
+  // A new attack lands at the end of the list, which can be below the screen: bring it into view.
+  const list = useRef<HTMLDivElement>(null);
+  const count = useRef(c.attacks.length);
+  useEffect(() => {
+    if (c.attacks.length > count.current) list.current?.lastElementChild?.scrollIntoView?.({ block: 'center' });
+    count.current = c.attacks.length;
+  }, [c.attacks.length]);
   return (
     <>
       <Section title="Attacks" actions={
@@ -23,6 +30,7 @@ export function CombatTab({ c, edit }: TabProps) {
         })}>+ Attack</button>
       }>
         {c.attacks.length === 0 && <p className="hint">No attacks yet.</p>}
+        <div className="attack-list" ref={list}>
         {c.attacks.map((a, i) => {
           const item = a.itemId ? c.items.find((x) => x.id === a.itemId) : undefined;
           return item?.weapon ? <WeaponAttack key={a.id} c={c} a={a} item={item} i={i} edit={edit} /> : (
@@ -52,6 +60,7 @@ export function CombatTab({ c, edit }: TabProps) {
           </div>
           );
         })}
+        </div>
         {is2024 && c.locked && c.masteries && <p className="hint">Weapon masteries: {c.masteries}</p>}
         {is2024 && !c.locked && (
           <label className="field"><span>Weapon masteries unlocked</span>

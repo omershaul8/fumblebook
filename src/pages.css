@@ -616,7 +616,7 @@
 :root[data-look='pages'] .quest-tick.on::after { content: '✓'; position: absolute; inset: -4px 0 0 2px; font: 700 20px/1 var(--text); color: #9b1f12; }
 :root[data-look='pages'] .note-new .chip { font-size: 15px; }
 /* Editor */
-:root[data-look='pages'] .note-editor .note-title { font: 400 24px var(--round); color: var(--ink); border-bottom: 1.5px solid rgb(var(--line-rgb) / .35); padding: 4px 0; }
+:root[data-look='pages'] .note-editor .note-title { background: none; border-radius: 0; font: 400 24px var(--round); color: var(--ink); border-bottom: 1.5px solid rgb(var(--line-rgb) / .35); padding: 4px 0; }
 :root[data-look='pages'] .note-editor .icon-btn { background: none; border: 0; }
 :root[data-look='pages'] .note-editor .icon-btn.on { background: none; filter: none; }
 :root[data-look='pages'] .note-editor .icon-btn:not(.on) { opacity: .75; }
@@ -807,3 +807,16 @@ html[data-look='pages']:has(.sheet) { overscroll-behavior: none; }
 :root[data-look='pages'] .wiz-turn .hand:not(:disabled):active { transform: translateY(1px); }
 :root[data-look='pages'] .wiz-turn .hand:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 @media (max-width: 340px) { :root[data-look='pages'] .wiz-turn .folio::before, :root[data-look='pages'] .wiz-turn .folio::after { content: none; } }
+
+/* v1.154 (UI scan): the version stays clear of the gear on narrow phones; the hands, a long spell name and the scores table fit 320 px. */
+:root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { padding-right: 24px; }
+@media (max-width: 350px) {
+  :root[data-look='pages'] .app:has(.tomes-page) .topbar h1 { padding-right: 52px; }
+  :root[data-look='pages'] .page-turner .folio { width: 80px; }
+  :root[data-look='pages'] .page-turner:has(.dice-fab) { gap: 10px; padding-right: 72px; }
+  :root[data-look='pages'] .conc-now b { font-size: 21px; }
+  :root[data-look='pages'] .wiz-body { padding-left: 10px; padding-right: 10px; }
+}
+/* A hand-added attack's name field gets the room that a short damage text leaves. */
+:root[data-look='pages'] .attack-top:has(input) .dmg { width: auto; }
+:root[data-look='pages'] .attack-top input { padding-left: 0; padding-right: 0; }

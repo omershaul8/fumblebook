@@ -23,6 +23,9 @@ const NAME_MAX = 31;
 const NAME_MAX_PLAIN = 27;
 const NAME_MIN = 14.5;
 
+/** A word too long for any line breaks with a hyphen in its middle, not wherever the line ends. */
+const breakable = (name: string) => name.replace(/\p{L}{14,}/gu, (w) => `${w.slice(0, Math.ceil(w.length / 2))}\u00ad${w.slice(Math.ceil(w.length / 2))}`);
+
 /**
  * Sizes the name so that every word fits on one line, beside the big initial if it can: letters differ a lot in
  * width ("w" and "m" against "i"), so the words are measured instead of counting letters.
@@ -36,7 +39,8 @@ function useNameSize(name: string) {
       const pen = document.createElement('canvas').getContext('2d');
       const initial = el.querySelector<HTMLElement>('.initial');
       if (!pen || !el.clientWidth) return;
-      pen.font = `100px ${getComputedStyle(el).fontFamily}`;
+      const look = getComputedStyle(el);
+      pen.font = `${look.fontWeight} 100px ${look.fontFamily}`;
       const widest = Math.max(1, ...(initial ? name.slice(1) : name).split(/\s+/).map((w) => pen.measureText(w).width));
       const room = el.clientWidth - (initial ? initial.offsetWidth + 7 : 0);
       el.style.fontSize = `${Math.max(NAME_MIN, Math.min(initial ? NAME_MAX : NAME_MAX_PLAIN, Math.floor((room * 1000) / widest) / 10))}px`;
@@ -66,7 +70,7 @@ export function NameField({ value, onChange }: { value: string; onChange: (v: st
   }
   return (
     <button ref={nameRef} type="button" className="name-view" onClick={() => setEditing(true)} aria-label={`Name: ${name}. Tap to edit.`}>
-      {pages ? <><span className="initial" aria-hidden>{name[0]}</span>{name.slice(1)}</> : name}
+      {pages ? <><span className="initial" aria-hidden>{name[0]}</span>{breakable(name).slice(1)}</> : breakable(name)}
     </button>
   );
 }

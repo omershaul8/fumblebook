@@ -44,7 +44,7 @@ export function BasicsStep({ d, set }: StepProps) {
           {d.portrait ? <img src={d.portrait} alt="" /> : <span><Icon name="camera" /><br />Add<br />portrait</span>}
         </PickImage>
         <label className="field grow"><span>Character name</span>
-          <input className="text big" value={d.name} placeholder="e.g. Brannoc Ironfoot" onChange={(e) => set({ ...d, name: e.target.value })} />
+          <input className={d.name.length > 14 ? 'text big long' : 'text big'} value={d.name} placeholder="e.g. Brannoc Ironfoot" onChange={(e) => set({ ...d, name: e.target.value })} />
         </label>
       </div>
       {d.portrait && <button type="button" className="ghost small-btn" onClick={() => set({ ...d, portrait: undefined, portraitClip: undefined })}>Remove portrait</button>}

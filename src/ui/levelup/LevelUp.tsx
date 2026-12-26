@@ -47,7 +47,7 @@ export function LevelUp({ c, onCancel, onDone }: { c: Character; onCancel: () =>
       <div className="wiz-head">
         <div className="row">
           <button type="button" className="ghost" onClick={onCancel}>‹ Sheet</button>
-          <h2 className="grow lv-title">Level up <small className="muted">{c.name} · {totalLevel(c)} → {totalLevel(c) + 1}</small></h2>
+          <h2 className="grow lv-title">Level up <small className="muted">{c.name}</small> <small className="muted lv-step">{totalLevel(c)} → {totalLevel(c) + 1}</small></h2>
         </div>
         <div className="lv-bars" aria-hidden>{list.map((s, i) => <i key={s} className={i < index ? 'd' : i === index ? 'n' : ''} />)}</div>
         <ol className="stepper" ref={stepper}>
@@ -349,7 +349,7 @@ function Review({ c, d }: StepProps) {
         {levelChanges(c, next).map((x) => (
           <div key={x.label} className="li">
             <span>{x.label}</span>
-            <span>{x.from !== undefined && x.from !== x.to ? <>{x.from} → </> : null}<span className="plus">{x.to}</span></span>
+            <span>{x.from !== undefined && x.from !== x.to ? <>{x.from} → </> : null}<span className="plus">{x.to?.replace(/\+ /g, '+\u00a0')}</span></span>
           </div>
         ))}
       </section>

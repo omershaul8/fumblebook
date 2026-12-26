@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { SRD } from '../lib/srd';
 import type { Character, Item } from '../lib/types';
-import { canEquip, masteryKnown, modText, onHitText, studied, useCharges } from '../lib/items';
+import { canEquip, itemTitle, masteryKnown, modText, onHitText, studied, useCharges } from '../lib/items';
 import { rollDice } from '../lib/dice';
 import { ABILITIES } from '../lib/rules';
 import { bookLine } from './library/BookTag';
@@ -41,7 +41,7 @@ export function ItemCard(props: {
     <div className="overlay" {...scrimClose(onClose)}>
       <div className="item-card" role="dialog" aria-modal="true" aria-label={item.name}>
         <header className="row">
-          <h3 className="grow item-title">{item.name}{item.magicBonus ? ` +${item.magicBonus}` : ''}</h3>
+          <h3 className="grow item-title">{itemTitle(item)}</h3>
           <button type="button" className="mini" onClick={onClose} aria-label="Close">×</button>
         </header>
         <ItemFacts c={c} item={item} hit={item.onHit?.some((o) => o.lasting) && <Check label="Switched on" checked={!!item.lit} onChange={(v) => onChange((it) => { it.lit = v; })} />}>

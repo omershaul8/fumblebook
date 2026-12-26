@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { newId } from '../../lib/character';
 import { SRD } from '../../lib/srd';
 import { attunedCount, carriedWeight, carryingCapacity, fitHp, MAX_ATTUNED } from '../../lib/rules';
-import { addItem, addSrdItem, canEquip, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
+import { addItem, addSrdItem, canEquip, itemTitle, syncItemAttack, toggleStudy, updateItem } from '../../lib/items';
 import { AddItemSheet } from '../AddItem';
 import { ExchangeSheet, PaySheet } from '../Money';
 import { gpText, valueCp } from '../../lib/coins';
@@ -64,7 +64,7 @@ export function InventoryTab({ c, edit, replace }: TabProps) {
         {c.items.map((it, i) => (
           <div key={it.id} className={crowded(it) ? 'row item crowded' : 'row item'}>
             <button type="button" className="item-name grow" onClick={() => setOpenId(it.id)}>
-              {it.name}{it.magicBonus ? ` +${it.magicBonus}` : ''}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
+              {itemTitle(it)}{it.qty !== 1 && <span className="muted"> ×{it.qty}</span>}
             </button>
             <span className="item-tags">
             {it.charges && <span className="tag">{it.charges.max - it.charges.used}/{it.charges.max} ch</span>}

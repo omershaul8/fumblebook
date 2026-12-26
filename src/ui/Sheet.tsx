@@ -43,11 +43,12 @@ export function Sheet({ c, onChange, onBack }: { c: Character; onChange: (next: 
   const props: TabProps = { c, edit, replace: onChange };
   const View = TABS.find((t) => t.id === tab)!.View;
 
-  // Show the slim bar once the hero header has scrolled out of view.
+  // Show the slim bar once the hero header has scrolled out of view. The bottom margin makes a header that ends below the screen
+  // (small phones, an open panel in it) count as still in view.
   useEffect(() => {
     const el = heroEnd.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const watcher = new IntersectionObserver(([e]) => setHeroGone(!e.isIntersecting), { rootMargin: '-60px 0px 0px 0px' });
+    const watcher = new IntersectionObserver(([e]) => setHeroGone(!e.isIntersecting), { rootMargin: '-60px 0px 100000px 0px' });
     watcher.observe(el);
     return () => watcher.disconnect();
   }, [leveling]);
