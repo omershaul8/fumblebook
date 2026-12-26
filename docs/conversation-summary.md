@@ -460,6 +460,8 @@ artifact build, Pages workflow, version = commit count).
   their tags under the name, reaction spells show "Reaction" only (`shortTime`), an opened cast slip scrolls into view (`Floating reveal`), compact HP pad and visible labels for followers, readable long rest button.
 - v1.145–1.146: the old name is gone everywhere (Omer): repo `Palimpsest` (the live address moved with it), files, storage keys (`palimpsest.*.v1`), the backup's `app` and `dist/palimpsest-artifact.html`.
   `src/lib/oldName.ts` is the one place that still knows the old name: it moves data saved under it when the app opens (first import in `main.tsx`), and old backups still load. Don't remove it.
+- v1.147: installable app (Omer: own icon, full screen). `public/manifest.webmanifest` (display fullscreen), icons in `public/icons` (options and drawing scripts in project files `app-icon/`; `source/make.cjs <a-d> <repo>`
+  writes them), `public/sw.js` (needed by Samsung Internet; network first, so updates always show, and the app opens offline), `src/ui/install.ts` + Settings › App on your phone. Only on the live site: the preview can't be installed.
 
 ## Backlog / ideas raised
 
